@@ -1,0 +1,128 @@
+
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn func InitSequence {cName} {
+	[SeqCommand ]=[CommandEND]+1
+	[SeqArrayPtr]=[SeqArrayStart]
+}
+defn func NextSeqCommand {cName} {
+	[SeqCommand ]=Q([SeqArrayPtr])
+	[SeqArrayPtr]=[SeqArrayPtr]+1
+}
+defn func NextSeqArgument {cName} {
+	[SeqArgument]=Q([SeqArrayPtr])
+	[SeqArrayPtr]=[SeqArrayPtr]+1
+}
+defn func PrevSeqElement {cName} {
+	[SeqArrayPtr]=[SeqArrayPtr]-1
+}
+
+defn prog MoveSeq {cName cNumber} {
+	[MoveInit $cName]
+
+
+	[InitSequence $cName]
+
+	while ([SeqCommand] != [CommandEND])
+
+		[NextSeqCommand  $cName]
+		[NextSeqArgument $cName]
+
+		[foreach axTag {A B C U V W X Y Z} {
+			if [catch {$cNumber$axTag}] continue
+			append moveAx "
+
+		; case -- a move (motor $axTag) request
+		if ([SeqCommand] = [CommandMOVE$axTag])
+			[[$cNumber$axTag]Desired] = [SeqArgument]
+			[SingleMove [$cNumber$axTag] [[$cNumber$axTag]Desired]]
+		endif"
+		}
+		set moveAx]
+
+		; case -- a move (all) request
+		if ([SeqCommand] = [CommandMOVECS])
+			[foreachCSMotor $cName {
+				[${Axis}Desired] = [SeqArgument]
+				[NextSeqArgument $cName]
+			}]
+
+			[PrevSeqElement $cName]
+			[MultiMove $cNumber]
+		endif
+
+		; case -- a dwell request
+		if ([SeqCommand] = [CommandDWELL])
+			dwell([SeqArgument])
+		endif
+
+		; case -- change in feedrate
+		if ([SeqCommand] = [CommandFEEDRATE])
+			F([SeqArgument])
+		endif
+
+		; case -- change in scurve time
+		if ([SeqCommand] = [CommandSCURVE])
+			TS([SeqArgument])
+		endif
+
+		; case -- set the CS countdown timer
+		if ([SeqCommand] = [CommandSETTIMER])
+			[${cName}TimeoutTimer] = [SeqArgument] * [CYCLES_PER_MSEC]
+			[dbg8] = [ClockIn_msec]
+		endif
+
+		; case -- wait for the CS countdown timer
+		if ([SeqCommand] = [CommandWAITTIMER])
+			while ([${cName}TimeoutTimer] > 0)
+				; do nothing
+			endwhile
+
+			[PrevSeqElement $cName] ; takes no arguments
+			[dbg9] = [ClockIn_msec]
+		endif
+
+	endwhile
+
+	[WaitForCS $cName]
+	[MoveDone  $cName]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn prog MoveTrigger {cName cNumber} {
+	[${cName}Error] = [Err_ALLOK]
+	[SetTimer   $cName]
+
+	[foreachCSMotor $cName {
+	    [TrigInit $Axis [Move${cName}]]
+	}]
+
+	[MultiFrax    $cName]
+	CALL [Gather]
+	[MultiTrigger $cName]
+	[WaitForCS    $cName]
+	[MoveDone     $cName]
+}
+
+defn prog Gather { } {
+
+	; Copy gather settings into i5000 vars.
+	; I know, I know -- this is kind of a hack.
+	[for {set n 5001} {$n <= 5048} {incr n} {
+		append gCmd "[iGather$n] = [mGather$n]\n"
+	}
+	set gCmd]
+
+	[iGatherMode  ] = 2
+	[iGatherPeriod] = 10
+	[iGatherMask1 ] = [mGatherMask1]
+	[iGatherMask2 ] = [mGatherMask2]
+
+	$::GatherProgBody
+
+	COMMAND"DELETE GATHER"
+	COMMAND"DEFINE GATHER [GatherSize]"
+	COMMAND"GATHER"
+
+	[GatherSlurp] = 1
+}

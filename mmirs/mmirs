@@ -1,0 +1,17 @@
+#!/bin/sh
+
+ x=$1; shift
+ export MSGTIMEOUT=90
+
+case $x in
+    set)
+	if [ "$2" = "" ] ; then
+    	    msgget  PMACMMIRS $*	
+	else
+ 	    msg$x  PMACMMIRS $*
+	fi
+	;;
+	    
+    get) msg$x  PMACMMIRS $*	;;
+     *)  msgcmd PMACMMIRS $x $*	;;
+esac

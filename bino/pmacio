@@ -1,0 +1,49 @@
+#!/data/mmti/bin/tclkit8.6
+#
+
+lappend auto_path /data/mmti/src/pmac/pmacio/lib
+
+package require recv
+source /data/mmti/src/pmac/pmacio/pmacio.tcl
+
+set sock [pmac:connect [lindex $argv 0]]
+
+set line 0
+
+set ::until {}
+
+proc copy:line { file sock } {
+    if { [gets $file line] < 0 } {
+	if { $::until ne {} } { close stdin
+	} else  	      { exit 1 	}
+    }
+
+    set line [string trim [regsub {;.*$} [string map { \t {} } $line] {}]]
+    incr ::line
+
+    if { [string length $line] } {
+        pmac:sendline $sock $line
+	if { [catch { pmac:error [pmac:getbuf $sock { "\r" "\n" }] } reply] } {
+	    puts "$::line : $reply : $line"
+	} else {
+	    if { [string length $reply] } {
+		puts $reply
+	    }
+	}
+    }
+}
+
+proc pmac:read { sock } { 
+    while { [set ready [pmac:ready $sock]] } {
+	puts [pmac:getbuf $sock { "\r" "\n" }]
+    }
+
+    after 5 "pmac:read $sock"
+}
+
+after 50 "pmac:read $sock"
+
+fileevent stdin readable "copy:line stdin $sock"
+
+vwait forever
+

@@ -1,0 +1,59 @@
+
+proc defaultVars {a} {
+	var ${a}MHomeLimTrig 2
+	var ${a}PHomeLimTrig 2
+	var ${a}UHomeLimTrig 2
+	var ${a}HHomeLimTrig 2
+	var ${a}HomeAgainst  0
+	var ${a}HomeFlagTrig 1
+	var ${a}IsRotary     0
+	var ${a}HasBrake     1
+
+	var ${a}PLimitFlip   1
+	var ${a}MLimitFlip  -1
+
+	var ${a}HomeToLimits "P M H"
+
+	var ${a}MoveType     Abs
+
+	return ""
+}
+
+pmac::axset default {
+	iFlagMode   =	DLR#1
+
+	; motor settings
+	iMotorActive =       1
+	Homed        =       0
+
+	HomeAfter    =       0
+	HomeOff      =       0
+
+	HomeToPLimit =       1
+	HomeToMLimit =       1
+	HomeToHLimit =       1
+
+	LimNudge     =       5
+	Tol          =       0.005
+	HasLimits    =       1
+	LimitFlip    =       1
+
+	iErrDecel    =    1024
+	iMaxVel      =      64
+	iMaxAcc      =      50
+
+	iIntegMode   =       1
+	iDeadFactor  =       0
+	iDeadSize    =    4096
+	iBigStepLim  =   41943
+	iInPosCounts =      30
+	iHoldDecel   =    6578
+
+        ULimitFlip   1
+        HLimitFlip   1
+
+        MLimitMove   0
+        PLimitMove   0
+        ULimitMove   0
+        HLimitMove   0
+}

@@ -1,0 +1,1279 @@
+
+#
+# Configuration
+#
+set MAGM {
+	fwheel  {T 3 B 4}
+	shutter {L 1 S 2}
+	wfs     {M 5 F 6}
+}
+
+#
+# Environment
+#
+set ::PMACSERVER  PMACMEGACAM
+set ::env(PMACIO) pmac4
+
+#
+# Analog To Digital Layout
+#
+#	addr	adc1		adc2		adc3		adc4
+array set ::AtoDMap {
+ 	15	{sh1_temp1	sh1_imon_bl	wfs1_temp1	wfs1_imon_bl   }
+ 	14	{sh1_temp2	sh2_imon_bl	wfs1_temp2	wfs2_imon_bl   }
+ 	13	{sh2_temp1	fw1_imon_bl	wfs2_temp1	spare1_imon_bl }
+ 	12	{sh2_temp2	fw2_imon_bl	wfs2_temp2	spare2_imon_bl }
+ 	11	{fw1_temp1	sh1_vesf	spare1_temp1	wfs1_vesf      }
+ 	10	{fw1_temp2	sh2_vesf	spare1_temp2	wfs2_vesf      }
+ 	9	{fw2_temp1	fw1_vesf	spare2_temp1	spare1_vesf    }
+ 	8	{fw2_temp2	fw2_vesf	spare2_temp2	spare2_vesf    }
+ 	7	{sh1_drvtemp	v_estop 	wfs1_drvtemp	v_estop2       }
+ 	6	{sh2_drvtemp	v_aux_f_sw1	wfs2_drvtemp	v_aux_f_sw2    }
+	5	{fw1_drvtemp	v_wfscam	spare1_drvtemp	v_wfscam2      }
+	4	{fw2_drvtemp	v_guidecam	spare2_drvtemp	v_guidecam2    }
+	3	{if_pwb_temp	sh1_bk_src_f	if_pwb_temp2	wfs1_bk_src_f  }
+	2	{ext_temp	sh2_bk_src_f	ext_temp2	wfs2_bk_src_f  }
+	1	{int_temp	fw1_bk_src_f	int_temp2	spare1_bk_src_f}
+	0	{pwrplate_temp	fw2_bk_src_f	pwrplate_temp2	spare2_bk_src_f}
+}
+
+#
+# PMAC Variables
+#
+append ::PMACAxisVariables {
+
+	DPVar	Heidenhain	pmac	int
+	DPVar	HomeHPos	pmac	double
+	DPVar	HomeHOff	pmac	double
+	DPVar	HomeH_Rd	pmac	double
+	DPVar	HomeH_Q		pmac	double
+
+	DPVar	HasIndex	pmac	int
+	DPVar	IndexFRate   	pmac	int
+	DPVar	IndexFRBackup	pmac	int
+	DPVar	IndexOffset	pmac	double
+	DPVar	IndexMove	pmac	double
+	DPVar	OpenShortPos	pmac	double
+
+	MPtr	IndexButton	pmac	Y "[format 0x78%X02 [expr 0xC + (%AXIS_NUMBER% - 1) / 4]]" 0x0 "[expr (%AXIS_NUMBER% - 1) % 4 + 4]"
+	MPtr	AmpEnbl		copy	Y "[format 0x78%X03 [expr 0xC + (%AXIS_NUMBER% - 1) / 4]]" 0x0 "[expr (%AXIS_NUMBER% - 1) % 4 + 0]"
+	MPtr	Brake		copy	Y "[format 0x78%X03 [expr 0xC + (%AXIS_NUMBER% - 1) / 4]]" 0x0 "[expr (%AXIS_NUMBER% - 1) % 4 + 4]"
+	MPtr	EncoderEnbl	copy	Y "[format 0x78%X04 [expr 0xC + (%AXIS_NUMBER% - 1) / 4]]" 0x0 "[expr (%AXIS_NUMBER% - 1) % 4 + 0]"
+}
+
+append ::PMACGlobalVariables {
+
+	DPVar	WFSCam		map	int
+	DPVar	SciCam		map	int
+	DPVar	WFSTOff		map	int
+	DPVar	SciTOff		map	int
+	DPVar	WFSFOff		map	int
+	DPVar	SciFOff		map	int
+
+	MPtr	MotorIL_1	pmac	Y 0x78C00 0x0  0
+	MPtr	MotorIL_2	pmac	Y 0x78D00 0x0  0
+	MPtr	BrakeIL_1	pmac	Y 0x78C00 0x0  1
+	MPtr	BrakeIL_2	pmac	Y 0x78D00 0x0  1
+	MPtr	HallIL_1	pmac	Y 0x78C00 0x0  2
+	MPtr	HallIL_2	pmac	Y 0x78D00 0x0  2
+	MPtr	EncoderIL_1	pmac	Y 0x78C00 0x0  3
+	MPtr	EncoderIL_2	pmac	Y 0x78D00 0x0  3
+
+	MPtr	IndexToggle	copy	Y 0x78C02 0x0  5
+	MPtr	BarcodePwr	copy	Y 0x78C05 0x0  4
+	MPtr	WFSStatusBits	copy	Y 0x78D02 0x0  4  4
+	MPtr	WFSPleoraPwr	copy	Y 0x78D03 0x0  2
+	MPtr	WFSCamPwr	copy	Y 0x78D03 0x0  3
+	MPtr	WFSSelectBits	copy	Y 0x78D05 0x0  4  4
+
+	DPVar	IndicesTainted	map	int
+	DPVar	IndicesBypass	pmac	int
+
+	DPVar	OpenShortTimer	pmac	int
+	DPVar	OpenShortCont	pmac	int
+}
+
+#
+# Server Run Code
+#
+set ::ServCode {
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# SERVER VARIABLES
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	variable ClockCmdPre  0
+	variable ClockCmdPost 0
+
+	variable  _STATE
+	array set _STATE {
+		Init    -1
+		NoGuide  0
+		Reset    1
+		Home     2
+		PreClose 3
+		Close    4
+		Guide    5
+		Cover    6
+		Science  7
+	}
+	variable _date_st0  0
+	variable _date_st1  0
+	variable _date_st2  0
+	variable _date_st3  0
+	variable _date_st4  0
+	variable _date_st5  0
+	variable _elapsed   0
+	variable _guide     false
+	variable _gvalid    0
+	variable _instlist  {0 mini 1 mega}
+	variable _instname  ""
+	variable _nil       0
+	variable _shutcleng 0
+	variable _shuteng   0
+	variable _statet    $_STATE(Init)
+	variable _stateb    $_STATE(Init)
+	variable _statel    $_STATE(Init)
+	variable _states    $_STATE(Init)
+	variable _stateg    $_STATE(Init)
+	variable _tA        0
+	variable _timeleft  0
+	variable _total     0
+	variable _k         ? ;# sky/led select stage position
+	variable _homedk    0 ;# sky/led select stage homed
+	variable _homedwfs  0 ;# 3 axis homed status
+	variable _poweredwfs 0 ;# cameras powered status
+	variable _WFSStatus ?
+
+	variable _fltid     ""
+	variable _tfltid    ""
+	variable _bfltid    ""
+	variable _fltnname  ""
+	variable _tfltnname ""
+	variable _bfltnname ""
+	variable _fltser    ""
+	variable _tfltser   ""
+	variable _bfltser   ""
+
+	after idle setVar IndicesTainted 1
+	after idle ::magm::_Update_WFSStatus
+
+	foreach axname {fwheelT fwheelB shutterL shutterS wfsM wfsF} {
+		set axlet [string tolower [string range $axname end end]]
+		variable _$axname 0
+		lappend  ::ServVars $axlet ::magm::${axname}Actual
+	}
+	lappend ::ServVars k ::magm::_k
+
+	lappend ::ServVars \
+		busy      ::magm::CSBusy[preprocess::shutterLCoord] \
+		busy2     ::magm::CSBusy[preprocess::shutterSCoord] \
+		busy3     ::magm::CSBusy[preprocess::fwheelTCoord]  \
+		busy4     ::magm::CSBusy[preprocess::fwheelBCoord]  \
+		busy5     ::magm::CSBusy[preprocess::wfsMCoord]     \
+		busy6     ::magm::CSBusy[preprocess::wfsFCoord]     \
+		busyl     ::magm::CSBusy[preprocess::shutterLCoord] \
+		busys     ::magm::CSBusy[preprocess::shutterSCoord] \
+		busyt     ::magm::CSBusy[preprocess::fwheelTCoord]  \
+		busyb     ::magm::CSBusy[preprocess::fwheelBCoord]  \
+		busym     ::magm::CSBusy[preprocess::wfsMCoord]     \
+		busyf     ::magm::CSBusy[preprocess::wfsFCoord]     \
+		date_st0  ::magm::_date_st0      \
+		date_st1  ::magm::_date_st1      \
+		date_st2  ::magm::_date_st2      \
+		date_st3  ::magm::_date_st3      \
+		date_st4  ::magm::_date_st4      \
+		date_st5  ::magm::_date_st5      \
+		elapsed   ::magm::_elapsed       \
+		estop     ::magm::EStop          \
+		fdirty    ::magm::IndicesTainted \
+		guide     ::magm::_guide         \
+		gvalid    ::magm::_gvalid        \
+		homedl    ::magm::shutterLHomed  \
+		homeds    ::magm::shutterSHomed  \
+		homedt    ::magm::fwheelTHomed   \
+		homedb    ::magm::fwheelBHomed   \
+		homedm    ::magm::wfsMHomed      \
+		homedf    ::magm::wfsFHomed      \
+		homedk    ::magm::_homedk        \
+		homedwfs  ::magm::_homedwfs      \
+		nil       ::magm::_nil           \
+		poweredwfs ::magm::_poweredwfs   \
+		shutcleng ::magm::_shutcleng     \
+		shuteng   ::magm::_shuteng       \
+		statet    ::magm::_statet        \
+		stateb    ::magm::_stateb        \
+		statel    ::magm::_statel        \
+		states    ::magm::_states        \
+		stateg    ::magm::_stateg        \
+		tA        ::magm::_tA            \
+		timeleft  ::magm::_timeleft      \
+		total     ::magm::_total         \
+		WFSStatus ::magm::_WFSStatus     \
+		\
+		fltid     ::magm::_fltid         \
+		tfltid    ::magm::_tfltid        \
+		bfltid    ::magm::_bfltid        \
+		fltnname  ::magm::_fltnname      \
+		tfltnname ::magm::_tfltnname     \
+		bfltnname ::magm::_bfltnname     \
+		fltnname  ::magm::_fltnname      \
+		fltser    ::magm::_fltser        \
+		tfltser   ::magm::_tfltser       \
+		bfltser   ::magm::_bfltser
+	foreach tb {t b} {
+		for {set fnum 1} {$fnum <= 5} {incr fnum} {
+			foreach vname "flt${fnum}${tb}n flt${fnum}${tb}na" {
+				variable _$vname ""
+				lappend ::ServVars $vname ::magm::_$vname
+			}
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# UPDATES AND CALLBACKS
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+        # update 'tA' to resemble wfs pickoff mirror position
+        proc _Update_tA args {
+                if $::magm::wfsMHomed {
+                        set ::magm::_tA [expr (245 - $::magm::wfsMActual) * (405.0 / 245)]
+                } else { ;# assume it's in the light path
+                        set ::magm::_tA [expr (245 -                 245) * (405.0 / 245)]
+                }
+        }
+	after idle trace variable ::magm::wfsMActual w ::magm::_Update_tA
+	after idle trace variable ::magm::wfsMHomed  w ::magm::_Update_tA
+
+	# update 'WFSStatus' to reflect status bits
+	proc _Update_WFSStatus args {
+		puts "_Update_WFSStatus ($args)"
+		switch $::magm::WFSStatusBits {
+			2	{set stat home  }
+			4	{set stat led   }
+			8	{set stat sky   }
+			14	{set stat moving}
+			default	{set stat ?     }
+		}
+		set ::magm::_WFSStatus $stat
+		set ::magm::_k $stat
+
+		if {$stat eq "home"} {variable _homedk 1} \
+		elseif {$stat eq "?"} {variable _homedk 0}
+
+		if {$::magm::wfsMHomed && $::magm::wfsFHomed && $::magm::_homedk} {
+			variable _homedwfs 1
+		} else {
+			variable _homedwfs 0
+		}
+
+		if $::magm::wfsMHomed {
+			set ::magm::_tA [expr (245 - $::magm::wfsMActual) * (405.0 / 245)]
+		} else { ;# assume it's in the light path
+			set ::magm::_tA [expr (245 -                 245) * (405.0 / 245)]
+		}
+	}
+	after idle trace variable ::magm::WFSStatusBits w ::magm::_Update_WFSStatus
+	after idle trace variable ::magm::wfsMHomed     w ::magm::_Update_WFSStatus
+	after idle trace variable ::magm::wfsMActual    w ::magm::_Update_WFSStatus
+	after idle trace variable ::magm::wfsFHomed     w ::magm::_Update_WFSStatus
+
+	# create a clock, tie elapsed and timeleft
+	variable _clk [clk %AUTO% -format milli -update 200]
+	$_clk tie_var total ::magm::_elapsed  ;# i know, this is confusing
+	$_clk tie_var left  ::magm::_timeleft
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# DIRECT ACCESS PROGRAMS (Abort/Move/Home)
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs abort magm::_abort
+	proc _abort args {
+		controller::abortCS shutter
+		controller::abortCS fwheel
+		controller::abortCS wfs
+	}
+
+	foreach {ax cs} {
+		l shutter
+		s shutter
+		t fwheel
+		b fwheel
+		m wfs
+		f wfs
+	} {
+		lappend ::ServProcs ${ax}abort magm::_${ax}abort
+		proc _${ax}abort args [subst {controller::abortCS $cs}]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	foreach {ax cmd} {
+		l "shutter $to -"
+		s "shutter - $to"
+		t "fwheel  $to -"
+		b "fwheel  - $to"
+		m "wfs     $to -"
+		f "wfs     - $to"
+	} {
+		lappend ::ServProcs ${ax}move ::magm::_${ax}move
+		proc _${ax}move to [subst {
+			$cmd
+			controller::waitall
+			if {\$::Error ne "OK"} {error \$::Error}
+		}]
+	}
+
+	lappend ::ServProcs frel ::magm::_frel
+	proc _frel to { _fmove [expr $to + $::magm::wfsFActual] }
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	foreach {ax cmd} {
+		l "shutter home -"
+		s "shutter - home"
+		t "fwheel  home -"
+		b "fwheel  - home"
+		m "wfs     home -"
+		f "wfs     - home"
+	} {
+		lappend ::ServProcs ${ax}home ::magm::_${ax}home
+		proc _${ax}home args [subst {
+			$cmd
+			controller::waitall
+			if {\$::Error ne "OK"} {error \$::Error}
+		}]
+	}
+
+	lappend ::ServProcs khome ::magm::_khome
+	proc _khome args { _kmove home }
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# WFS CONTROL PROGRAMS
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs wfspower magm::_wfspower
+	proc _wfspower onoff {
+
+		if $onoff {set onoff on } \
+		else      {set onoff off}
+
+		# turn camera and pleora power on
+		switch $onoff {
+			on	{
+				setVar WFSCamPwr    1
+				setVar WFSPleoraPwr 1
+
+				variable _poweredwfs 1
+				}
+
+			off	{
+				setVar WFSCamPwr    0
+				setVar WFSPleoraPwr 0
+
+				variable _poweredwfs 0
+				variable _homedk     0
+				variable _homedwfs   0
+				}
+
+			default	{
+				error "Unrecognized WFS Power toggle request '$onoff'."
+				}
+		}
+	}
+
+	lappend ::ServProcs kmove magm::_kmove
+	proc _kmove to {
+
+		variable _homedk
+		variable _WFSStatus
+
+		# make sure we're powered, homed, not in transit, not error, and not already there
+		if {!$::magm::WFSCamPwr || !$magm::WFSPleoraPwr} \
+			{error "WFS is powered off, cannot move."}
+		if {!$_homedk && $to ne "home"} \
+			{error "WFS Select motor not homed."}
+		if {$_WFSStatus eq "moving"} \
+			{error "WFS Select motor in transit."}
+		if {$_WFSStatus eq "?" && $to ne "home"} \
+			{error "WFS Select motor error $::magm::WFSStatusBits."}
+		if {$_WFSStatus eq $to} \
+			return
+
+		# command new position, wait for moving, command idle
+		switch $to {
+			home	{
+				variable _homedk 0
+
+				setVar WFSSelectBits 2
+				vwait [namespace current]::_WFSStatus
+				setVar WFSSelectBits 0
+				}
+
+			led	{
+				setVar WFSSelectBits 4
+				vwait [namespace current]::_WFSStatus
+				setVar WFSSelectBits 0
+				}
+
+			sky	{
+				setVar WFSSelectBits 8
+				vwait [namespace current]::_WFSStatus
+				setVar WFSSelectBits 0
+				}
+
+			default	{
+				error "Unrecognized WFS Select position request '$to'."
+				}
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# FILTER MOVE PROGRAMS
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs tbscan magm::_tbscan
+
+	proc _tbscan args {
+		global MoveLookup_DATA
+
+		_set_barcodes [_read_barcodes]
+		setVar IndicesTainted 0
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# NOTE: We cannot use msg_srvproc because we need 'sock' for starbase_readfp. =(
+	#lappend ::ServProcs filtdb magm::_filtdb
+	#proc _filtdb args {return [_load_filterdb $sock]}
+
+    	msg_register $PSERV filtdb
+	proc ::${PSERV}.filtdb {s sock msgid cmd} \
+		{msg_ack $sock $msgid [magm::_load_filterdb $sock]}
+
+	proc _load_filterdb {source args} {
+
+		global BarcodeData
+		starbase_init BarcodeSB
+
+		# load data from filterdb.tab
+		if {$source eq "file"} {
+			starbase_read BarcodeSB $::env(runlib)/filterdb.tab
+
+		# load data from socket, probably 'mice' GUI
+		} else {
+			starbase_readfp BarcodeSB $source
+		}
+
+		# grab column numbers
+		set columns {fullname nickname barcode offset serial#}
+
+		foreach coltag $columns {
+			set ${coltag}Col [starbase_colnum BarcodeSB $coltag]
+		}
+
+		# for each entry, add to BarcodeData
+		starbase_foreachrow BarcodeSB {
+			array set rowdata {}
+
+			foreach coltag $columns {
+				set col [set ${coltag}Col]
+				set rowdata($coltag) [starbase_get BarcodeSB $row $col]
+			}
+
+			# NOTE: overwrites previous table data for identical nicknames
+			# ex col1> empty emp 10 ..., col2> empty emp 11 ...
+			set BarcodeData(nickname,$rowdata(nickname))   [array get rowdata]
+			lappend BarcodeData(barcode,$rowdata(barcode)) $rowdata(nickname)
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs read_barcodes magm::_read_barcodes
+
+	proc _read_barcodes args {
+
+		setVar BarcodePwr 1 true
+		after  1000
+
+		# open a connection to the barcode reader server
+		if [catch {msg_client MAGMBCR} err] {
+			set ::Error $err
+			return
+		}
+
+		# readout barcodes
+		set barcodes {}
+
+		for {set fnum 1} {$fnum <= 5} {incr fnum} {
+			filter bcr$fnum
+			controller::waitall
+			lappend barcodes T $fnum [msg_cmd MAGMBCR "barcode1 read" 10000]
+			lappend barcodes B $fnum [msg_cmd MAGMBCR "barcode2 read" 10000]
+		}
+
+		# don't close the connection (for subsequent scans)
+		#msg_close MAGMBCR
+		setVar BarcodePwr 0
+
+		puts "final barcodes: $barcodes"
+		# return list of barcodes
+		return $barcodes
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs set_barcodes magm::_set_barcodes
+
+	proc _set_barcodes bclist {
+
+		global BarcodeData
+		global MoveLookup_DATA
+
+		array set axelem {T 0 B 1}
+
+		# verify/load barcode data
+		if ![info exists BarcodeData] \
+			{_load_filterdb file}
+
+		# assign axis names from barcode data
+		puts "bclist: $bclist"
+		foreach {axis fnum barcode} $bclist {
+
+			# replace scan error 'no read'/'bad read' with 'unknown'
+			if {$barcode eq "no read"
+			||  $barcode eq "bad read"} {
+				#TODO: set to 'unknown', but we will use 'emp' for testing
+				#set barcode "unknown"
+				set barcode "empty"
+			}
+
+			# set observer interface titles
+			set nname  [string tolower _flt${fnum}${axis}n ]
+			set aname  [string tolower _flt${fnum}${axis}na]
+
+			if [catch {set fltlst $BarcodeData(barcode,$barcode)}] {
+				set fltlst $barcode
+			}
+
+			variable $nname [lindex $fltlst 0]
+			variable $aname [lindex $fltlst 1] ;# defaults to ""
+
+			# add positions (+ offsets) to MoveLookup_DATA
+			foreach fltname $fltlst {
+				if [catch {array set fltdata $BarcodeData(nickname,$fltname)}] {
+					array set fltdata "nickname $fltname offset 0.0"
+				}
+
+				# add axis-based lookup positions
+				set MoveLookup_DATA(fwheel,$fltdata(nickname)_$axis) \
+				[expr $MoveLookup_DATA(fwheel,pos${fnum}_$axis) + $fltdata(offset)]
+
+				# add coordinate-based lookup positions
+				# this way we can have two filters of the same name on different wheels
+				set axpos {- -}
+				foreach {ax el} [array get axelem] {
+					if [info exists MoveLookup_DATA(fwheel,$fltdata(nickname)_$ax)] \
+					{set axpos [lreplace $axpos $el $el \
+						$MoveLookup_DATA(fwheel,$fltdata(nickname)_$ax)]}
+				}
+				set MoveLookup_DATA(fwheel,$fltdata(nickname)) $axpos
+			}
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# NOTE: We cannot use msg_srvproc because we need 'sock' for starbase_readfp. =(
+	#lappend ::ServProcs shuttab magm::_shuttab
+	#interp alias { } magm::_shuttab { } magm::uploadCSLookup_OLD shutter {
+	#	setup  {inst magm} 
+	#	define {inst {0 mini 1 magm} blade {1 L 0 S}}
+	#}
+
+    	msg_register $PSERV shuttab "" magm::_shuttab
+	proc _shuttab {s sock msgid cmd} {
+		puts "magm::_shuttab <ENTER> (clock seconds=[clock seconds])"
+		variable _instname
+
+		uploadCSLookup_OLD $s $sock $msgid $cmd shutter "
+			setup  {inst $_instname} 
+			define {inst {0 mini 1 mega} blade {1 L 0 S}}
+		"
+
+		# already msg_ack'ed by uploadCSLookup_OLD
+		puts "magm::_shuttab <EXIT> (clock seconds=[clock seconds])"
+	}
+
+	lappend ::ServProcs init magm::_init
+	proc _init instid {
+		variable _instlist
+
+		if {[lsearch $_instlist $instid] == -1} \
+			{error "unknown inst id ($instid), i know about {$_instlist}"}
+
+		variable _instname [lindex $_instlist [expr [lsearch $_instlist $instid] + 1]]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs filter magm::_filter
+
+	proc _filter {{posn emp}} {
+
+		global BarcodeData
+		global MoveLookup_DATA
+
+		# verify/load barcode data
+		if ![info exists BarcodeData] \
+			{_load_filterdb file}
+
+		# match move command to axis filters
+		if {$posn eq ""} {set posn emp}
+		if { [split $posn , ] eq $posn } {set posn emp,$posn}
+		puts "final posn: $posn"
+
+		foreach ax {T B} {
+			set filter$ax emp
+			set ftarget$ax notfound
+			set bc$ax unk
+			#set bc$ax emp
+	
+			foreach bc [split $posn ,] {
+
+				#if {$bc eq "emp"} {
+				#	set ftarget$ax emp
+				#	continue
+				#}
+				if ![catch {set filter$ax $MoveLookup_DATA(fwheel,${bc}_$ax)} errmess ] {
+					set bc$ax $bc
+					set ftarget$ax $bc
+					#set ftarget$ax $posn
+				}  else {
+					puts "error setting filter$ax: $errmess"
+				}
+			}
+		}
+
+		puts "bcT: $bcT bcB: $bcB"
+		puts "filterT: $filterT ftargetT: $ftargetT"
+		puts "filterB: $filterB ftargetB: $ftargetB"
+		#if {$filterT eq "tbd"  || $filterB eq "tbd" } 
+		#if {$filterT eq "emp"  && $filterB eq "emp"
+		# &&  $posn    ne "emp" && $posn    ne "emp,emp"} 
+		if {$ftargetT eq "notfound"  || $ftargetB eq "notfound"  }  {
+			puts "filter: invalid filter wheel position '$posn'"
+			puts "filter: ftargetT: $ftargetT ftargetB: $ftargetB"
+			error "invalid filter wheel position '$posn'"
+		}
+
+		# issue move command
+		fwheel $filterT $filterB
+
+if { 0 } {
+		puts "BarcodeData"
+		#puts $BarcodeData(nickname,$filterT) $BarcodeData(nickname,$filterB)
+		# set UI variables from barcode table
+		foreach ax {T B} {
+			if ![catch {array set fltdata $BarcodeData(nickname,[set ftarget$ax])} errmess ] {
+				variable [string tolower _${ax}fltid   ] $fltdata(fullname)
+				variable [string tolower _${ax}fltnname] $fltdata(nickname)
+				variable [string tolower _${ax}fltser  ] $fltdata(serial#)
+			}  else {
+				puts "filter W: $ax val: [set filter$ax]"
+				puts "error on Badcodedata: $errmess"
+			}
+
+		}
+}
+
+		variable _tfltid
+		variable _bfltid
+		variable _tfltnname
+		variable _bfltnname
+		variable _tfltser
+		variable _bfltser
+		variable _fltid
+		variable _fltnname
+		variable _fltser
+
+		puts "_tfltid: $_tfltid _bfldid: $_bfltid"
+		foreach ax {T B} {
+			if ![catch {array set fltdata $BarcodeData(nickname,[set ftarget$ax])} errmess ] {
+				set ax [string tolower $ax]
+				set _${ax}fltid    $fltdata(fullname)
+				set _${ax}fltnname $fltdata(nickname)
+				set _${ax}fltser   $fltdata(serial#)
+			} else {
+				puts "error on barcodedata: $errmess"
+			}
+		}
+		puts "_tfltid: $_tfltid _bfldid: $_bfltid"
+
+		if { $_tfltid eq "empty" || $_tfltid eq "emp" } {set activefwheel b} \
+		else                     {set activefwheel t}
+
+		puts "activefwheel: $activefwheel"
+		set _fltid    [set _${activefwheel}fltid   ]
+		set _fltnname [set _${activefwheel}fltnname]
+		set _fltser   [set _${activefwheel}fltser  ]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# SHUTTER MOVE PROGRAMS
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	proc _Record_DateST {{start_id 0}} {
+
+		foreach {num tag} {0 Pre 1 Post} {
+			variable ClockCmd$tag
+
+			# The client does this.
+			#setlist {sec part} [split [set ClockCmd$tag] .]
+			#variable _date_st$num [clock format $sec -format "%Y-%m-%dT%T"].$part
+			variable _date_st[expr $num + $start_id] [set ClockCmd$tag]
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# NOTE: We cannot use msg_srvproc because we need 'sock' for msg_ack. =(
+	#lappend ::ServProcs open_short magm::_shutter_open_short
+	#proc _shutter_open_short time {...}
+
+    	msg_register $PSERV open_short "" magm::_shutter_open_short
+	proc _shutter_open_short {s sock msgid cmd time} {
+
+		variable _clk
+		variable _total
+		variable _statel
+		variable _states
+		variable _STATE
+		variable CSBusy2
+		global   MoveLookup_DATA
+
+		# PRE
+		if {$_statel == $_STATE(Close) || $_states == $_STATE(Close)} \
+			{error "Incompatible State: Can't open_short from Close State"}
+
+		# CODE
+		SetAndPost gvalid 0
+
+		shutter reset science2
+		controller::waitall
+
+		set science2_L $MoveLookup_DATA(shutter,science2_L)
+		set close_S    $MoveLookup_DATA(shutter,close_S)
+
+		set targets [join [subst {
+			[preprocess::OpenShortTimer      ] = $time
+			[preprocess::shutterLOpenShortPos] = $science2_L
+			[preprocess::shutterSOpenShortPos] = $close_S
+		}]]
+
+		controller::command $targets
+
+		setVar CSBusy[preprocess::shutterCSNumber] 1 true
+
+		set _total $time
+		$_clk start $time
+		msg_ack $sock $msgid
+		after [$_clk time left] magm::_clk_stop true
+
+		controller::command "RESUME PLC [preprocess::Shutter_OpenShort]" true
+		controller::waitall
+		_Record_DateST
+
+               # MC add this
+                SetAndPost gvalid 1
+
+		set _statel $_STATE(Close)
+		set _states $_STATE(Close)
+
+		shutter - close2
+		controller::waitall
+
+                if $_guide {
+
+                    shutter guide
+                    set newstate $_STATE(Guide)
+                    set newgvalid 1
+
+                } else {
+
+                    shutter cover
+                    set newstate $_STATE(Cover)
+                    set newgvalid 0
+
+                }
+
+                controller::waitall
+
+                # POST
+                SetAndPost gvalid $newgvalid
+                set _statel $newstate
+                set _states $newstate
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs shut_open magm::_shutter_open_long
+        lappend ::ServProcs open_long magm::_shutter_open_long
+
+	proc _shutter_open_long time {
+
+		variable _clk
+		variable _total
+		variable _statel
+		variable _states
+		variable _STATE
+
+		# PRE
+		if {$_statel == $_STATE(Close) || $_states == $_STATE(Close)} \
+			{error "Incompatible State: Can't open_long from Close State"}
+
+		# CODE
+		# NOTE: Brian and I needed these two lines to do timing tests.
+#		shutter reset science
+#		controller::waitall
+
+		set _total $time
+		$_clk store exptime $time
+		$_clk start $time
+
+		shutter science
+		controller::waitall
+		_Record_DateST
+
+		SetAndPost gvalid 1
+
+		# POST
+		set _statel $_STATE(Science)
+		set _states $_STATE(Science)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs dark magm::_shutter_dark
+
+	proc _shutter_dark time {
+
+		variable _clk
+		variable _total
+		variable _statel
+		variable _states
+		variable _STATE
+		variable _guide
+
+		# PRE
+               if $_guide {
+
+                    shutter guide
+                    controller::waitall
+                    set newstate $_STATE(Guide)
+		    SetAndPost gvalid 1
+
+                } else {
+
+		    SetAndPost gvalid 0
+                    shutter cover
+                    controller::waitall
+                    set newstate $_STATE(Cover)
+
+                }
+
+		set _total $time
+		$_clk store exptime $time
+		$_clk start $time
+
+		_Record_DateST
+
+		# POST
+		set _statel $newstate
+		set _states $newstate
+
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs autoclose magm::_shutter_auto_close
+
+	proc _shutter_auto_close args {
+                variable _statel
+                variable _states
+                variable _guide
+                variable _STATE
+                variable _clk
+
+                # CODE
+                set exptime_left [$_clk time left]
+                if {$exptime_left < 0} {set exptime_left 0}
+
+                after $exptime_left magm::SetAndPost gvalid 0
+                after $exptime_left magm::_clk_stop true
+
+                moveSequence shutter {
+                        settimer  $exptime_left
+                        shutter   science science2
+                        waittimer
+                        shutter   science close
+                        dwell     1
+                        shutter   science close2
+                }
+                controller::waitall
+                _Record_DateST 2
+
+               set _statel  $_STATE(Science)
+               set _states  $_STATE(Close)
+               SetAndPost statel $_statel
+               SetAndPost states $_states
+
+               if $_guide {
+
+                    shutter guide
+                    set newstate $_STATE(Guide)
+                    set newgvalid 1
+
+                } else {
+
+                    shutter cover
+                    set newstate $_STATE(Cover)
+                    set newgvalid 0
+
+                }
+
+                controller::waitall
+                _Record_DateST 4
+
+                # POST
+                set _statel $newstate
+                set _states $newstate
+                SetAndPost gvalid $newgvalid
+
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs reset magm::_shutter_reset
+
+	proc _shutter_reset args {
+
+		variable _statel
+		variable _states
+		variable _STATE
+
+		# CODE
+		SetAndPost gvalid 0
+
+		shutter reset
+		controller::waitall
+
+		# POST
+		set _statel $_STATE(Reset)
+		set _states $_STATE(Reset)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs pause magm::_shutter_pause
+
+	proc _shutter_pause args {
+
+		variable _clk
+		variable _statel
+		variable _states
+		variable _STATE
+		variable _guide
+
+		# PRE
+		if {$_statel != $_STATE(Science) || $_states != $_STATE(Science)} \
+			{error "Incompatible State: Can only pause from Science State"}
+
+		# CODE
+		$_clk pause
+
+		shutter close
+		controller::waitall
+
+		if $_guide {
+			shutter guide
+			controller::waitall
+
+			SetAndPost gvalid 1
+			set newstate $_STATE(Guide)
+
+		} else {
+			SetAndPost gvalid 0
+
+			shutter cover
+			controller::waitall
+
+			set newstate $_STATE(Cover)
+		}
+
+		# POST
+		set _statel $newstate
+		set _states $newstate
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs cont magm::_shutter_continue
+
+	proc _shutter_continue args {
+                variable _clk
+                variable _statel
+                variable _states
+                variable _STATE
+                variable _guide
+
+                # CODE
+
+                # ensure reset position
+                #shutter science2
+                shutter reset
+                controller::waitall
+
+                # continue exposure
+                $_clk unpause
+
+                shutter science
+                controller::waitall
+
+                SetAndPost gvalid 1
+
+                # POST
+                set _statel $_STATE(Science)
+                set _states $_STATE(Science)
+
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# NOTE: We cannot use msg_srvproc because we need 'sock' for msg_ack. =(
+	#lappend ::ServProcs guide_short magm::_shutter_guide_short
+	#proc _shutter_guide_short { } {...}
+
+    	msg_register $PSERV guide_short "" magm::_shutter_guide_short
+	proc _shutter_guide_short {s sock msgid cmd time} {
+
+		variable _statel
+		variable _states
+		variable _STATE
+
+		# PRE
+		if {$_statel == $_STATE(Science) || $_states == $_STATE(Science)} \
+			{error "Incompatible State: Can't guide_short from Science State"}
+
+		# CODE
+		SetAndPost gvalid 0
+
+		shutter guide
+		controller::waitall
+
+		msg_ack $sock $msgid
+		after $time
+
+		shutter reset
+		controller::waitall
+
+		# POST
+		set _statel $_STATE(Reset)
+		set _states $_STATE(Reset)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs guide magm::_shutter_guide
+
+	proc _shutter_guide args {
+
+		variable _statel
+		variable _states
+		variable _STATE
+		variable _guide
+
+		# CODE
+		set _guide true
+		
+		if {$_statel != $_STATE(Science) && $_states != $_STATE(Science)
+		&&  $_statel != $_STATE(Close)   && $_states != $_STATE(Close)
+		&&  $_statel != $_STATE(Guide)   && $_states != $_STATE(Guide)} {
+
+			shutter guide
+			controller::waitall
+
+			SetAndPost gvalid 1
+
+			set _statel $_STATE(Guide)
+			set _states $_STATE(Guide)
+		}
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs guideoff magm::_shutter_guide_off
+
+	proc _shutter_guide_off args {
+
+		variable _guide
+
+		# CODE
+		set _guide false
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs dark_cont magm::_shutter_dark_cont
+
+	proc _shutter_dark_cont args {
+
+		variable _clk
+		variable _statel
+		variable _states
+		variable _STATE
+
+		# CODE
+		if {$_statel != $_STATE(Guide) || $_states != $_STATE(Guide)} {
+
+			shutter guide
+			controller::waitall
+
+			SetAndPost gvalid 1
+
+			set _statel $_STATE(Guide)
+			set _states $_STATE(Guide)
+		}
+
+		$_clk unpause
+
+		shutter science -
+		controller::waitall
+
+		# POST
+		set _statel $_STATE(Science)
+		set _states $_STATE(Science)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs cover magm::_shutter_cover
+
+	proc _shutter_cover args {
+
+		variable _clk
+		variable _statel
+		variable _states
+		variable _STATE
+
+		# CODE
+		SetAndPost gvalid 0
+
+		shutter cover
+		controller::waitall
+
+		# POST
+		set _statel $_STATE(Cover)
+		set _states $_STATE(Cover)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	proc SetAndPost {var state} {
+
+		variable PSERV
+		variable _$var
+
+		set _$var $state
+		msg_post $PSERV $var
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# CLOCK ACCESS PROGRAMS
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs clk_start magm::_clk_start
+
+	proc _clk_start time {
+
+		variable _total $time
+
+		variable _clk
+		$_clk start $time
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs clk_stop magm::_clk_stop
+
+	proc _clk_stop {{synchronize ""}} {
+
+		variable _clk
+		if {$synchronize eq ""} {set synchronize false}
+		puts ">>> $_clk stop $synchronize"
+		$_clk stop $synchronize
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs clk_change magm::_clk_change
+
+	proc _clk_change time {
+
+		variable _total $time
+
+		variable _clk
+		$_clk change $time
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs clk_pause magm::_clk_pause
+
+	proc _clk_pause args {
+
+		variable _clk
+		$_clk pause
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	#
+	# MISC
+	#
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs getLookupData magm::_getLookupData
+
+	proc _getLookupData args {
+
+		global MoveLookup_DATA
+
+		foreach {key value} [array get MoveLookup_DATA] {
+			lappend retlst [list $key $value]
+		}
+
+		return [lsort $retlst]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	lappend ::ServProcs getBarcodeData magm::_getBarcodeData
+
+	proc _getBarcodeData args {
+
+		global BarcodeData
+
+		foreach {key value} [array get BarcodeData] {
+			lappend retlst [list $key $value]
+		}
+
+		return [lsort $retlst]
+	}
+}
+
+# MC - update "pause" to use "cover" rather than "reset" (already switching using guide when guide on)
+# MC - update "continue" to go to "reset" before "open" and removed the "_guide" condition
+# MC - update shutter_auto_close to use the _guide state
+# and go to "guide" or "cover" depending on situation.
+# and added gvalid setting
+# MC - shutter_open_short - added gvalid setting and added _guide on completion
+# MC - _record_DateST - imported git version
+# MC - _shutter_auto_close - added _Record_DateST before/after close command
+# MC - added "open_long" as an alias of shut_open (open at MMT)
+

@@ -1,0 +1,165 @@
+#
+# PMAC States
+#
+
+defn func RawPosition { Axis } {								  \
+    (([${Axis}ActualCts  ] + [${Axis}BiasCts]) / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
+}
+
+defn func SetError { cName err } {
+    if ( [${cName}Error] = [Err_ALLOK] )
+	[${cName}Error]  = $err
+	[${cName}Check]  = 0
+	[${cName}Busy ]  = 0
+	[${cName}Done ]  = 1
+    endif
+}
+
+defn func ProgError {cNumber err} {
+    [SetError $cNumber $err]
+
+    DWELL 100
+
+    [ForceBrake $cNumber]
+    STOP
+}
+
+
+#
+# Brake Commands
+#
+defn func ReleaseBrake { cName } {
+    [${cName}BrakeTmp] = 0
+
+    [foreachCSMotor $cName {
+	[${Axis}BrakeSave] = [${Axis}Brake]
+
+	if ( [${Axis}Brake] = 0 )
+     	    [${cName}BrakeTmp]  = 1
+	    [${cName}BrakeTimer]=[${cName}BrakeTimeout]
+	    [${Axis}Brake]=1
+	endif
+    }]
+
+    if ( [${cName}BrakeTmp] = 1 )
+	DWELL 100
+    endif
+}
+
+defn func ForceBrake {cName} {
+    [foreachCSMotor $cName {
+	[${Axis}Brake] = 0; Set $Axis brake
+    }]
+}
+
+defn func SetBrake {cName} {
+    if ( [BrakeOverride] = 0 )	; Brake Override
+	[foreachCSMotor $cName {
+	    [${Axis}Brake] = [${Axis}BrakeSave]	; Set $Axis brake
+	}]
+    endif
+}
+
+defn func SingleMove {Axis Here} {
+    [${Axis}AxisLetter]($Here)
+}
+defn func MultiMove {cName} {
+    [join [foreachCSMotor $cName \
+	{[${Axis}AxisLetter]([${Axis}Desired])}
+    ]]
+}
+
+defn func ChekHome {Axis} {
+	if ([${Axis}Homed] = 0)	; Check Homed
+	    [ProgError [${Axis}Coord] [ErrNotHomed]]
+	endif
+}
+
+defn func ChekEStop {Axis} {
+	if ([EStop] = [EStopErrorState])
+	    [ProgError [${Axis}Coord] [ErrEStop]]
+	endif
+}
+
+defn func ChekServoPower {Axis} {
+	if ([ServoPower] = 0)	; ServoPower
+	    [ProgError [${Axis}Coord] [ErrServoPower]]
+	endif
+}
+
+defn func ChekEncodPower {Axis} {
+	if ([EncoderPower] = 0)	; Encoder Power
+	    [ProgError [${Axis}Coord] [ErrEncoderPower]]
+	endif
+}
+
+defn func ChekBrakePower {Axis} {
+	if ([BrakePower] = 0)	; Brake Power
+		[ProgError [${Axis}Coord] [ErrBrakePower]]
+	endif
+}
+
+defn func ChekDesired {Axis} {
+    if ([${Axis}HasLimits] = 1 or [${Axis}HasCamLimits] = 1)		; Has Limits
+	if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software PLimit
+	    if ([${Axis}Desired] > [${Axis}PLimPos])			; Plimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	endif
+	if ([${Axis}HomeToMLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software MLimit
+	    if ([${Axis}Desired] < [${Axis}MLimPos])			; MLimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	endif
+    endif
+}
+
+defn func ChekMotorTemp {Axis} {
+	; ... empty ChekMotorTemp ($Axis)
+}
+
+defn func SetupChecks { Axis } {
+	; ... empty SetupChecks ($Axis)
+}
+
+defn func ChekChecks { Axis } {
+    if ( [${Axis}SkipChecks] = 0 )	; Skip checks
+	[ChekEStop      $Axis]
+	[ChekServoPower $Axis]
+	[ChekEncodPower $Axis]
+	[ChekBrakePower $Axis]
+	[SetupChecks    $Axis]
+	[ChekMotorTemp  $Axis]
+    endif
+}
+
+#
+# Timer Commands
+#
+defn func WaitForCS { cName } {
+	while ( [${cName}InPosition] = 0 )
+		; do nothing
+	endwhile
+}
+
+defn func SetTimer { cName } {
+	[${cName}TimeoutTimer] = [${cName}Timeout] * [CYCLES_PER_MSEC] * 1000
+	[${cName}MoveStart]    = [${cName}TimeoutTimer]
+}
+
+defn func RecTimer { cName } {
+	[${cName}MoveTime] = ([${cName}MoveStart] - [${cName}TimeoutTimer]) / [CYCLES_PER_MSEC] ; move time diff. in msec
+}
+
+
+#
+# Miscellaneous
+#
+defn func DefineMotors { } {
+	[foreachMotor {
+		; motor definition for axis ${Axis}
+		&[${Axis}CNumber]
+		#[${Axis}Motor]->[${Axis}Scale][${Axis}AxisLetter]+0
+	}]
+}
+

@@ -1,0 +1,29 @@
+var shutterLScale -204.8
+
+#	AmpEnbl     -> DLR#78C03,0,1
+#	EncoderEnbl -> DLR#78C04,0,1
+
+axset shutterL {
+
+	iMaxVel     =  174
+	iMaxAcc     =   12
+	iFolError   = 7000
+	iFolWarning = 7000
+	iDeadFactor =    0
+	iInPosBand  =  320
+
+	iPropGain     =  200000
+	iDerivGain    =    1400
+	iVelFeed      =    1400
+	iIntegGain    =   28000
+	iIntegLim     =  819400
+	iOutputCmdLim =   31767
+
+	AccTime      =  100
+	AccSCur      =   50
+	FeedRate     =  800
+	HomeSpeed    =   60
+	FlagSpeed    =   25
+	HomeOff      =  196
+	LimNudge     =   10
+}

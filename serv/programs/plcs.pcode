@@ -1,0 +1,121 @@
+
+defn func PLCError { cName err } {
+    if ( [${cName}Error] = [Err_ALLOK] )
+	[${cName}Error] = $err
+	[${cName}Check] = 0
+	[${cName}Busy ] = 0
+	[${cName}Done ] = 1
+
+	[SetBrake $cName]
+    endif
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+# Set up PMAC State in DPRAM and start other PLCs.
+defn plc PLCInit { } {
+	disable plc 1..31
+
+	[set cmd ""
+	foreach plc $::PMAC_defn(plc) {
+	    if {[llength [info args ${plc}PLC]] == 1} {
+		foreach {X Y mName Z} $::AllMotors {
+			append cmd "ENABLE PLC [$plc$mName]	; $plc $mName\n"
+		}
+
+	    } elseif {[llength [info args ${plc}PLC]] == 2} {
+		foreach {cName cNumber} $::AllCoords {
+			append cmd "ENABLE PLC [$plc$cName]	; $plc $cName\n"
+		}
+
+	    } else {
+		append cmd "ENABLE PLC [$plc]	; $plc\n"
+	    }
+	}
+	set cmd]
+	
+	DISABLE PLC [PLCInit]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc Copy { } {
+    $::CopyPLCBody
+
+    [foreachMotor {
+	[${Axis}Actual] = [? [${Axis}IsRotary] { ( }] [RawPosition $Axis] [? [${Axis}IsRotary] { + 0.0005 ) % 360.000 }] ; $Axis
+    }]
+
+    [ClockIn_msec] = ([ServoClock] * [ServoInterTime]) / (1    * 8388608)
+    [ClockIn_sec ] = ([ServoClock] * [ServoInterTime]) / (1000 * 8388608)
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc Monitor { cName cNumber } {
+	ADDRESS &$cNumber
+
+	if ( [${cName}Running] = 1 and [${cName}Check] = 1 and [${cName}TimeoutTimer] < 0 )
+	    [PLCError $cName [ErrTimeout]]
+	endif
+
+	if ([join [foreachCSMotor $cName {
+		{[${Axis}Brake] = 1}
+	}] " or "]) 							; if there is an open brake
+	    if ([${cName}Running] = 1) 					; if program running, reset brake timeout
+		[${cName}BrakeTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
+	    else
+		if ( [${cName}BrakeOverride] = 0 and [${cName}BrakeTimer] < 1 ) ; if not overriden and braketimer out
+		    [foreachCSMotor $cName { ; for motor $mName
+			if ( [${Axis}Brake] = 1 ) 
+			    ADDRESS #$mNumber
+			    COMMAND "[${Axis}Brake] = 0"
+			    COMMAND "K"
+			endif
+		    }]
+
+		    [PLCError $cName [ErrBrakeTimeout]]
+		endif
+	    endif
+	endif
+
+	[foreachCSMotor $cName {
+	    if ( [${Axis}HasLimits] = 1 and [${Axis}PLimBit] = 1 and [${Axis}MLimBit] = 1 )
+		[${Axis}Homed] = 0
+		[PLCError $cName [ErrLimits]]
+	    endif
+	}]
+
+	if ( [${cName}Running] != 1 and [${cName}Check] = 1 )	; CS Check but not Running??
+	    [foreachCSMotor $cName {
+		if ([${Axis}StopLim] = 1 and [${Axis}HasTrigger] = 0)
+		    [PLCError $cName [ErrStopLim]]
+		endif
+		if ([${Axis}FolErr] = 1 ) 
+		    [PLCError $cName [ErrFolErr]]
+		endif
+		if ([${Axis}AmpFault] = 1 ) 
+		    [PLCError $cName [ErrAmpFault]]
+		endif
+		if ([${Axis}OLop] = 1 )
+		    [PLCError $cName [ErrOpenLoop]]
+		endif
+	    }]
+
+	    [PLCError $cName [ErrNotRunning]]
+	endif
+}
+
+
+defn plc BusyWatchdog { } {
+	; disable amp if CS program not running (CS not busy)
+	[foreachCoord {
+	if ( [${cName}Busy] = 0 and [${cName}Running] = 0 ) ; for CS $cName
+
+	    [foreachCSMotor $cName {
+		; kill if not open loop and not amp override for motor $mName
+		if ( [${Axis}OLop] = 0 and [AmpOverride] = 0)
+			ADDRESS #$mNumber
+			COMMAND "K"
+		endif
+	    }]
+	endif
+	}]
+}

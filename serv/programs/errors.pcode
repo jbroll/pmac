@@ -1,0 +1,39 @@
+#
+# PMAC Error codes.
+#
+
+newError Err_ALLOK         "OK" 0
+
+newError ErrNoTrigger      "move-trigger not found"
+newError ErrLimits         "limits triggered"
+newError ErrFolErr         "following error"
+newError ErrAmpFault       "amplifier fault"
+newError ErrRTError        "RTError"
+newError ErrStopLim        "position limit stop bit triggered"
+newError ErrLimitAtHome    "limit triggered at home position"
+newError ErrNotHomed       "motor not homed"
+newError ErrEStop          "emergency stop triggered"
+newError ErrBrakePower     "no power to brakes"
+newError ErrServoPower     "no power to servo"
+newError ErrEncoderPower   "no power to encoder"
+newError ErrOpenLoop       "running motor in open loop"
+
+newError Errg1CNotHomed    "g1CNotHomed"
+newError Errg1CNotOnFlag   "g1CNotOnFlag"
+newError Errg1TNotHomed    "g1TNotHomed"
+newError Errg1TNotCentered "g1TNotCentered"
+
+newError ErrTimeout        "Timeout"
+newError ErrBrakeTimeout   "brake timeout"
+newError ErrProgTimeout    "program timeout"
+newError ErrMoveRange      "requested movement out of range"
+newError ErrMotorIL        "motor interlock triggered"
+newError ErrBrakeIL        "brake interlock triggered"
+newError ErrHallIL         "hall interlock triggered"
+newError ErrEncoderIL      "encoder interlock triggered"
+
+newError ErrIndexToggled   "index switch toggled"
+
+newError ErrTimedOut       "program timed out"
+newError ErrNotRunning     "program not running"
+

@@ -1,0 +1,70 @@
+
+proc defaultVars {a} {
+    var ${a}MHomeLimTrig 2
+    var ${a}PHomeLimTrig 2
+    var ${a}UHomeLimTrig 2
+    var ${a}HHomeLimTrig 3
+
+    var ${a}IsRotary     0
+    var ${a}HasBrake     0
+
+    var ${a}PLimitFlip   1
+    var ${a}MLimitFlip  -1
+
+    var ${a}HomeToLimits "P M H"
+
+    var ${a}MoveType     Abs
+
+    return ""
+}
+
+pmac::axset default {
+    ; motor settings
+
+    Brake        -> *	; $a
+    iMotorActive =       1
+
+    Homed        =       0
+
+    HomeSpeed    =     160
+    HomeOff      =       0
+
+    FeedRate     =     150
+    LimNudge     =      10
+    AccTime      =     100
+    AccSCur      =      20
+    Tol          =       0.005
+
+    HasLimits    =       0
+
+    HomeToPLimit =       0
+    HomeToMLimit =       0
+    HomeToHLimit =       0
+    HomeToULimit =       0
+
+    ULimitFlip   =       1
+    HLimitFlip   =       1
+
+    MLimitMove   =       0
+    PLimitMove   =       0
+    ULimitMove   =       0
+    HLimitMove   =       0
+
+
+    iFolError    =   10000
+    iFolWarning  =   10000
+    iErrDecel    =    1024
+    iMaxVel      =      64
+    iMaxAcc      =      50
+
+    iPropGain    =  200000
+    iDerivGain   =    1500
+    iVelFeed     =    1500
+    iIntegGain   =    1500
+    iIntegMode   =       1
+    iIntegLim    =   41943
+    iDeadFactor  =       0
+    iDeadSize    =    4096
+    iBigStepLim  =   41943
+    iHoldDecel   =    6578
+}

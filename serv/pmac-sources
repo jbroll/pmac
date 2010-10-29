@@ -1,0 +1,26 @@
+#!/usr/bin/env tclkit
+#
+namespace eval pmac {
+    proc axes { conf definition } {
+	puts "namespace eval preprocess {"
+
+	puts "	source [format %40s $::setup/default.setup]"
+
+	foreach { cs axes } $definition {
+	    foreach { axis motor } $axes {
+		puts "	source [format %40s $::setup/$cs$axis.setup]"
+	    }
+	}
+	puts {}
+
+	foreach file [glob *.pcode] {
+	    puts "	source $file"
+	}
+	puts "}"
+	exit
+    }
+}
+
+set setup [lindex $argv 1]
+
+source [lindex $argv 0]

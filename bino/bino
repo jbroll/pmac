@@ -1,0 +1,10 @@
+#!/bin/sh
+
+ x=$1; shift
+ export MSGTIMEOUT=90
+
+case $x in
+    set) msg$x  PMACBINO $*	;;
+    get) msg$x  PMACBINO $*	;;
+     *)  msgcmd PMACBINO $x $*	;;
+esac

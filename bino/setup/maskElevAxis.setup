@@ -1,0 +1,42 @@
+
+pmac::axdef maskElevAxis {
+    var maskElevAxisScale 36000
+
+    var maskElevAxisHomeToLimits "P M"
+    var maskElevAxisIsRotary        0
+}
+
+pmac::axset maskElevAxis {
+	Brake       ->  Y:%DLR%78304,23
+	AmpEnbl	    ->  X:%DLR%78305,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78300
+	iDACOut     =	DLR#78302
+	iPosFeedback=	DLR#3505
+	iVelFeedback=	DLR#3505
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   = 120000
+	iDerivGain  =   1000
+	iVelFeed    =   1000
+	iIntegGain  =  20000
+	iIntegLim   = 819400
+
+	AccTime     =   1000
+	AccSCur     =    250
+	FeedRate    =     10
+
+	HomeOff     =      2
+	HomeAfter    =     2
+	HomeSpeed   =      5
+	FlagSpeed   =      0
+	LimNudge    =      5
+	LimBuffer   =      0
+}

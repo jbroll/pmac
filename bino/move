@@ -1,0 +1,35 @@
+#!/bin/sh
+#
+
+export BINO=.:8020
+
+if [ "$1" = "" ] ; then
+	echo "move what?" 1>&2 
+	exit
+fi
+if [ "$2" = "" ] ; then
+	echo "move $1 where?" 1>&2 
+	exit
+fi
+
+#msgset BINO ErrorFlag 1
+#msgset BINO WaitFlag  1
+
+#msgset BINO BrakeOverride 1
+#msgset BINO grating$1AxisBrake 1
+
+#msgset BINO AmpOverride 1
+#msgset BINO grating$1AxisAmpEnbl 1
+#sleep  1 
+
+#case "$1" in
+#    Tilt)	msgcmd BINO command "&1a"	;;
+#    Arm)	msgcmd BINO command "&2a"	;;
+#esac
+
+msgcmd BINO grating$1 $2
+
+#msgset BINO AmpOverride 0
+#msgset BINO BrakeOverride 0
+#msgset BINO grating$1AxisBrake 0
+#msgset BINO grating$1AxisAmpEnbl 0

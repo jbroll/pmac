@@ -1,0 +1,26 @@
+#!/bin/sh
+#
+export MSGTIMEOUT=120
+
+echo "pos	m	h"				| tee -a dekker.log
+echo "---	-	-"				| tee -a dekker.log
+
+for seed in 1 2 3 4 5 6 7 8 9 0 ; do
+    randtable -s $seed < /data/mmti/git/pmacctl/conf/dekker.tab	\
+    | grep -v home						\
+    | (
+	    HEADER=`headline -u`
+
+	    while read $HEADER ; do
+		    msgcmd PMACMMIRS detwheel dekker simple $NAME > /dev/null
+		    sleep 5
+		    P=`msgget PMACMMIRS dekkerWheelMLimBit`
+		    M=`msgget PMACMMIRS dekkerWheelHLimBit`
+
+		    echo "$NAME	$P	$M"		| tee -a dekker.log
+
+		    sleep 10
+	    done
+    )
+done
+

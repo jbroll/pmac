@@ -1,0 +1,573 @@
+#!/data/mmti/bin/tclsh
+
+lappend auto_path $env(MMTITCL)
+
+set SRV PSIMMMIRS
+msg_server  $SRV
+msg_allow   $SRV *
+msg_up      $SRV
+msg_srvproc $SRV killServer { } { set ::forever 1 }
+
+array set VARS {
+	Error            "OK"
+	ErrorFlag        1
+	WaitFlag         1
+
+	wfsg1Status      idle
+	wfsg2Status      idle
+
+	mosToggleSwitch  0
+	mosDirty         0
+	gatevalveOpen    0
+	gatevalveClosed  0
+	pickoffIn        0
+	pickoffOut       0
+	callampOn        0
+
+	mosdekBusy       0
+	filterBusy       0
+	wfsg1Busy        0
+	wfsg2Busy        0
+
+	mosBusy          0
+	dekkerBusy       0
+	gatevalveBusy    0
+	filter1Busy      0
+	filter2Busy      0
+	grismBusy        0
+	focusBusy        0
+	wfsg1XBusy       0
+	wfsg1YBusy       0
+	wfsg1FocusBusy   0
+	wfsg1SelectBusy  0
+	wfsg2XBusy       0
+	wfsg2YBusy       0
+	wfsg2FocusBusy   0
+	wfsg2SelectBusy  0
+	pickoffBusy      0
+
+	mosHomed         0
+	dekkerHomed      0
+	gatevalveHomed   0
+	filter1Homed     0
+	filter2Homed     0
+	grismHomed       0
+	wfsg1XHomed      0
+	wfsg1YHomed      0
+	wfsg1FocusHomed  0
+	wfsg1SelectHomed 0
+	pickoffHomed     0
+	focusHomed       0
+	wfsg2XHomed      0
+	wfsg2YHomed      0
+	wfsg2FocusHomed  0
+	wfsg2SelectHomed  0
+
+	mosPos           0.0000
+	dekkerPos        0.0000
+	gatevalvePos     0.0000
+	filter1Pos       0.0000
+	filter2Pos       0.0000
+	grismPos         0.0000
+	wfsg1XPos        0.0000
+	wfsg1YPos        0.0000
+	wfsg1FocusPos    0.0000
+	wfsg1SelectPos   0.0000
+	pickoffPos       0.0000
+	focusPos         0.0000
+	wfsg2XPos        0.0000
+	wfsg2YPos        0.0000
+	wfsg2FocusPos    0.0000
+	wfsg2SelectPos   0.0000
+
+	callampNName     3
+	callampName      ""
+	callampID        ""
+	callampName1     halogen
+	callampID1       halogen_021
+	callampName2     incan2.0
+	callampID2       incan2.0_300
+	callampName3     incan1.4
+	callampID3       incan1.4_003
+	mosdekName       open
+	dekkerNName      7
+	dekkerName       open
+	dekkerID         open_001
+	dekkerName1      open
+	dekkerID1        open_001
+	dekkerName2      slit
+	dekkerID2        slit_001
+	dekkerName3      sslit
+	dekkerID3        sslit_001
+	dekkerName4      mos
+	dekkerID4        mos_001
+	dekkerName5      smos
+	dekkerID5        smos_001
+	dekkerName6      dark
+	dekkerID6        dark_001
+	dekkerName7      home
+	dekkerID7        home_001
+	mosNName         13
+	mosName          open
+	mosID            open_001
+	mosName1         open
+	mosID1           open_001
+	mosName2         BAM0058
+	mosID2           BAM0058_001
+	mosName3         slit0.12
+	mosID3           slit0.12_001
+	mosName4         BAM0101
+	mosID4           BAM0101_002
+	mosName5         slit0.25
+	mosID5           slit0.25_001
+	mosName6         BAM0102
+	mosID6           BAM0102_011
+	mosName7         slit0.40
+	mosID7           slit0.40_001
+	mosName8         BAM0209
+	mosID8           BAM0209_001
+	mosName9         slit0.62
+	mosID9           slit0.62_001
+	mosName10        BAM0210
+	mosID10          BAM0210_001
+	mosName11        slit0.73
+	mosID11          slit0.73_001
+	mosName12        BAM0211
+	mosID12          BAM0211_004
+	mosName11        slit0.80
+	mosID11          slit0.80_001
+	mosName12        BAM0212
+	mosID12          BAM0212_002
+	mosName13        BAM0213
+	mosID13          BAM0213_002
+	mosName13        home
+	mosID13          home_001
+	filterName       open
+	filter1NName     7
+	filter1Name      open
+	filter1ID        open_001
+	filter1Name1     open
+	filter1ID1       open_001
+	filter1Name2     K
+	filter1ID2       K_004
+	filter1Name3     J
+	filter1ID3       J_001
+	filter1Name4     dark
+	filter1ID4       dark_001
+	filter1Name5     I
+	filter1ID5       I_001
+	filter1Name6     H
+	filter1ID6       H_003
+	filter1Name7     home
+	filter1ID7       home_001
+	filter2NName     7
+	filter2Name      open
+	filter2ID        open_001
+	filter2Name1     open
+	filter2ID1       open_001
+	filter2Name2     spare
+	filter2ID2       spare_002
+	filter2Name3     HI
+	filter2ID3       HI_002
+	filter2Name4     spare
+	filter2ID4       spare_003
+	filter2Name5     spare
+	filter2ID5       spare_004
+	filter2Name6     IJ
+	filter2ID6       IJ_001
+	filter2Name7     home
+	filter2ID7       home_001
+	grismNName       7
+	grismName        open
+	grismID          open_001
+	grismName1       open
+	grismID1         open_001
+	grismName2       5d4.20
+	grismID2         5d4.20_001
+	grismName3       30d1.50
+	grismID3         30d1.50_002
+	grismName4       15d1.50
+	grismID4         15d1.50_001
+	grismName5       30d3.00
+	grismID5         30d3.00_001
+	grismName6       15d3.00
+	grismID6         15d3.00_001
+	grismName7       home
+	grismID7         home_001
+}
+
+foreach vname [array names VARS] {
+	msg_publish $SRV $vname VARS($vname)
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+proc varMonitor { } {
+	global VARS
+
+	foreach {bcombo bitems} {
+    	mosdekBusy {mosBusy dekkerBusy}
+    	filterBusy {filter1Busy filter2Busy}
+    	wfsg1Busy  {wfsg1XBusy wfsg1YBusy wfsg1FocusBusy wfsg1SelectBusy}
+    	wfsg2Busy  {wfsg2XBusy wfsg2YBusy wfsg2FocusBusy wfsg2SelectBusy}
+	} {
+		set isbusy 0
+		foreach bitem $bitems {
+			if $VARS($bitem) { set isbusy 1}
+		}
+		set VARS($bcombo) $isbusy
+	}
+
+	if { $VARS(mosToggleSwitch) && !$VARS(mosDirty)} { set VARS(mosDirty) 1 }
+	if { $VARS(mosToggleSwitch) &&  $VARS(mosHomed)} { set VARS(mosHomed) 0 }
+	if {!$VARS(mosToggleSwitch) &&  $VARS(mosHomed) && $VARS(mosDirty)} { set VARS(mosDirty) 0 }
+
+	if $VARS(gatevalveHomed) {
+		if {$VARS(gatevalvePos) == 0} { ;# 'open' position
+			if !$VARS(gatevalveOpen)   { set VARS(gatevalveOpen)   1 }
+			if  $VARS(gatevalveClosed) { set VARS(gatevalveClosed) 0 }
+		} elseif {$VARS(gatevalvePos) == 170} { ;# 'closed' position
+			if  $VARS(gatevalveOpen)   { set VARS(gatevalveOpen)   0 }
+			if !$VARS(gatevalveClosed) { set VARS(gatevalveClosed) 1 }
+		} else { ;# neither open nor closed
+			if  $VARS(gatevalveOpen)   { set VARS(gatevalveOpen)   0 }
+			if  $VARS(gatevalveClosed) { set VARS(gatevalveClosed) 0 }
+		}
+	}
+
+	if $VARS(pickoffHomed) {
+		if {$VARS(pickoffPos) == 0} { ;# 'in' position
+			if !$VARS(pickoffIn)  { set VARS(pickoffIn)  1 }
+			if  $VARS(pickoffOut) { set VARS(pickoffOut) 0 }
+		} elseif {$VARS(pickoffPos) == 170} { ;# 'out' position
+			if  $VARS(pickoffIn)  { set VARS(pickoffIn)  0 }
+			if !$VARS(pickoffOut) { set VARS(pickoffOut) 1 }
+		} else { ;# neither in nor out
+			if  $VARS(pickoffIn)  { set VARS(pickoffIn)  0 }
+			if  $VARS(pickoffOut) { set VARS(pickoffOut) 0 }
+		}
+	}
+
+	after 200 varMonitor
+} ; varMonitor
+
+proc doError {txt} {
+	global VARS
+
+	if {$VARS(Error) ne $txt} {
+		set VARS(Error) $txt
+	}
+	if {$VARS(ErrorFlag) && $txt ne "OK"} {
+		error $VARS(Error)
+	}
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+proc isNumeric {val} {
+
+        if {$val eq ""} { return 0 }
+        if [catch {expr $val + 1.0}] { return 0 }
+        return 1 
+}
+
+proc home.Helper {stage speed mlim plim {hlim ""} {state "plim"}} {
+	global VARS
+
+	doError "OK"
+	if !$VARS(${stage}Busy) { set VARS(${stage}Busy) 1 }
+	if $VARS(${stage}Homed) { set VARS(${stage}Homed) 0 }
+	set VARS(${stage}Pos) [format %0.4f [expr $VARS(${stage}Pos) + $speed + (rand( ) - 0.5) * $speed * 0.1]]
+
+	# 'plim', simulate positive limit
+	if {$state eq "plim"} {
+		if {$VARS(${stage}Pos) >= $plim} {
+			set speed [expr -1 * abs( $speed )]
+			set state "mlim"
+		}
+
+	# 'mlim' simulate negative limit
+	} elseif {$state eq "mlim"} {
+		if {$mlim eq "" || $VARS(${stage}Pos) <= $mlim} {
+			set speed [expr abs( $speed )]
+			set state "hlim"
+		}
+
+	# 'hlim', simulate home limit
+	} elseif {$state eq "hlim"} {
+		if {$hlim eq "" || $VARS(${stage}Pos) >= $hlim} {
+			set VARS(${stage}Pos)   0.0000
+			set VARS(${stage}Homed) 1 
+			set VARS(${stage}Busy)  0
+
+			return
+		}
+	}
+
+	after 1000 [list home.Helper $stage $speed $mlim $plim $hlim $state]
+	if $VARS(WaitFlag) { vwait ::VARS(${stage}Busy) }
+}
+
+proc move.Helper {stage speed to mlim plim {completed ""}} {
+	global VARS
+
+	doError "OK"
+
+	# verify homed, within bounds, direction
+	if !$VARS(${stage}Homed) {
+		doError "motor not homed" ; return
+	}
+	if {$to > $plim || $to < $mlim} {
+		doError "requested motion out of bounds" ; return
+	}
+	if {($to > $VARS(${stage}Pos) && $speed < 0)
+	||  ($to < $VARS(${stage}Pos) && $speed > 0)} {
+		set speed [expr -1 * $speed]
+	}
+
+	if !$VARS(${stage}Busy) { set VARS(${stage}Busy) 1 }
+
+	# check arrived
+	if [expr abs( $speed ) > abs( $VARS(${stage}Pos) - $to )] {
+		set VARS(${stage}Pos)  [format %0.4f $to]
+		set VARS(${stage}Busy) 0
+
+		if {$completed ne ""} { eval $completed }
+		return
+	}
+
+	set VARS(${stage}Pos) [format %0.4f [expr $VARS(${stage}Pos) + $speed + (rand( ) - 0.5) * $speed * 0.1]]
+
+	after 1000 [list move.Helper $stage $speed $to $mlim $plim $completed]
+	if $VARS(WaitFlag) { vwait ::VARS(${stage}Busy) }
+}
+
+proc wheel.Helper {wname topos syntax} {
+	global VARS
+
+	array set pos {mlim 0 plim 360}
+	set speed 9
+
+	switch $topos {
+	home {
+			set homeat [format %0.4f [expr rand( ) * $pos(plim)]]
+			home.Helper $wname $speed "" $homeat
+
+			set VARS(${wname}Name) "open"
+			set VARS(${wname}ID)   "open_001"
+		}
+	default {
+			# find valid name
+			for {set i $VARS(${wname}NName)} {$i > 0} {incr i -1} {
+				if {$VARS(${wname}Name$i) eq $topos} break
+			}
+
+			if {$i > 0} {
+				set VARS(${wname}Name) ""
+				set VARS(${wname}ID)   ""
+
+				# move there
+				set topos [expr $i * 360 / ($VARS(${wname}NName) - 1)]
+				move.Helper $wname $speed $topos $pos(mlim) $pos(plim) "
+					# set active position
+					set VARS(${wname}Name) $VARS(${wname}Name$i)
+					set VARS(${wname}ID)   $VARS(${wname}ID$i)
+				"
+
+			} else {
+				doError $syntax ; return
+			}
+		}
+	}
+
+	# update combo names 'filter' and 'mosdek'
+	if [regexp {^filter} $wname] {
+		if [string equal $VARS(filter1Name) "open"] {
+			set VARS(filterName) $VARS(filter2Name)
+		} else {
+			set VARS(filterName) $VARS(filter1Name)
+		}
+	}
+	if [regexp {^(mos|dekker)} $wname] {
+		if [string equal $VARS(mosName) "open"] {
+			set VARS(mosdekName) $VARS(dekkerName)
+		} else {
+			set VARS(mosdekName) $VARS(mosName)
+		}
+	}
+	
+	return ""
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+# Syntax:  callamp [home|in|out|<lampname>]
+msg_srvproc $SRV callamp {topos} {
+	global VARS
+
+	array set pos {home 0 out 50 in 0 mlim -5 plim 55 hlim 0}
+	set speed 10
+
+	switch $topos {
+	home { home.Helper pickoff $speed $pos(mlim) $pos(plim) $pos(hlim) }
+	in   { move.Helper pickoff $speed $pos(in)   $pos(mlim) $pos(plim) }
+	out  { move.Helper pickoff $speed $pos(out)  $pos(mlim) $pos(plim)
+
+			# switch lamps off
+			set VARS(callampName) ""
+			set VARS(callampID)   ""
+			set VARS(callampOn)   0
+		}
+
+	default {
+			# find valid callamp name, switch it on
+			for {set i $VARS(callampNName)} {$i > 0} {incr i -1} {
+				if {$VARS(callampName$i) eq $topos} break
+			}
+
+			if {$i > 0} {
+				# set active lamp
+				set VARS(callampName) $VARS(callampName$i)
+				set VARS(callampID)   $VARS(callampID$i)
+				set VARS(callampOn)   1
+
+				# move in
+				move.Helper pickoff $speed $pos(in) $pos(mlim) $pos(plim)
+
+			} else {
+				doError "callamp \[home|in|out|<lamp name>]" ; return
+			}
+		}
+	}
+}
+
+# Syntax:  gatevalve [home|open|close]
+msg_srvproc $SRV gatevalve {topos} {
+	global VARS
+
+	array set pos {home 0 open 0 close 170 mlim 0 plim 170 hlim 0}
+	set speed 10
+
+	switch $topos {
+	home    { home.Helper gatevalve $speed $pos(mlim)  $pos(plim) $pos(hlim) }
+	open    { move.Helper gatevalve $speed $pos(open)  $pos(mlim) $pos(plim) }
+	close   { move.Helper gatevalve $speed $pos(close) $pos(mlim) $pos(plim) }
+	default { doError "gatevalve \[home|open|close]" ; return }
+	}
+}
+
+# Syntax:  focus [home|<pos in mm>]
+proc focus.Helper {topos} {
+	global VARS
+
+	array set pos {home -1.1382 mlim -2.5 plim 2.5}
+	set speed 0.1
+
+	switch $topos {
+	home {
+			set VARS(focusPos)   $pos(home)
+			set VARS(focusHomed) 1
+		}
+	default {
+			if [isNumeric $topos] {
+				move.Helper focus $speed $topos $pos(mlim) $pos(plim)
+			} else {
+				doError "focus \[home|<position>]" ; return
+			}
+		}
+	}
+}
+msg_srvproc $SRV focus    {topos} { return focus.Helper $topos }
+msg_srvproc $SRV focusice {topos} { return focus.Helper $topos }
+
+# Syntax:  mosdek [home|open|dark|<mosname>|<slitname>]
+msg_srvproc $SRV mosdek {topos} {
+	global VARS
+
+	for {set i $VARS(mosNName)} {$i > 0} {incr i -1} {
+		if {$VARS(mosName$i) eq $topos} break
+	}
+	set dtarget "mos"
+	if [regexp {dark} $topos] { set dtarget "dark" ; set i 1 }
+	if [regexp {slit} $topos] { set dtarget "slit" }
+	if [regexp {home|open} $topos] { set dtarget $topos }
+
+	if {$i == 0} { doError "mosdek \[home|open|dark|<pos name>]" ; return }
+
+	wheel.Helper mos    $VARS(mosName$i) ""
+	wheel.Helper dekker $dtarget         ""
+}
+
+# Syntax:  filter [home|open|dark|<pos name>]
+msg_srvproc $SRV filter {topos} {
+	global VARS
+
+	for {set i $VARS(filter1NName)} {$i > 0} {incr i -1} {
+		if {$VARS(filter1Name$i) eq $topos} break
+	}
+	for {set j $VARS(filter2NName)} {$j > 0} {incr j -1} {
+		if {$VARS(filter2Name$j) eq $topos} break
+	}
+
+	if {$i == 0 && $j == 0} { doError "filter \[home|open|dark|<pos name>]" ; return }
+	if {$i == 0} { set i 1 }
+	if {$j == 0} { set j 1 }
+
+	wheel.Helper filter1 $VARS(filter1Name$i) ""
+	wheel.Helper filter2 $VARS(filter2Name$j) ""
+}
+
+# Syntax:  grism [home|open|<pos name>]
+proc grism.Helper {topos} {
+	wheel.Helper grism $topos "grism \[home|open|<pos name>]"
+}
+msg_srvproc $SRV grism    {topos} { return grism.Helper $topos }
+msg_srvproc $SRV grismice {topos} { return grism.Helper $topos }
+
+# Syntax:  wfsg [1|2] [home|wfs|guide|x <pos in ">|y <pos in ">|focus <pos in mm>]
+msg_srvproc $SRV wfsg {wnum topos args} {
+	global VARS
+
+	array set pos {
+		X,mlim      -5    X,plim      120    X,hlim      0
+		Y,mlim      -5    Y,plim       55    Y,hlim      0
+		Focus,mlim  -1.5  Focus,plim    1.5  Focus,hlim  0
+		Select,mlim -5    Select,plim  30    Select,hlim 0  Select,wfs 5  Select,guide 25
+	}
+	array set speed {X 8 Y 8 Focus 1 Select 5}
+	array set factor {X 1 Y 1}
+	set syntax "wfsg \[1|2] \[home|wfs|guide|x <pos in \">|y <pos in \">|focus <pos in mm>]"
+
+	if {$wnum != 1 && $wnum != 2} { doError $syntax ; return }
+
+	switch $topos {
+	home {
+			foreach axis {X Y Focus Select} {
+				home.Helper wfsg$wnum$axis $speed($axis) $pos($axis,mlim) $pos($axis,plim) $pos($axis,hlim)
+			}
+		}
+	wfs   { move.Helper wfsg${wnum}Select $speed(Select) $pos(Select,wfs)   $pos(Select,mlim) $pos(Select,plim) }
+	guide { move.Helper wfsg${wnum}Select $speed(Select) $pos(Select,guide) $pos(Select,mlim) $pos(Select,plim) }
+	x {
+			set target [lindex $args 0]
+
+			if [isNumeric $target] {
+				move.Helper wfsg${wnum}X $speed(X) [expr $target * $factor(X)] $pos(X,mlim) $pos(X,plim)
+			} else { doError $syntax ; return }
+		}
+	y {
+			set target [lindex $args 0]
+
+			if [isNumeric $target] {
+				move.Helper wfsg${wnum}Y $speed(Y) [expr $target * $factor(Y)] $pos(Y,mlim) $pos(Y,plim)
+			} else { doError $syntax ; return }
+		}
+	focus {
+			set target [lindex $args 0]
+
+			if [isNumeric $target] {
+				move.Helper wfsg${wnum}Focus $speed(Focus) $target $pos(Focus,mlim) $pos(Focus,plim)
+			} else { doError $syntax ; return }
+		}
+	default { doError $syntax ; return }
+	}
+}
+
+vwait forever

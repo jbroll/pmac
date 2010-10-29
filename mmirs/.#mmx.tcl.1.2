@@ -1,0 +1,284 @@
+#!/usr/bin/env tclkit8.6
+#
+package require Tk
+
+source msgstat.tcl
+source /data/mmti/src/mmtitcl/srvinitinc.tcl
+
+source /data/mmti/src/mmtitcl/unix.tcl
+source /data/mmti/src/mmtitcl/handy.tcl
+source /data/mmti/src/mmtitcl/layout.tcl
+source /data/mmti/src/mmtitcl/layout-optmenu.tcl
+
+source /data/mmti/src/pmac/serv/msg.tcl
+
+msg_client PMACMMIRS
+
+
+layout.register msg_stat -positional 3
+
+
+proc paste { args } {
+    set reply {}
+    foreach block $args {
+	set r {}
+	foreach line [split $reply \n] next [split $block \n] {
+	    append r "$line $next\n"
+	}
+	set reply $r
+    }
+
+    return $reply
+}
+
+proc axiscol { cs axis tag } {
+    subst {
+
+
+	@ ::_${axis}OLop $tag                  - - -
+	= ${axis}Name >>                       - - -
+	= ${axis}Pos >>                        - - -
+	= ${axis}Actual >>                     - - -
+	@ ::${axis}pl "  +  " @ ::${axis}hl "  h  " @ ::${axis}ul "  u  " @ ::${axis}ml "  -  "
+	@ ::${axis}Ps "  +  " x                     x                     @ ::${axis}Ms "  -  "
+	= ${axis}MLimPos >> - = ${axis}PLimPos >> -
+	= ${cs}MotorTemp >> - -                   -
+	! ::${axis}brk  "Held" -command "brake ${axis}Brake"   - - -
+	! ::${axis}home "Home" -command "home $axis" - - -
+					      
+	= ${cs}Status  - - - 
+    }
+}
+proc axisbox { assembly args } {
+    set brakes {}
+    foreach { cs axes } $args {
+	lappend brakes ${cs}BrakeOverride
+	foreach { axis tag } $axes { lappend movaxe $axis } 
+    }
+
+    set reply [subst {
+    	. -entry.width 5 -sticky news
+
+	& @ Axis   		  -
+	& @ Name 		  -
+	& @ Position 		  -
+	& @ Actual 		  -
+	& @ Limits		  -
+	& x x
+	& @ LimPos		  -
+	& @ Temp		  -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak ${assembly}BrakeOverride { $brakes }" -
+	& x 			  x
+	& @ {}			  -
+	& @ Status: -
+    }]
+    foreach { cs axes } $args {
+	set reply [paste $reply [axiscol $cs {*}$axes]]
+    }
+
+    #puts " ----------------------"
+    #puts $reply
+    #puts " ----------------------"
+
+    return $reply
+}
+
+set template:level 0
+
+proc template { args } {
+    incr ::template:level
+
+    return [uplevel [subst {
+        set _${::template:level} {}
+        foreach {*}[list [lrange $args 0 end-1]] { append _${::template:level} \[subst {[lindex $args end]}] }
+        set _${::template:level}
+    }]]
+
+    incr {::template:level} -1
+}
+
+set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
+
+
+layout -in . {
+	    . -sticky news
+	    . -entry.width 5
+
+      row {
+	    . -sticky news
+	    . -entry.width 8
+
+	  msg_stat PMACMMIRS MMIRS "puts {srvinit pmacmmirs restart}"  = ServoClock >> = ServoClock2 >> 
+	& ! ::home "Home  " 
+	& @ {}
+    }
+
+    & notebook {
+	page "Wheels" -sticky news {
+	    . -sticky news
+	    . -entry.width 5
+
+	    & @ {}
+	    [axisbox Wheels mos     {     mosWheel mos      }	\
+			    dekker  {  dekkerWheel dekker   }	\
+			    grism   {   grismWheel grism    }	\
+			    filter1 { filter1Wheel filter1  }	\
+			    filter2 { filter2Wheel filter2  }]
+	}
+	page Debug {
+	      @ 0: = dbg0
+	    & @ 1: = dbg1
+	    & @ 2: = dbg2
+	    & @ 3: = dbg3
+	    & @ 4: = dbg4
+	    & @ 5: = dbg5
+	    & @ 6: = dbg6
+	    & @ 7: = dbg7
+	    & @ 8: = dbg8
+	    & @ 9: = dbg9
+	}
+	page "Motot Status" {
+		-sticky news
+		-label.anchor w
+	    & x     [template axis { mos dekker grism filter1 filter2 } { @ $axis   }]
+	    [template bit $::StatusBits {
+		& @ $bit << [template axis { mosWheel dekkerWheel grismWheel filter1Wheel filter2Wheel } { @ ::_$axis$bit {   } }]
+	    }]
+	}
+    }
+
+    & row { @ > = ::cmd command -width 40
+	  & x   = reply }
+}
+
+bind $::cmd <KeyPress-Return> {
+   set ::reply [msg_cmd PMACMMIRS "command $::command" 10000]
+   set ::command {}
+}
+
+
+    proc limit { var w { colors { green red } } { text {} } args } {
+	if { ![string is integer [set ::$var]] } { return }
+puts [set ::$var]
+
+	foreach w [set ::$w] {
+	    $w configure -background [lindex $colors [set ::$var]]
+	    if { $text ne {} } {
+		$w configure -text [lindex $text [set ::$var]]
+	    }
+	}
+    }
+
+
+    proc move { line args } {
+	foreach axis $args {
+		set where [set ::$axis$line]
+	    if { $where eq {} } {
+		error "no place to move?"
+	    }
+	    lappend command $axis [set ::$axis$line]
+	}
+	msg_cmd PMACMMIRS "move $command" 30000
+    }
+
+    proc abrak { assembly list } {
+	set value [expr ![set ::$assembly]]
+	set ::$assembly $value
+	foreach var $list {
+	    set value [expr ![set ::$var]]
+	    set ::$var $value
+	    msg_set PMACMMIRS $var $value
+        }
+    }
+    proc brake { list } {
+	foreach var $list {
+	    set value [expr ![set ::$var]]
+	    set ::$var $value
+	    msg_set PMACMMIRS $var $value
+        }
+    }
+
+    proc vformat { format name indx op } {
+	upvar 1 $name var
+	catch { set var [format $format $var] }
+    }
+
+    msg_client PMACMMIRS
+
+    msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
+    msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
+
+    msg_subscribe PMACMMIRS dbg0		  dbg0		{}	.1
+    msg_subscribe PMACMMIRS dbg1		  dbg1		{}	.1
+    msg_subscribe PMACMMIRS dbg2		  dbg2		{}	.1
+    msg_subscribe PMACMMIRS dbg3		  dbg3		{}	.1
+    msg_subscribe PMACMMIRS dbg4		  dbg4		{}	.1
+    msg_subscribe PMACMMIRS dbg5		  dbg5		{}	.1
+    msg_subscribe PMACMMIRS dbg6		  dbg6		{}	.1
+    msg_subscribe PMACMMIRS dbg7		  dbg7		{}	.1
+    msg_subscribe PMACMMIRS dbg8		  dbg8		{}	.1
+    msg_subscribe PMACMMIRS dbg9		  dbg9		{}	.1
+
+
+proc home { axis } {
+    puts "$axis home"
+
+    msg_cmd PMACMMIRS "$axis home" 90000
+}
+
+proc cordsub { cs args } {
+    proc $cs { args } [subst { msg_cmd PMACMMIRS "$cs \$args" 30000 }]
+
+    msg_variable  PMACMMIRS ${cs}BrakeOverride ${cs}BrakeOverride rw
+    msg_subscribe PMACMMIRS ${cs}Status        ${cs}Status 
+
+    foreach axis $args {
+	axissub $cs$axis
+    }
+}
+proc axissub { axis } {
+    foreach limit { pl hl ul ml } {
+	set L [string toupper [string index $limit 0]]
+
+	msg_subscribe PMACMMIRS ${axis}${L}LimBit ${axis}${L}LimBit \
+		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}"
+    }
+    foreach bit $::StatusBits {
+	msg_subscribe PMACMMIRS ${axis}${bit} ${axis}${bit} \
+		"limit ${axis}${bit}  _${axis}${bit} { green red } {}"
+    }
+    msg_subscribe PMACMMIRS ${axis}Brake     ${axis}Brake     "limit ${axis}Brake ${axis}brk  { green red } {}"
+    msg_subscribe PMACMMIRS ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"
+    msg_subscribe PMACMMIRS ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1
+    msg_subscribe PMACMMIRS ${axis}Pos       ${axis}Pos        { vformat %.3f }
+    msg_subscribe PMACMMIRS ${axis}Name      ${axis}Name        { vformat %.3f }
+
+    msg_subscribe PMACMMIRS ${axis}PLimPos    ${axis}PLimPos     { vformat %.3f }	1
+    msg_subscribe PMACMMIRS ${axis}MLimPos    ${axis}MLimPos     { vformat %.3f }	1
+}
+
+cordsub mos	Wheel
+cordsub dekker	Wheel
+cordsub grism	Wheel
+cordsub filter1	Wheel
+cordsub filter2	Wheel
+
+set ::env(TEMP) $::env(POWSMMIRS)
+
+msg_client TEMP
+
+msg_subscribe TEMP     mosWheelAmp_Temp	    mosMotorTemp
+msg_subscribe TEMP   grismWheelAmp_Temp	  grismMotorTemp
+msg_subscribe TEMP  dekkerWheelAmp_Temp	 dekkerMotorTemp
+msg_subscribe TEMP filter1WheelAmp_Temp	filter1MotorTemp
+msg_subscribe TEMP filter2WheelAmp_Temp	filter2MotorTemp
+
+trace variable maskBrakeOverride    w { limit    maskBrakeOverride    maskbrk      { green red } {} }
+set mosBrakeOverride    0
+
+
+proc print { value name indx op } {
+	puts [format %x [set $value]]
+}
+
+puts [msg_list PMACMMIRS]

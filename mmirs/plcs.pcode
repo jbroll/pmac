@@ -1,0 +1,132 @@
+
+## - - - - - - - - - - - - - - - - - - - - - - #
+# MC
+#newError ErrILockFault "mos-camera dewars interlock fault, closing gate valve"
+
+defn plc InterlockManager { } {
+	[ILockGVClosed] = [gateValvePLimBit] & [gateValveHLimBit]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc HeaterDutyCycle { } {
+	; TODO
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc WFSEncReadout { } {
+
+	[wfsg2Xmm] = [wfsg2Xraw] / [expr $::WFSENC_CONVERT]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc LVDTAverage { } {
+
+	[LVDT_counter] = 0
+	[LVDT_sum] = 0
+
+	; while the counter is less than num_avg
+	while ([LVDT_counter] < [expr $::LVDT_NUM_AVG])
+
+		; compute waketime, increment counter
+		[LVDT_sleeptime] = [ClockIn_msec  ]
+		[LVDT_waketime ] = [LVDT_sleeptime] + [expr 1000 / $::LVDT_NUM_AVG]
+		[LVDT_counter  ] = [LVDT_counter  ] + 1
+
+		; add LVDT value to sum, watch for rollover
+		[LVDTraw] = [LVDT]
+		
+		if ([LVDTraw] > 16383)
+			[LVDT_sum] = [LVDT_sum] + ([LVDTraw] - 32768)
+		else
+			[LVDT_sum] = [LVDT_sum] + [LVDTraw]
+		endif
+
+		; while clock is less than waketime, watch for rollover
+		while ([ClockIn_msec] < [LVDT_waketime] and [ClockIn_msec] !< [LVDT_sleeptime])
+			; wait
+		endwhile
+
+	endwhile
+
+	; assign ADU and MM, watch for sum of 0
+	if ([LVDT_sum] = 0)
+		[LVDTadu] = [LVDT_sum]
+		[LVDTmm ] = [LVDT_sum]
+	else
+		[LVDTadu] = [LVDT_sum] / [expr $::LVDT_NUM_AVG]
+		[LVDTmm ] = [LVDTadu ] / [expr $::LVDT_CONVERT]
+	endif
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc IndexButtons { } {
+
+	; home on index toggle
+	if ( [IndexToggle] = 1 and [IndexTainted] = 0 and [[mosWheelCoord]Busy] = 0)
+		[IndexTainted] = 1
+		[[mosWheelCoord]Busy] = 1
+		[[mosWheelCoord]Done] = 0
+		[IndexBypass] = [HomemosWheel]
+
+		; address, kill, abort, move
+		ADDRESS &[mosWheelCNumber]
+		COMMAND^K
+		COMMAND "A"
+		COMMAND "B[HomemosWheel]R"
+
+		while ([[mosWheelCoord]Done] = 0)
+			; wait
+		endwhile
+		[[mosWheelCoord]Busy] = 0
+
+		[mosWheelDesired] = 2.5 - 37.5
+	endif
+
+	; move on index button
+	if ( [IndexToggle] = 1 and [IndexButton] = 1 and [[mosWheelCoord]Busy] = 0)
+		[[mosWheelCoord]Busy] = 1
+		[[mosWheelCoord]Done] = 0
+		[IndexBypass] = [MoveAxisDetmosWheel]
+		[IndexFRBackup] = [mosWheelFeedRate]
+		[mosWheelFeedRate] = [mosWheelIndexFRate]
+
+		[mosWheelDesired] = [mosWheelDesired] + 37.5
+		if ([mosWheelDesired] = 152.5)
+			[mosWheelDesired] = 147.5
+		endif
+		if ([mosWheelDesired] = 185.0)
+			[mosWheelDesired] = -147.5
+		endif
+
+		; address, kill, abort, move
+		ADDRESS &[mosWheelCNumber]
+		COMMAND^K
+		COMMAND "A"
+		COMMAND "B[MoveAxisDetmosWheel]R"
+
+		while ([[mosWheelCoord]Done] = 0)
+			; wait
+		endwhile
+		[[mosWheelCoord]Busy] = 0
+
+		[mosWheelFeedRate] = [IndexFRBackup]
+	endif
+
+	; re-home and set not tainted
+	if ( [IndexToggle] = 0 and [IndexTainted] = 1 and [[mosWheelCoord]Busy] = 0)
+		[[mosWheelCoord]Busy] = 1
+		[[mosWheelCoord]Done] = 1
+		[IndexTainted] = 0
+
+		; address, kill, abort, move
+		ADDRESS &[mosWheelCNumber]
+		COMMAND^K
+		COMMAND "A"
+		COMMAND "B[HomemosWheel]R"
+
+		while ([[mosWheelCoord]Done] = 0)
+			; wait
+		endwhile
+		[[mosWheelCoord]Busy] = 0
+	endif
+}

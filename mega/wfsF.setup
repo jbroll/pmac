@@ -1,0 +1,25 @@
+var wfsFScale 682.667
+
+#	AmpEnbl     -> DLR#78D03,1,1
+#	EncoderEnbl -> DLR#78D04,1,1
+
+axset wfsF {
+
+	iInPosBand  =     40
+
+	iPropGain   = 400000
+	iDerivGain  =    200
+	iVelFeed    =    200
+	iIntegGain  =  20000
+
+	iFolError   =   7000
+	iFolWarning =   7000
+	AccTime     =    100
+	AccSCur     =     20
+	FeedRate    =     50
+	HomeSpeed   =     50
+	FlagSpeed   =     10
+	LimNudge    =      6
+
+	HomeOff     =     17
+}

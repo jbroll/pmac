@@ -1,0 +1,123 @@
+
+			after 10500 [list trace variable ::mmirs::gateValveMLimBit w "[mymethod UpdateStatus] gatevalve gate Valve"]
+                        after 10500 [list trace variable ::mmirs::gateValvePLimBit w "[mymethod UpdateStatus] gatevalve gate Valve"]
+
+			# etc status variables
+			set StatusVars(wfsg1Status) "" ; lappend ::ServVars wfsg1 [myvar StatusVars(wfsg1Status)]
+			set StatusVars(wfsg2Status) "" ; lappend ::ServVars wfsg2 [myvar StatusVars(wfsg2Status)]
+
+			set StatusVars(pickoffStatus)   "" ; lappend ::ServVars pickoff   [myvar StatusVars(pickoffStatus)]
+			set StatusVars(gatevalveStatus) "" ; lappend ::ServVars gatevalve [myvar StatusVars(gatevalveStatus)]
+
+			set StatusVars(mosToggleSwitch) false ; lappend ::ServVars mosToggleSwitch [myvar StatusVars(mosToggleSwitch)]
+			set StatusVars(mosDirty)        false ; lappend ::ServVars mosDirty        [myvar StatusVars(mosDirty)]
+
+			set StatusVars(gatevalveUseHtr) false ; lappend ::ServVars gatevalveUseHtr [myvar StatusVars(gatevalveUseHtr)]
+
+			set StatusVars(tA) 0.0000 ; lappend ::ServVars tA [myvar StatusVars(tA)]
+			lappend ::ServVars fltnname [myvar StatusVars(filterName)] ;# this is retarded
+
+			# TODO: change back to 'after idle' with tcl8.5
+			after 10000 [mymethod UpdateToggleStatus]
+			#after 10200 [list trace variable ::mmirs::IndexTainted w [mymethod UpdateToggleStatus]]
+			#after 10100 [list trace variable ::mmirs::IndexToggle  w [mymethod UpdateToggleStatus]]
+			#after 10300 [list trace variable ::mmirs::IndexToggle  w [mymethod ScanMOSMaskInit]]
+			#after 10300 [list trace variable ::mmirs::IndexButton  w [mymethod ScanMOSMaskStore]]
+
+
+
+		# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+		# propogate position updates
+		method UpdatePos {var cs axis args} {
+
+			return
+
+			# update msg-position variable
+			if [::preprocess::${fullName}IsRotary] {
+				set pos [$self Mod360 [set ::mmirs::${fullName}Actual]]
+				set StatusVars(${var}Pos) [format %0.4f $pos]
+
+			} elseif [regexp {wfsg(.)(X|Y)} $fullName -> id axis] {
+
+				if {![info exists Starbases(wfsg$id)]} {
+					set Starbases(wfsg$id) [snitStarbase %AUTO% -file $::env(MMTIETC)/mmirs/pmacctl/wfsg${id}.transform]
+					set Transforms(wfsg$id) [math::transform %AUTO%]
+					$Transforms(wfsg$id) from snitStarbase $Starbases(wfsg$id)
+				} elseif {[$Starbases(wfsg$id) update]} {
+					$Transforms(wfsg$id) from snitStarbase $Starbases(wfsg$id)
+				}
+			} else {
+				set pos [set ::mmirs::${fullName}Actual]
+				set StatusVars(${var}Pos) [format %0.4f $pos]
+			}
+
+			if {$var eq "pickoff" && $::mmirs::pickoffStageHomed} {
+				set StatusVars(tA) [expr (288 - $StatusVars(pickoffPos)) * (405.0 / 288)]
+			}
+		}
+
+		# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+		# propogate busy & status updates
+		method UpdateStatus {var cs axis args} {
+
+			return
+
+			set fullName  $cs$axis
+			set pmacCoord [::preprocess::${fullName}Coord]
+			set pos       [set StatusVars(${var}Pos)]
+
+			set StatusVars(${var}Busy)  [set ::mmirs::${pmacCoord}Busy]
+			set StatusVars(${var}Homed) [set ::mmirs::${fullName}Homed]
+
+			# update msg-combo-status variables
+			if [regexp "^filter.$" $cs] {
+				set StatusVars(filterBusy)  [expr $StatusVars(filter1Busy) | $StatusVars(filter2Busy)]
+				set StatusVars(filterHomed) [expr $StatusVars(filter1Homed) & $StatusVars(filter2Homed)]
+				if {$StatusVars(filter1Name) eq "open"} {
+					set StatusVars(filterName) $StatusVars(filter2Name)
+					set StatusVars(filterID)   $StatusVars(filter2ID)
+				} else {
+					set StatusVars(filterName) $StatusVars(filter1Name)
+					set StatusVars(filterID)   $StatusVars(filter1ID)
+				}
+
+			} elseif [regexp "^(mos|dekker)$" $cs] {
+				set StatusVars(mosdekBusy)  [expr $StatusVars(mosBusy) | $StatusVars(dekkerBusy)]
+				set StatusVars(mosdekHomed) [expr $StatusVars(mosHomed) & $StatusVars(dekkerHomed)]
+				if {$StatusVars(mosName) eq "open"} {
+					set StatusVars(mosdekName)  $StatusVars(dekkerName)
+					set StatusVars(mosdekID)    $StatusVars(dekkerID)
+				} else {
+					set StatusVars(mosdekName)  $StatusVars(mosName)
+					set StatusVars(mosdekID)    $StatusVars(mosID)
+				}
+
+			} elseif [regexp {^wfsg(.).?$} $cs -> gnum] {
+				set StatusVars(wfsg${gnum}Busy)  [expr \
+					$StatusVars(wfsg${gnum}XBusy)     | $StatusVars(wfsg${gnum}YBusy)      | \
+					$StatusVars(wfsg${gnum}FocusBusy) | $StatusVars(wfsg${gnum}SelectBusy) ]
+				set StatusVars(wfsg${gnum}Homed) [expr \
+					$StatusVars(wfsg${gnum}XHomed)     & $StatusVars(wfsg${gnum}YHomed)      & \
+					$StatusVars(wfsg${gnum}FocusHomed) & $StatusVars(wfsg${gnum}SelectHomed) ]
+			}
+		}
+
+		# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+		# update toggle switch notifiers
+		method UpdateToggleStatus args {
+
+		   return
+
+			if [set mmirs::IndexToggle] {
+				set StatusVars(mosToggleSwitch) true
+			} else {
+				set StatusVars(mosToggleSwitch) false
+			}
+
+			if [set mmirs::IndexTainted] {
+				set StatusVars(mosDirty) true
+			} else {
+				set StatusVars(mosDirty) false
+			}
+		}
+

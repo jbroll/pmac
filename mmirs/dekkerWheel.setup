@@ -1,0 +1,71 @@
+pmac::axdef dekkerWheel {
+    # Scale = (32 ustep/step) (200 step/rev) (1 rev/teeth) (180/360 teeth/deg) = (3200.0 ustep/deg)
+    var dekkerWheelScale    3200.0
+    var dekkerWheelIsRotary    1
+    var dekkerWheelRedundantFlags {
+	    {DetentFlag DetentFlag2}
+    }
+}
+
+;# units are in  deg  or  deg/sec
+
+pmac::axset dekkerWheel {
+
+	iFolError     = 2000
+	iFolWarning   = 1000
+	iPSoftLimit   =    0
+	iMSoftLimit   =    0
+	iErrDecel     =    0.5
+	iMaxVel       =   50
+	iMaxAcc       =    0.5
+
+	iHomeMaxAcc   = 0.5
+	iHomeAccTime  =   0
+	iHomeAccSCur  = 500
+	iJogSpeed     =   5
+	iHomeSpeed    =   1
+        iFlagMode     = %DLR%420001
+	iFlagAddr     = %DLR%%AXIS_LIMADDR%
+	iHomeOffset   =   0
+	iRolloverRng  = 360 * [dekkerWheelScale]
+	iInPosBand    = 160
+
+	iPropGain     =  20000
+	iDerivGain    =      0
+	iVelFeed      =      0
+	iIntegGain    =    100
+	iIntegMode    =      1
+
+	iIntegLim     = 4194304
+	iDeadFactor   =       0
+	iDeadSize     =      16
+	iPWMScale     =    6527
+	iBigStepLim   = 4194304
+
+	iInPosCounts  =  0
+	iJogCalcTime  = 10
+	iHoldDecel    =  0
+	iTriggerType  =  0
+
+	SkipChecks    = 1
+
+	AccTime       = 75
+	AccSCur       =  0
+	IndexFRate    =  3
+	LimNudge      = 10
+
+	FeedRate      =  9
+	TriggerSpeed  =  9
+	DetentSpeed   =  2.5
+
+	DetentWidth   =  3
+	DetentMax     = 130
+	DetentBcklsh  =  0
+	DetentHomeWid =  5.0
+	DetentTol     =  0.8 ;# detent bucket of 0.4 deg
+	DetentEntTrig =  2
+	DetentExtTrig = 10
+	DetentCapFlag = [MHomeLimFlag]
+	DetentFlag   -> X:%DLR%%AXIS_LIMADDR%,18,1
+	DetentFlag2  -> X:%DLR%%AXIS_LIMADDR%,16,1
+}

@@ -1,0 +1,265 @@
+1 sub mosWheelActual
+1 sub mosWheelMLimBit
+1 sub mosWheelPLimBit
+1 sub gateValveActual
+1 sub gateValveMLimBit
+1 sub gateValvePLimBit
+1 sub gateValveHLimBit
+1 sub gateValveULimBit
+1 sub grismWheelActual
+1 sub grismWheelMLimBit
+1 sub grismWheelPLimBit
+1 sub flt1WheelActual
+1 sub flt1WheelMLimBit
+1 sub flt1WheelPLimBit
+1 sub flt2WheelActual
+1 sub flt2WheelMLimBit
+1 sub flt2WheelPLimBit
+1 sub detectorFocusActual
+
+1 sub wfsg1VSelectActual
+1 sub wfsg1VSelectMLimBit
+1 sub wfsg1VSelectPLimBit
+1 sub wfsg1VSelectHLimBit
+1 sub wfsg1VSelectMLimPos
+1 sub wfsg1VSelectPLimPos
+1 sub wfsg1VSelectHomed
+1 sub Error
+
+1 sub wfsg2XActual
+1 sub wfsg2XMLimBit
+1 sub wfsg2XHLimBit
+1 sub wfsg2XPLimBit
+
+1 command i7320=7
+1 command i7330=7
+1 command i7340=7
+1 command i7410=7
+1 command m7032..7035=0
+1 command m7032..7035=1
+1 sub wfsg1XActual
+1 sub wfsg1YActual
+1 sub wfsg1VSelectActual
+1 sub wfsg1FocusActual
+1 sub wfsg1XMLimBit
+1 sub wfsg1XHLimBit
+1 sub wfsg1XPLimBit
+1 sub wfsg1YMLimBit
+1 sub wfsg1YHLimBit
+1 sub wfsg1YPLimBit
+1 sub wfsg1FocusMLimBit
+1 sub wfsg1FocusHLimBit
+1 sub wfsg1FocusPLimBit
+1 sub wfsg1VSelectMLimBit
+1 sub wfsg1VSelectHLimBit
+1 sub wfsg1VSelectPLimBit
+
+1 command i7440=4        ;# 8
+1 command i7441=0        ;# 0
+1 command i7442=2        ;# 1
+1 command i7443=1        ;# 0
+1 command i7444=0        ;# 0
+1 command i7445=0        ;# 0
+1 command i7446=3        ;# 3
+1 command i7447=0        ;# 0
+1 command i7448=0        ;# 0
+1 command i7449=0        ;# 0
+
+1 command i1200=1        ;# 1
+1 command i1201=0        ;# 0
+1 command i1202=$7921C   ;# $7921C
+1 command i1203=$350C    ;# $350C
+1 command i1204=$350C    ;# $350C
+1 command i1205=$35C0    ;# $35C0
+1 command i1206=0        ;# 0
+1 command i1207=96       ;# 96
+1 command i1208=96       ;# 96
+1 command i1209=96       ;# 96
+1 command i1210=$0       ;# $0
+1 command i1211=800      ;# 32000
+1 command i1212=400      ;# 16000
+1 command i1213=0        ;# 0
+1 command i1214=0        ;# 0
+1 command i1215=1024     ;# 0.25
+1 command i1216=64       ;# 32
+1 command i1217=50       ;# 0.015625
+1 command i1218=0        ;# 0
+1 command i1219=50       ;# 0.015625
+1 command i1220=100      ;# 0
+1 command i1221=50       ;# 50
+1 command i1222=32       ;# 32
+1 command i1223=0.05     ;# 32
+1 command i1224=$20001   ;# $1
+1 command i1225=$79218   ;# $79218
+1 command i1226=0        ;# 0
+1 command i1227=0        ;# 0
+1 command i1228=160      ;# 160
+1 command i1229=0        ;# 0
+1 command i1230=200000   ;# 699
+1 command i1231=100      ;# 0
+1 command i1232=100      ;# 15042
+1 command i1233=10000    ;# 0
+1 command i1234=1        ;# 1
+1 command i1235=0        ;# 0
+1 command i1236=0        ;# 0
+1 command i1237=0        ;# 0
+1 command i1238=0        ;# 0
+1 command i1239=0        ;# 0
+1 command i1240=0        ;# 0
+1 command i1241=0        ;# 0
+1 command i1242=$0       ;# $0
+1 command i1243=$0       ;# $0
+1 command i1244=0        ;# 0
+1 command i1245=0        ;# 0
+1 command i1246=0        ;# 0
+1 command i1247=0        ;# 0
+1 command i1248=0        ;# 0
+1 command i1249=0        ;# 0
+1 command i1250=0        ;# 0
+1 command i1251=0        ;# 0
+1 command i1252=0        ;# 0
+1 command i1253=0        ;# 0
+1 command i1254=0        ;# 0
+1 command i1255=$0       ;# $0
+1 command i1256=0        ;# 0
+1 command i1257=0        ;# 0
+1 command i1258=0        ;# 0
+1 command i1259=0        ;# 0
+1 command i1260=0        ;# 0
+1 command i1261=0        ;# 0
+1 command i1262=0        ;# 0
+1 command i1263=41943    ;# 4194304
+1 command i1264=0        ;# 0
+1 command i1265=4096     ;# 16
+1 command i1266=6527     ;# 6527
+1 command i1267=41943    ;# 4194304
+1 command i1268=0        ;# 0
+1 command i1269=32767    ;# 32767
+1 command i1270=1        ;# 1
+1 command i1271=1000     ;# 1000
+1 command i1272=1365     ;# 1365
+1 command i1273=0        ;# 0
+1 command i1274=0        ;# 0
+1 command i1275=0        ;# 0
+1 command i1276=0        ;# 0
+1 command i1277=0        ;# 0
+1 command i1278=0        ;# 0
+1 command i1279=0        ;# 0
+1 command i1280=0        ;# 0
+1 command i1281=$0       ;# $0
+1 command i1282=$0       ;# $0
+1 command i1283=$79219   ;# $79219
+1 command i1284=$0       ;# $0
+1 command i1285=0        ;# 0
+1 command i1286=0        ;# 0
+1 command i1287=64       ;# 64
+1 command i1288=0        ;# 0
+1 command i1289=0        ;# 0
+1 command i1290=0        ;# 0
+1 command i1291=$0       ;# $0
+1 command i1292=10       ;# 10
+1 command i1293=0        ;# 0
+1 command i1294=0        ;# 0
+1 command i1295=$19B2    ;# $0
+1 command i1296=0        ;# 0
+1 command i1297=0        ;# 0
+1 command i1298=0        ;# 0
+1 command i1299=0        ;# 0
+
+m7000->Y:$78C00,0  ; board 1, input   0 (pin  1)
+m7001->Y:$78C00,1  ; board 1, input   1 (pin  2)
+m7002->Y:$78C00,2  ; board 1, input   2 (pin  3)
+m7003->Y:$78C00,3  ; board 1, input   3 (pin  4)
+m7004->Y:$78C00,4  ; board 1, input   4 (pin  5)
+m7005->Y:$78C00,5  ; board 1, input   5 (pin  6)
+m7006->Y:$78C00,6  ; board 1, input   6 (pin  7)
+m7007->Y:$78C00,7  ; board 1, input   7 (pin  8)
+m7008->Y:$78C01,0  ; board 1, input   8 (pin  9)
+m7009->Y:$78C01,1  ; board 1, input   9 (pin 10)
+m7010->Y:$78C01,2  ; board 1, input  10 (pin 11)
+m7011->Y:$78C01,3  ; board 1, input  11 (pin 12)
+m7012->Y:$78C01,4  ; board 1, input  12 (pin 13)
+m7013->Y:$78C01,5  ; board 1, input  13 (pin 14)
+m7014->Y:$78C01,6  ; board 1, input  14 (pin 15)
+m7015->Y:$78C01,7  ; board 1, input  15 (pin 16)
+m7016->Y:$78C02,0  ; board 1, input  16 (pin 17)
+m7017->Y:$78C02,1  ; board 1, input  17 (pin 18)
+m7018->Y:$78C02,2  ; board 1, input  18 (pin 19)
+m7019->Y:$78C02,3  ; board 1, input  19 (pin 20)
+m7020->Y:$78C02,4  ; board 1, input  20 (pin 21)
+m7021->Y:$78C02,5  ; board 1, input  21 (pin 22)
+m7022->Y:$78C02,6  ; board 1, input  22 (pin 23)
+m7023->Y:$78C02,7  ; board 1, input  23 (pin 24)
+m7024->Y:$78C03,0  ; board 1, output  0 (pin  1)
+m7025->Y:$78C03,1  ; board 1, output  1 (pin  2)
+m7026->Y:$78C03,2  ; board 1, output  2 (pin  3)
+m7027->Y:$78C03,3  ; board 1, output  3 (pin  4)
+m7028->Y:$78C03,4  ; board 1, output  4 (pin  5)
+m7029->Y:$78C03,5  ; board 1, output  5 (pin  6)
+m7030->Y:$78C03,6  ; board 1, output  6 (pin  7)
+m7031->Y:$78C03,7  ; board 1, output  7 (pin  8)
+m7032->Y:$78C04,0  ; board 1, output  8 (pin  9)
+m7033->Y:$78C04,1  ; board 1, output  9 (pin 10)
+m7034->Y:$78C04,2  ; board 1, output 10 (pin 11)
+m7035->Y:$78C04,3  ; board 1, output 11 (pin 12)
+m7036->Y:$78C04,4  ; board 1, output 12 (pin 13)
+m7037->Y:$78C04,5  ; board 1, output 13 (pin 14)
+m7038->Y:$78C04,6  ; board 1, output 14 (pin 15)
+m7039->Y:$78C04,7  ; board 1, output 15 (pin 16)
+m7040->Y:$78C05,0  ; board 1, output 16 (pin 17)
+m7041->Y:$78C05,1  ; board 1, output 17 (pin 18)
+m7042->Y:$78C05,2  ; board 1, output 18 (pin 19)
+m7043->Y:$78C05,3  ; board 1, output 19 (pin 20)
+m7044->Y:$78C05,4  ; board 1, output 20 (pin 21)
+m7045->Y:$78C05,5  ; board 1, output 21 (pin 22)
+m7046->Y:$78C05,6  ; board 1, output 22 (pin 23)
+m7047->Y:$78C05,7  ; board 1, output 23 (pin 24)
+
+m8000->Y:$78D00,0  ; board 2, input   0 (pin  1)
+m8001->Y:$78D00,1  ; board 2, input   1 (pin  2)
+m8002->Y:$78D00,2  ; board 2, input   2 (pin  3)
+m8003->Y:$78D00,3  ; board 2, input   3 (pin  4)
+m8004->Y:$78D00,4  ; board 2, input   4 (pin  5)
+m8005->Y:$78D00,5  ; board 2, input   5 (pin  6)
+m8006->Y:$78D00,6  ; board 2, input   6 (pin  7)
+m8007->Y:$78D00,7  ; board 2, input   7 (pin  8)
+m8008->Y:$78D01,0  ; board 2, input   8 (pin  9)
+m8009->Y:$78D01,1  ; board 2, input   9 (pin 10)
+m8010->Y:$78D01,2  ; board 2, input  10 (pin 11)
+m8011->Y:$78D01,3  ; board 2, input  11 (pin 12)
+m8012->Y:$78D01,4  ; board 2, input  12 (pin 13)
+m8013->Y:$78D01,5  ; board 2, input  13 (pin 14)
+m8014->Y:$78D01,6  ; board 2, input  14 (pin 15)
+m8015->Y:$78D01,7  ; board 2, input  15 (pin 16)
+m8016->Y:$78D02,0  ; board 2, input  16 (pin 17)
+m8017->Y:$78D02,1  ; board 2, input  17 (pin 18)
+m8018->Y:$78D02,2  ; board 2, input  18 (pin 19)
+m8019->Y:$78D02,3  ; board 2, input  19 (pin 20)
+m8020->Y:$78D02,4  ; board 2, input  20 (pin 21)
+m8021->Y:$78D02,5  ; board 2, input  21 (pin 22)
+m8022->Y:$78D02,6  ; board 2, input  22 (pin 23)
+m8023->Y:$78D02,7  ; board 2, input  23 (pin 24)
+m8024->Y:$78D03,0  ; board 2, output  0 (pin  1)
+m8025->Y:$78D03,1  ; board 2, output  1 (pin  2)
+m8026->Y:$78D03,2  ; board 2, output  2 (pin  3)
+m8027->Y:$78D03,3  ; board 2, output  3 (pin  4)
+m8028->Y:$78D03,4  ; board 2, output  4 (pin  5)
+m8029->Y:$78D03,5  ; board 2, output  5 (pin  6)
+m8030->Y:$78D03,6  ; board 2, output  6 (pin  7)
+m8031->Y:$78D03,7  ; board 2, output  7 (pin  8)
+m8032->Y:$78D04,0  ; board 2, output  8 (pin  9)
+m8033->Y:$78D04,1  ; board 2, output  9 (pin 10)
+m8034->Y:$78D04,2  ; board 2, output 10 (pin 11)
+m8035->Y:$78D04,3  ; board 2, output 11 (pin 12)
+m8036->Y:$78D04,4  ; board 2, output 12 (pin 13)
+m8037->Y:$78D04,5  ; board 2, output 13 (pin 14)
+m8038->Y:$78D04,6  ; board 2, output 14 (pin 15)
+m8039->Y:$78D04,7  ; board 2, output 15 (pin 16)
+m8040->Y:$78D05,0  ; board 2, output 16 (pin 17)
+m8041->Y:$78D05,1  ; board 2, output 17 (pin 18)
+m8042->Y:$78D05,2  ; board 2, output 18 (pin 19)
+m8043->Y:$78D05,3  ; board 2, output 19 (pin 20)
+m8044->Y:$78D05,4  ; board 2, output 20 (pin 21)
+m8045->Y:$78D05,5  ; board 2, output 21 (pin 22)
+m8046->Y:$78D05,6  ; board 2, output 22 (pin 23)
+m8047->Y:$78D05,7  ; board 2, output 23 (pin 24)

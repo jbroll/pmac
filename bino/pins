@@ -1,0 +1,5 @@
+#!/bin/sh
+#
+
+msgset BINO grating${1}Pins$2 $3
+

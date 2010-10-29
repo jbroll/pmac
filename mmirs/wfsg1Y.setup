@@ -1,0 +1,39 @@
+pmac::axdef wfsg1Y {
+    # Scale = (32 ustep/step) (200 step/rev) (1/6 rev/mm) (1/200 mm/count) (6.25/1 gear) (mystery factor) = (200 ustep/count)
+    var wfsg1YScale 200
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset wfsg1Y {
+
+	Brake -> Y:%DLR%78C04,1
+
+	iPropGain     = 15000
+	iDerivGain    =     0
+	iVelFeed      =     0
+	iIntegGain    =  5000
+	iIntegMode    =     1
+	iFolError     =  3200
+	iFolWarning   =  3200
+	iInPosBand    =    64
+
+	iHomeAccTime  = 100
+	iHomeAccSCur  =  50
+	iErrDecel     =  50
+
+	HomeOff       =   -3.12
+
+	FlagSpeed     =   2
+	HomeSpeed     =   6
+	FeedRate      =   6
+
+	HasLimits     =    1
+	HomeToMLimit  =    1
+	HomeToPLimit  =    1
+	HomeToHLimit  =    1
+	LimBuffer     =    0.2
+	LimNudge      =   10
+	AccTime       =  200
+	AccSCur       =    0
+}

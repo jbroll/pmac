@@ -1,0 +1,4 @@
+Changed killCS, abortCS, etc to be msg_srvprocs so
+that they ack properly
+
+(see sim/common.tcl to see actual implementations)

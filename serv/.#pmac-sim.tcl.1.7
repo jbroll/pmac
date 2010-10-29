@@ -1,0 +1,227 @@
+
+proc ::pmac::sim-post { setup } {
+    namespace eval pmac {
+	if { [info proc ::${setup}::sim-post] ne "" } {
+	    ::${setup}::sim-post
+	}
+    }
+}
+proc ::pmac::simulate { setup } {
+    set ::SIMCLOCK  100
+
+    namespace eval pmac {
+	if { [info proc ::${setup}::sim-setup] ne "" } {
+	    ::${setup}::sim-setup
+	}
+	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
+	    set number [preprocess::${cs}CSNumber]
+
+	    set alist {}
+	    foreach { Axis Motor } $Axes {
+		set ::pmac::programs(&${number}B[::preprocess::Home${cs}${Axis}]R)	\
+			"::pmac::sim-home $setup $cs $Axis"
+
+		foreach type { Abs Inc Det Dex Dbl } {
+		    catch {
+			set ::pmac::programs(&${number}B[::preprocess::MoveAxis${type}${cs}${Axis}]R) \
+				"::pmac::sim-move $setup $cs $type $Axis"
+		    }
+		}
+		set ::pmac::programs(&${number}#${Motor}K) "::pmac::sim-kill $setup $cs $Axis"
+
+		lappend alist $Axis
+
+
+		foreach line [split [preprocess::defaultSettings $cs$Axis] \n] {
+		    if { [regexp {.*=(.*) ; *([a-zA-Z0-9]+)} $line -> value name] } {
+			set value [string map { %DLR% {$} "DLR#" {$} } $value]
+			regexp { *([0-9.]+).*} $value -> value
+			set ::${setup}::${name} $value
+		    }
+		}
+		foreach line [split [preprocess::loadSettings_$cs$Axis] \n] {
+		    if { [regexp {.*=(.*) ; *([a-zA-Z0-9]+)} $line -> value name] } {
+			set value [string map { %DLR% {$} "DLR#" {$} } $value]
+			regexp { *([0-9.]+).*} $value -> value
+			set ::${setup}::${name} $value
+		    }
+		}
+
+		set ::${setup}::${cs}${Axis}InPos    1
+		set ::${setup}::${cs}${Axis}FolErr   0
+		set ::${setup}::${cs}${Axis}AmpFault 0
+		set ::${setup}::${cs}${Axis}VelZero  1
+		set ::${setup}::${cs}${Axis}StopLim  0
+
+		set ::${setup}::${cs}${Axis}PLimBit  1
+		set ::${setup}::${cs}${Axis}HLimBit  1
+		set ::${setup}::${cs}${Axis}ULimBit  1
+		set ::${setup}::${cs}${Axis}MLimBit  1
+		set ::${setup}::${cs}${Axis}OLop     1
+		set ::${setup}::${cs}${Axis}Brake    0
+
+		set ::${setup}::EStop    		 0
+
+		set ::${setup}::${cs}${Axis}Actual XX
+
+		after idle "if { !\[info exists ::${setup}::${cs}${Axis}Actual] || \$::${setup}::${cs}${Axis}Actual eq {XX} } { set ::${setup}::${cs}${Axis}Actual 0 }"
+		after idle "set ::${setup}::${cs}${Axis}Homed  0; set ::${setup}::${cs}${Axis}Homed  1"
+
+		if { [info proc ::${setup}::sim-setup-axis] ne "" } {
+		    ::${setup}::sim-setup-axis $setup $cs $Axis
+		}
+	    }
+	    foreach type { Abs Inc } {
+		catch {
+		    set programs(&${number}B[::preprocess::Move${type}${cs}]R) \
+			    "::pmac::sim-move $setup $cs $type $alist"
+		}
+	    }
+	    set ::pmac::programs(&${number}A) "::pmac::sim-abort $setup $cs $alist"
+
+	    set ::${setup}::${cs}Busy   0
+	    set ::${setup}::${cs}Done   1
+	    set ::${setup}::${cs}Error  0
+	}
+
+	proc ::pmac:connect { pmac }      { puts "Simulating connection to $pmac" }
+	proc ::pmac:command { pmac str args } {
+	    if { [info exists ::pmac::programs($str)] } {
+		puts "===> $str = $::pmac::programs($str)"
+		{*}$::pmac::programs($str)
+	    } else {
+		puts ">>>> \"$str\""
+	    }
+	}
+
+	proc ::pmac::update { setup list scan after } {
+	    catch {
+		if { $::exit } { exit 1 }
+		::pmac::allowset 0
+
+		set ::${setup}::ServoClock  [expr [clock milliseconds] % 999999]
+		set ::${setup}::ServoClock2 [expr [clock milliseconds] % 999999]
+	    }
+	    ::pmac::allowset 1
+	    after $after [list ::pmac::update $setup $list $scan $after]
+	}
+
+	proc ::pmac::sim-home { setup cs axis } {
+	    puts "Homeing $setup $cs $axis"
+
+	    set ::${setup}::${cs}${axis}Desired 50
+
+	    set ::${setup}::${cs}SimCallBack "::pmac::sim-home-callback $setup $cs $axis"
+	    ::pmac::sim-move-begin $setup $cs Inc $axis
+	}
+	proc ::pmac::sim-home-callback { setup cs axis } {
+	    after idle "set ::${setup}::${cs}${axis}Actual 0"
+
+	    set ::${setup}::${cs}${axis}Homed  	1
+	    set ::${setup}::${cs}Done   	1
+	}
+	proc ::pmac::sim-move { setup cs type args } {
+	    set ::${setup}::${cs}SimCallBack "set ::${setup}::${cs}Done   1"
+	    ::pmac::sim-move-begin $setup $cs $type {*}$args
+	}
+
+	proc ::pmac::sim-move-begin { setup cs type args } {
+	    foreach axis $args {
+		    upvar ::${setup}::${cs}${axis}Actual 	Actual
+		    upvar ::${setup}::${cs}${axis}Target	Target
+		    upvar ::${setup}::${cs}${axis}Desired	Desired
+		    upvar ::${setup}::${cs}${axis}FeedRate	FeedRate
+		    upvar ::${setup}::${cs}${axis}Commanded     Commanded
+
+		    upvar ::${setup}::${cs}${axis}VelZero   VelZero
+		    upvar ::${setup}::${cs}${axis}InPos     InPos
+
+		if { $type eq "Inc" } {
+		    set Target [expr $Commanded + $Desired]
+		} else {
+		    set Target $Desired
+		}
+
+		if { [::preprocess::${cs}${axis}IsRotary] } {
+		    set dir [circle-dir $Actual $Target]
+		} else {
+		    set dir [expr ($Target > $Actual) * 2 - 1]
+		}
+
+		set inc [expr $dir * $FeedRate*2 * $::SIMCLOCK/1000.0]
+
+		set Commanded $Actual
+
+		set VelZero 0
+		set InPos   0
+
+		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+	    }
+	}
+
+	proc ::pmac::sim-kill  { setup cs axis } {
+	    set ::${setup}::${cs}${axis}OLop    1
+	    set ::${setup}::${cs}${axis}AmpEnbl 0
+
+	    after 250 "set ::${setup}::${cs}${axis}Brake   0"
+	}
+	proc ::pmac::sim-abort { setup cs args } {
+	    catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
+
+	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
+	}
+	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+		    upvar ::${setup}::${cs}${axis}Actual 	Actual
+		    upvar ::${setup}::${cs}${axis}Target	Target
+		    upvar ::${setup}::${cs}${axis}Commanded Commanded
+
+		    upvar ::${setup}::${cs}${axis}AmpEnbl	Enable
+		    upvar ::${setup}::${cs}${axis}VelZero   VelZero
+		    upvar ::${setup}::${cs}${axis}InPos     InPos
+
+	    if { $Enable } {
+		if { abs($Actual - $Target) <= abs($inc) } {
+		    set Actual $Target
+
+		    set VelZero 1
+		    set InPos   1
+
+		    {*}[set ::${setup}::${cs}SimCallBack]
+
+		    return
+		}
+
+		if { $rotary } {
+		    set Actual [expr { mod360($Commanded) }]
+		} else {
+		    set Actual $Commanded
+		}
+	    } else {
+		if { abs($Actual - $Commanded) >= $inc*4 } {
+		    set Actual $Target
+		    set VelZero 1
+		    set InPos   1
+
+		    #set ::${setup}::${cs}Error [preprocess::ErrFolErr]
+		    set ::${setup}::${cs}Done 1
+
+		    return
+		}
+	    }
+
+	    set Commanded [expr $Commanded + $inc]
+
+	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
+	}
+	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {
+	    variable AllowSet 
+
+	    if { $AllowSet } {
+		switch $op {
+		 w { #puts "$name $addr=[set $name]" } 
+		}
+	    }
+	}
+	proc ::pmac:flush     { args } { }
+    }
+}

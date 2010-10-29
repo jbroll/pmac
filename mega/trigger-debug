@@ -1,0 +1,32 @@
+
+1 sub Error
+
+1 sub mosWheelDesired
+1 sub mosWheelActual
+1 sub mosWheelMvDetents
+1 sub mosWheelDetentOverride
+1 sub mosWheelDetentDir
+
+1 sub dekkerWheelDesired
+1 sub dekkerWheelActual
+1 sub dekkerWheelMvDetents
+1 sub dekkerWheelDetentOverride
+1 sub dekkerWheelDetentDir
+
+1 sub grismWheelDesired
+1 sub grismWheelActual
+1 sub grismWheelMvDetents
+1 sub grismWheelDetentOverride
+1 sub grismWheelDetentDir
+
+1 sub filter1WheelDesired
+1 sub filter1WheelActual
+1 sub filter1WheelMvDetents
+1 sub filter1WheelDetentOverride
+1 sub filter1WheelDetentDir
+
+1 sub filter2WheelDesired
+1 sub filter2WheelActual
+1 sub filter2WheelMvDetents
+1 sub filter2WheelDetentOverride
+1 sub filter2WheelDetentDir

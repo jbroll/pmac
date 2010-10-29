@@ -1,0 +1,41 @@
+
+pmac::axdef shutter1Lower {
+    var shutter1LowerScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter1Lower {
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}

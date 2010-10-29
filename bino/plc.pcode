@@ -1,0 +1,74 @@
+
+defn plc BinoInit {} {
+	[grating1slot1PinsLock]  = 1
+	[grating1slot2PinsLock]  = 1
+	[grating1slot3PinsLock]  = 1
+	[grating1slot4PinsLock]  = 1
+	[grating1slot1PinsUnLock] = 1
+	[grating1slot2PinsUnLock] = 1
+	[grating1slot3PinsUnLock] = 1
+	[grating1slot4PinsUnLock] = 1
+
+	[grating2slot1PinsLock]  = 1
+	[grating2slot2PinsLock]  = 1
+	[grating2slot3PinsLock]  = 1
+	[grating2slot4PinsLock]  = 1
+	[grating2slot1PinsUnLock] = 1
+	[grating2slot2PinsUnLock] = 1
+	[grating2slot3PinsUnLock] = 1
+	[grating2slot4PinsUnLock] = 1
+
+	[grating1ArmPWM]       = 1
+	[grating1TiltPWM]      = 1
+
+	[grating2ArmPWM]       = 1
+	[grating2TiltPWM]      = 1
+
+	[maskArmPWM]          = 1
+	[maskElevPWM]         = 1
+
+	[filterElevPWM]       = 1
+	[filterArmPWM]        = 1
+
+	[guide1XPWM]		= 1
+	[guide2XPWM]		= 1
+	[guideSXPWM]		= 1
+
+	Acc11IO_1	      = %DLR%0F
+	Acc11IO_1o1	      = %DLR%0F
+
+	disable plc [BinoInit]
+}
+
+defn plc Bits {} {
+	[grating1slot1PinsAreLocked  ] = [grating1slot1PinALocked  ] + [grating1slot1PinBLocked  ] * 2
+	[grating1slot2PinsAreLocked  ] = [grating1slot2PinALocked  ] + [grating1slot2PinBLocked  ] * 2
+	[grating1slot3PinsAreLocked  ] = [grating1slot3PinALocked  ] + [grating1slot3PinBLocked  ] * 2
+	[grating1slot4PinsAreLocked  ] = [grating1slot4PinALocked  ] + [grating1slot4PinBLocked  ] * 2
+
+	[grating1slot1PinsAreUnLocked] = [grating1slot1PinAUnLocked] + [grating1slot1PinBUnLocked] * 2
+	[grating1slot2PinsAreUnLocked] = [grating1slot2PinAUnLocked] + [grating1slot2PinBUnLocked] * 2
+	[grating1slot3PinsAreUnLocked] = [grating1slot3PinAUnLocked] + [grating1slot3PinBUnLocked] * 2
+	[grating1slot4PinsAreUnLocked] = [grating1slot4PinAUnLocked] + [grating1slot4PinBUnLocked] * 2
+
+	[grating1AllPinsAreLocked    ] = [grating1slot1PinsAreLocked]      \
+				       + [grating1slot2PinsAreLocked] *  4 \
+				       + [grating1slot3PinsAreLocked] * 16 \
+				       + [grating1slot4PinsAreLocked] * 64
+
+
+	[grating2slot1PinsAreLocked  ] = [grating2slot1PinALocked  ] + [grating2slot1PinBLocked  ] * 2
+	[grating2slot2PinsAreLocked  ] = [grating2slot2PinALocked  ] + [grating2slot2PinBLocked  ] * 2
+	[grating2slot3PinsAreLocked  ] = [grating2slot3PinALocked  ] + [grating2slot3PinBLocked  ] * 2
+	[grating2slot4PinsAreLocked  ] = [grating2slot4PinALocked  ] + [grating2slot4PinBLocked  ] * 2
+
+	[grating2slot1PinsAreUnLocked] = [grating2slot1PinAUnLocked] + [grating2slot1PinBUnLocked] * 2
+	[grating2slot2PinsAreUnLocked] = [grating2slot2PinAUnLocked] + [grating2slot2PinBUnLocked] * 2
+	[grating2slot3PinsAreUnLocked] = [grating2slot3PinAUnLocked] + [grating2slot3PinBUnLocked] * 2
+	[grating1slot4PinsAreUnLocked] = [grating2slot4PinAUnLocked] + [grating2slot4PinBUnLocked] * 2
+
+	[grating2AllPinsAreLocked    ] = [grating2slot1PinsAreLocked]      \
+				       + [grating2slot2PinsAreLocked] *  4 \
+				       + [grating2slot3PinsAreLocked] *  8 \
+				       + [grating2slot4PinsAreLocked] * 16
+}

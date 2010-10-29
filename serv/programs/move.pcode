@@ -1,0 +1,112 @@
+
+defn func MoveInit { cName } {
+    [SetTimer   $cName]
+    [${cName}Error] = [Err_ALLOK]
+    [${cName}Check] = 1
+
+    [ReleaseBrake ${cName}]
+}
+
+defn func MoveInitAxis { Axis } {
+    if ([${Axis}HasLimits] = 1)
+	    [${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+    endif
+
+    [ChekHome      $Axis]
+    [ChekChecks    $Axis]
+    [${Axis}MoveChecks  ]
+}
+
+defn func MoveDone { cName } {
+    DWELL 0
+    [SetBrake $cName]
+
+    [${cName}Check] = 0
+    [${cName}Done ] = 1
+    [RecTimer   $cName]
+}
+
+proc MultiFrax { cName } {
+	variable fVar
+	variable taVar
+	variable tsVar
+
+	foreachCSMotor $cName {
+		[variable fVar  [${Axis}FeedRate]]
+		[variable taVar [${Axis}AccTime ]]
+		[variable tsVar [${Axis}AccSCur ]]
+	}
+
+	return "FRAX
+		F($fVar)
+		TA($taVar)
+		TS($tsVar)
+		"
+}
+
+defn func Frax { Axis } {
+    FRAX
+    F([${Axis}FeedRate])
+    TA([${Axis}AccTime])
+    TS([${Axis}AccSCur])
+}
+
+defn prog MoveAxis { Axis } {
+    [Frax       $Axis]
+    [SingleMove $Axis [${Axis}Desired]]
+    [WaitForCS  [${Axis}Coord]]
+
+    [MoveDone   [${Axis}Coord]]
+}
+defn prog MoveAxisAbs { Axis } {
+    lin abs
+
+    [foreachCSMotor [${Axis}Coord] {
+	[MoveInitAxis $Axis]
+        [ChekDesired   $Axis]
+    }]
+
+    [MoveInit [${Axis}Coord]]
+    call [MoveAxis${Axis}]
+}
+defn prog MoveAxisInc { Axis } {
+    lin inc
+
+    [foreachCSMotor [${Axis}Coord] {
+	[MoveInitAxis $Axis]
+    }]
+
+    [MoveInit [${Axis}Coord]]
+    call [MoveAxis${Axis}]
+}
+
+
+defn prog Move { cName } {
+    [MoveInit  $cName]
+
+    [MultiFrax $cName]
+    [MultiMove $cName]
+    [WaitForCS $cName]
+
+    [MoveDone  $cName]
+}
+
+defn prog MoveAbs { cName } {
+    lin abs
+
+    [foreachCSMotor $cName {
+	[MoveInitAxis $Axis]
+        [ChekDesired   $Axis]
+    }]
+
+    call [Move${cName}]
+}
+defn prog MoveInc { cName } {
+    lin inc
+
+    [foreachCSMotor $cName {
+	[MoveInitAxis $Axis]
+    }]
+
+    call [Move${cName}]
+}

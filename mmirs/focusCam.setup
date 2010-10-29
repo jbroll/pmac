@@ -1,0 +1,54 @@
+pmac::axdef focusCam {
+    # Scale = (128 ustep/step) (200 step/rev) (70/12 teeth/teeth) (1/360 rev/deg) (340/0.2 deg/in) (1/25.4 in/mm) = (27763.20 ustep/mm)
+    var focusCamScale 27763.20
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset focusCam {
+
+	iFolError    = 2000
+	iFolWarning  = 1000
+	iErrDecel    = 0.5
+	iMaxVel      = 2
+	iMaxAcc      = 0.5
+
+	iHomeMaxAcc  = 0.5
+	iHomeAccTime = 250
+	iHomeAccSCur = 100
+	iJogSpeed    = 5
+	iHomeSpeed   = 1
+        iFlagMode     = %DLR%420001
+	iFlagAddr    = DLR#79210
+	iHomeOffset  = 0
+	iRolloverRng = 0
+	iInPosBand   = 160
+
+	iPropGain    = 3000
+	iDerivGain   = 0
+	iVelFeed     = 0
+	iIntegGain   = 100
+	iIntegMode   = 1
+
+	iIntegLim    = 4194304
+	iDeadFactor  = 0
+	iDeadSize    = 16
+	iPWMScale    = 6527
+	iBigStepLim  = 4194304
+
+	iInPosCounts = 0
+	iJogCalcTime = 10
+	iHoldDecel   = 0
+	iTriggerType = 0
+
+	SkipChecks   = 1
+
+	HasCamLimits =  1
+	PLimPos      =  2.25
+	MLimPos      = -2.25
+	Tol          =  0.01
+
+	FeedRate     =   2.5
+	AccTime      = 250
+	AccSCur      = 100
+}

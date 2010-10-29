@@ -1,0 +1,6 @@
+
+AtoD stuff specific to Megacam is still in generic server code.
+	plc a2d reader
+	variable declarations
+	msg publishes
+

@@ -1,0 +1,85 @@
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn nocmd HomeH {Axis} {
+
+	[${Axis}HomeChecks]
+	[HomeInit $Axis [Home${Axis}]]
+
+	LINEAR ABS
+	CALL [Gather]
+
+	; upload the speed and offset
+	[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] * [${Axis}HomeDir] / 1000
+	[${Axis}iHomeOffset] = [${Axis}Scale] * 16 * 1 ; one degree offset to pass the flag
+
+	; sanity check - don't move unless within logical bounds
+	[${Axis}HomeH_Rd] = 0
+	while ([${Axis}HomeH_Rd] > 518 or [${Axis}HomeH_Rd] < 482 or [${Axis}HomeH_Rd] = 500)
+
+		; find the two closest home positions
+		[Home $Axis]
+		[${Axis}HomeH_Rd] = [${Axis}PosCapture]
+		[dbg0] = [${Axis}HomeH_Rd]
+
+		[Home $Axis]
+		[${Axis}HomeH_Rd] = ([${Axis}PosCapture] - [${Axis}HomeH_Rd]) / 200.0
+		[${Axis}HomeH_Rd] = INT( [${Axis}HomeH_Rd] + 0.1 ) ; truncate
+		[dbg1] = [${Axis}HomeH_Rd]
+	endwhile
+
+	; determine distance from nominal home
+	[${Axis}HomeH_Q] = ABS( 500 - [${Axis}HomeH_Rd] )
+	[dbg2] = [${Axis}HomeH_Q]
+
+	[${Axis}HomeHOff] = 20 * ([${Axis}HomeH_Q] - 1)
+	[dbg3] = [${Axis}HomeHOff]
+
+	if ([${Axis}HomeH_Rd] < 500)
+		[${Axis}HomeHOff] = [${Axis}HomeHOff] + (20 - [${Axis}HomeH_Rd] / 50.0)
+	endif
+	[dbg4] = [${Axis}HomeHOff]
+
+	; move at most 180 degrees
+;	if ([${Axis}HomeHOff] > 180)
+;		[${Axis}HomeHOff] = [${Axis}HomeHOff] - 360
+;	endif
+;	[dbg4] = [${Axis}HomeHOff]
+	
+	; add in home offset, make the move
+	[${Axis}HomeHOff] = [${Axis}HomeHOff] + [${Axis}HomeOff]
+	[MoveTiming $Axis]
+	[SingleMove $Axis [${Axis}HomeHOff]]
+	[dbg5] = [${Axis}HomeHOff]
+
+	[HomeZ $Axis]
+
+	; finish up
+	[IndicesBypass] = 0
+	[WaitForCS [${Axis}Coord]]
+	[HomeDone $Axis]
+}
+
+defn prog HomefwheelT { } [HomeH fwheelT]
+defn prog HomefwheelB { } [HomeH fwheelB]
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn func SetupChecks {Axis ProgramNum} {
+	if ([MotorIL_1] = [LOW] or [MotorIL_2] = [LOW])
+		[ProgError [${Axis}Coord] [ErrMotorIL]]
+	endif
+
+	if ([BrakeIL_1] = [LOW] or [BrakeIL_2] = [LOW])
+		[ProgError [${Axis}Coord] [ErrBrakeIL]]
+	endif
+
+	if ([HallIL_1] = [LOW] or [HallIL_2] = [LOW])
+		[ProgError [${Axis}Coord] [ErrHallIL]]
+	endif
+
+	if ([EncoderIL_1] = [LOW] or [EncoderIL_2] = [LOW])
+		[ProgError [${Axis}Coord] [ErrEncoderIL]]
+	endif
+
+	if ([IndexToggle] = 1 and [IndicesBypass] != $ProgramNum)
+		[ProgError [${Axis}Coord] [ErrIndexToggled]]
+	endif
+}

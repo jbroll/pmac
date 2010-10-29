@@ -1,0 +1,74 @@
+
+pmac::axdef mosWheel {
+    # Scale = (32 ustep/step) (200 step/rev) (1 rev/teeth) (120/360 teeth/deg) = (2133.33 ustep/deg)
+    var mosWheelScale    2133.33333
+    var mosWheelIsRotary    1
+    var mosWheelRedundantFlags {
+	    {DetentFlag DetentFlag2}
+    }
+    var mosWheelBCRSRV BCRMMIRS
+}
+
+;# units are in  deg  or  deg/sec
+
+pmac::axset mosWheel {
+
+	iFolError     = 2000
+	iFolWarning   = 1000
+	iPSoftLimit   =    0
+	iMSoftLimit   =    0
+	iErrDecel     =    0.5
+	iMaxVel       =   50
+	iMaxAcc       =    0.5
+
+	iHomeMaxAcc   = 0.5
+	iHomeAccTime  =   0
+	iHomeAccSCur  = 500
+	iJogSpeed     =   5
+	iHomeSpeed    =   1
+        iFlagMode     = %DLR%420001
+	iFlagAddr     = %DLR%%AXIS_LIMADDR%
+	iHomeOffset   =   0
+	iRolloverRng  = 360 * [mosWheelScale]
+	iInPosBand    = 160
+
+	iPropGain     =  20000
+	iDerivGain    =      0
+	iVelFeed      =      0
+	iIntegGain    =    100
+	iIntegMode    =      1
+
+	iIntegLim     = 4194304
+	iDeadFactor   =       0
+	iDeadSize     =      16
+	iPWMScale     =    6527
+	iBigStepLim   = 4194304
+
+	iInPosCounts  =  0
+	iJogCalcTime  = 10
+	iHoldDecel    =  0
+	iTriggerType  =  0
+
+	SkipChecks    = 1
+
+	AccTime       = 70
+	AccSCur       = 35
+	IndexFRate    =  3
+
+	FeedRate      =  9
+	TriggerSpeed  =  9
+	DetentSpeed   =  3
+
+	LimNudge      = 10
+
+	DetentWidth   =  3
+	DetentMax     = 40
+	DetentBcklsh  =  0
+	DetentHomeWid =  5.0
+	DetentTol     =  0.8 ;# detent bucket of 0.4 deg
+	DetentEntTrig =  2
+	DetentExtTrig = 10
+	DetentCapFlag = [MHomeLimFlag]
+	DetentFlag   -> X:%DLR%%AXIS_LIMADDR%,18,1
+	DetentFlag2  -> X:%DLR%%AXIS_LIMADDR%,16,1
+}

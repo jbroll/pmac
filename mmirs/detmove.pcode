@@ -1,0 +1,76 @@
+
+defn nocmd FastDetentWheel {Axis} {
+    [MoveInit [${Axis}Coord]]
+
+    [${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+    [${Axis}iHomeAccTime] = [${Axis}AccTime]
+    [${Axis}iHomeAccSCur] = [${Axis}AccSCur]
+    [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}DetentSpeed] / 1000
+
+
+    FRAX([${Axis}AxisLetter])
+    TA([${Axis}AccTime])
+    TS([${Axis}AccSCur])
+
+    ; Compute direction
+    ;
+    if ( (([${Axis}Actual] - [${Axis}Desired]) % 360.0) !< (([${Axis}Desired] - [${Axis}Actual]) % 360.0 ) ) 
+	Q101 =  1
+    else
+	Q101 = -1
+    endif
+
+    if ([${Axis}DetentFlag] = 1)		; Jump out of detent?
+	Linear Inc
+
+	F([${Axis}DetentSpeed])
+	[SingleMove $Axis "([${Axis}LimNudge] * Q101)"]
+    endif
+
+
+    Q104 = ([${Axis}Desired] + ([${Axis}DetentWidth] * Q101 * -1)) % 360.0
+
+    Linear Abs
+    F([${Axis}FeedRate])
+    [SingleMove ${Axis} (Q104)]		; Cruise to target
+
+    ; Search for detent and settle back
+    ;
+    Rapid Inc
+
+    [${Axis}iHomeTrig ] = [${Axis}DetentEntTrig]	; ENTER + 0.1
+
+    Q102 = [${Axis}DetentWidth]* 4 * Q101
+    Q103 = [${Axis}DetentTol] * Q101 *  0.1
+    [${Axis}AxisLetter](Q102)^(Q103)
+
+    [${Axis}iHomeTrig ] = [${Axis}DetentExtTrig]	; EXIT  - 0.5
+
+    Q102 = [${Axis}DetentWidth]* 4 * Q101
+    Q103 = [${Axis}DetentTol] * Q101 * -0.5
+    [${Axis}AxisLetter](Q102)^(Q103)
+
+    Q111 = [${Axis}Actual]
+    Q112 = [${Axis}Actual]
+
+    Q105 = [${Axis}Actual] - [${Axis}Desired]
+    if ( Q105 >  180.0 ) 
+	Q105 = 360.0 - Q105
+    endif
+    if ( Q105 < -180.0 ) 
+	Q105 = 360.0 + Q105
+    endif
+    if ( abs(Q105) > [${Axis}DetentWidth] ) 
+	[ProgError [${Axis}Coord] [ErrNoTrigger]]
+    endif
+
+    PSet [${Axis}AxisLetter]([${Axis}Desired])				; Set nominal position.
+
+    [MoveDone   [${Axis}Coord]]
+}
+
+defn prog MoveAxisDexdekkerWheel  { } [FastDetentWheel dekkerWheel ]
+defn prog MoveAxisDexmosWheel     { } [FastDetentWheel mosWheel    ]
+defn prog MoveAxisDexfilter1Wheel { } [FastDetentWheel filter1Wheel]
+defn prog MoveAxisDexfilter2Wheel { } [FastDetentWheel filter2Wheel]
+defn prog MoveAxisDexgrismWheel   { } [FastDetentWheel grismWheel  ]

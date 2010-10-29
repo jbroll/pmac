@@ -1,0 +1,44 @@
+pmac::axdef pickoffStage {
+    # Scale = (32 ustep/step) (200 step/rev) (1/6 rev/mm) (6.25/1 gear) = (6666.667 ustep/count)
+    var pickoffStageScale  6666.667
+
+#    var pickoffStageCALSRV CALMMIRS
+#    var pickoffStageIDBri  1.0
+#    var pickoffStageIBBri  1.0
+#    var pickoffStagePENBri 1.0
+
+    var pickoffStageHomeToLimits "P M"
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset pickoffStage {
+
+	Brake -> Y:%DLR%78C05,0
+
+	iPropGain     = 15000
+	iDerivGain    =     0
+	iVelFeed      =     0
+	iIntegGain    =  5000
+	iIntegMode    =     1
+	iFolError     =  3200
+	iFolWarning   =  3200
+	iInPosBand    =    64
+
+	iHomeAccTime  = 250
+	iHomeAccSCur  =   0
+	iErrDecel     =  50
+
+	FlagSpeed     =   2
+	HomeSpeed     =   8
+	FeedRate      =   10
+
+	HasLimits     =    1
+	HomeToMLimit  =    1
+	HomeToPLimit  =    1
+	LimBuffer     =    0.2
+	LimNudge      =    5
+	HomeOff       =   19
+	AccTime       =  200
+	AccSCur       =    0
+}

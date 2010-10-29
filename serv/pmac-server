@@ -1,0 +1,3 @@
+#!/bin/sh
+#
+    exec /data/mmti/src/pmac/serv/server.tcl $*

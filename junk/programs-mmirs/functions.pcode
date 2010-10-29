@@ -1,0 +1,493 @@
+#
+# PMAC States
+#
+
+defn func SetError {cNumber err} {
+	; don't overwrite error status unless it's "all ok"
+	if ($err = [Err_ALLOK] or [PMACError] = [Err_ALLOK])
+		[PMACError] = $err
+	endif
+
+	; if it's not "all ok", stop axis checks and unset busy
+	if ([PMACError] != [Err_ALLOK])
+		[foreachCSMotor $cNumber {
+			[${Axis}Check] = 0
+		}]
+		[CSBusy${cNumber}] = 0
+	endif
+}
+
+#
+# Brake Commands
+#
+
+defn func ReleaseCSBrake {cNumber} {
+	if ([BrakeOverride] = 0)
+
+		[foreachCSMotor $cNumber {
+		if ([${Axis}Brake] = 0)
+
+			[BrakeTimer] = [BrakeTimeout]
+			[${Axis}Brake] = 1
+			DWELL 100
+		endif
+		}]
+	endif
+}
+
+defn func PLCSetCSBrake {cNumber} {
+	if ([BrakeOverride] = 0)
+
+		[foreachCSMotor $cNumber {
+		if ([${Axis}Brake] = 1)
+
+			[${Axis}Brake] = 0
+		endif
+		}]
+	endif
+}
+
+defn func SetCSBrake {cNumber} {
+	if ([BrakeOverride] = 0)
+
+		[foreachCSMotor $cNumber {
+		if ([${Axis}Brake] = 1)
+
+			[${Axis}Brake] = 0
+			DWELL 100
+		endif
+		}]
+	endif
+}
+
+#
+# Errors
+#
+
+defn func ProgError {cNumber err} {
+	[SetError $cNumber $err]
+	[SetCSBrake $cNumber]
+
+	COMMAND"H"
+	CMD^K
+
+	STOP
+}
+
+#
+# Checks
+#
+
+defn func ChekHome {Axis} {
+	if ([${Axis}Homed] = 0)
+		[ProgError [${Axis}Coord] [ErrNotHomed]]
+	endif
+}
+
+defn func ChekEStop {Axis} {
+	if ([EStop] = [EStopErrorState])
+		[ProgError [${Axis}Coord] [ErrEStop]]
+	endif
+}
+
+defn func ChekServoPower {Axis} {
+	if ([ServoPower] = 0)
+		[ProgError [${Axis}Coord] [ErrServoPower]]
+	endif
+}
+
+defn func ChekEncodPower {Axis} {
+	if ([EncoderPower] = 0)
+		[ProgError [${Axis}Coord] [ErrEncoderPower]]
+	endif
+}
+
+defn func ChekBrakePower {Axis} {
+	if ([BrakePower] = 0)
+		[ProgError [${Axis}Coord] [ErrBrakePower]]
+	endif
+}
+
+defn func ChekDesired {Axis} {
+	if ([${Axis}HasLimits] = 1 or [${Axis}HasCamLimits] = 1)
+		if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)
+			if ([${Axis}Desired] > [${Axis}PLimPos])
+				[ProgError [${Axis}Coord] [ErrMoveRange]]
+			endif
+		endif
+		if ([${Axis}HomeToMLimit] = 1 or [${Axis}HasCamLimits] = 1)
+			if ([${Axis}Desired] < [${Axis}MLimPos])
+				[ProgError [${Axis}Coord] [ErrMoveRange]]
+			endif
+		endif
+	endif
+}
+
+defn func ChekMotorTemp {Axis} {
+	; ... empty ChekMotorTemp ($Axis)
+}
+
+defn func SetupChecks {Axis ProgramNum} {
+	; ... empty SetupChecks ($Axis) ($ProgramNum)
+}
+
+defn func ChekChecks {Axis ProgramNum} {
+	if ([${Axis}SkipChecks] = 0)
+
+		[ChekEStop      $Axis]
+		[ChekServoPower $Axis]
+		[ChekEncodPower $Axis]
+		[ChekBrakePower $Axis]
+		[SetupChecks $Axis $ProgramNum]
+		[ChekMotorTemp $Axis]
+
+	endif
+}
+
+#
+# Timer Commands
+#
+
+defn func WaitForCS {cNumber} {
+	while ([InPosition${cNumber}] = 0)
+		; do nothing
+	endwhile
+}
+
+defn func SetCSTimer {cNumber} {
+	; TODO: what is this for?
+	;MoveTimer = 0
+	[MoveTimeS$cNumber] = [ServoClock] ; servo clock to move time
+}
+
+defn func RecCSTimer {cNumber} {
+	[MoveTime$cNumber] = ([ServoClock] - [MoveTimeS$cNumber]) / [CYCLES_PER_MSEC] ; move time diff. in msec
+}
+
+#
+# Move Commands
+#
+
+defn func MoveTiming {Axis} {
+	if ([${Axis}HasLimits] = 1)
+		[${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+	endif
+
+	FRAX([${Axis}AxisLetter])
+
+	if ([${Axis}TriggerMove] = 1)
+		[${Axis}iTriggerSpdS] = 0
+		[${Axis}iHomeTrig   ] = [${Axis}TriggerType]
+		[${Axis}iHomeFlag   ] = [${Axis}TriggerFlagH]
+
+		[${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+		[${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+		[${Axis}iHomeAccTime] = [${Axis}AccTime]
+		[${Axis}iHomeAccSCur] = [${Axis}TriggerSCur]
+	else
+		F([${Axis}FeedRate])
+		TA([${Axis}AccTime])
+		TS([${Axis}AccSCur])
+	endif
+}
+
+defn func SingleMove {Axis Here} {
+	[${Axis}AxisLetter]($Here)
+}
+defn func MultiMove {cNumber} {
+	[join [foreachCSMotor $cNumber \
+		{[${Axis}AxisLetter]([${Axis}Desired])}
+	]]
+}
+defn func MultiTrigger {cNumber} {
+	[join [foreachCSMotor $cNumber \
+		{[${Axis}AxisLetter]([${Axis}TriggerDesired])^([${Axis}TriggerPostMv])}
+	]]
+
+	DWELL 50 ;# wait for poscap to settle :(
+}
+
+defn func MoveCheckType {Axis} {
+	[${Axis}TriggerMove] = [${Axis}HasTrigger]
+
+	; determine direction of desired move
+	[${Axis}DesiredDir] = [${Axis}Desired] - [${Axis}Actual]
+
+	; if trigger in (pos) away position
+	if ([${Axis}TriggerDir] > 0)
+		; if moving (neg) away from the trigger, force linear
+		; or moving (pos) below the creep point, force linear
+		if ([${Axis}DesiredDir] < 0 or [${Axis}Desired] < [${Axis}TriggerNear] or [${Axis}Desired] = [${Axis}TriggerNear])
+			[${Axis}TriggerMove] = 0 ; force LINEAR
+
+		else ; otherwise, moving (pos) past the creep point
+
+			; if current position below creep point, get there fast
+			if ([${Axis}Actual] < [${Axis}TriggerNear])
+				; move up to creep point
+				[${Axis}TriggerMove] = 0 ; force LINEAR
+				[SingleMove $Axis [${Axis}TriggerNear]]
+			endif
+
+			; creep to trigger
+			[${Axis}TriggerMove] = [${Axis}HasTrigger]
+		endif
+	endif
+
+	; if trigger in (neg) towards position
+	if ([${Axis}TriggerDir] < 0)
+		; if moving (pos) away from the trigger, force linear
+		; or moving (neg) above the creep point, force linear
+		if ([${Axis}DesiredDir] > 0 or [${Axis}Desired] > [${Axis}TriggerNear] or [${Axis}Desired] = [${Axis}TriggerNear])
+			[${Axis}TriggerMove] = 0 ; force LINEAR
+
+		else ; otherwise, moving (neg) past the creep point
+
+			; if current position above creep point, get there fast
+			if ([${Axis}Actual] > [${Axis}TriggerNear])
+				; move up to creep point
+				[${Axis}TriggerMove] = 0 ; force LINEAR
+				[SingleMove $Axis [${Axis}TriggerNear]]
+			endif
+
+			; creep to trigger
+			[${Axis}TriggerMove] = [${Axis}HasTrigger]
+		endif
+	endif
+
+	; set move type RAPID/LINEAR
+	if ([${Axis}TriggerMove] = 1)
+		RAPID ABS
+	else
+		LINEAR ABS
+	endif
+
+	; assign CS trigger move flag
+	[CSTriggerMove[${Axis}Coord]] = 0
+
+	[foreachCSMotor [${Axis}Coord] {
+		[CSTriggerMove$cNumber] = [CSTriggerMove$cNumber] + [${Axis}TriggerMove]
+	}]
+
+} 
+
+defn func MoveInit {Axis ProgramNum} {
+
+	[SetError [${Axis}Coord] [Err_ALLOK]]
+	[${Axis}Check       ] = 1
+	[MoveCheckType $Axis] 
+	[ChekChecks  $Axis $ProgramNum]
+	[ChekHome    $Axis  ]
+	[RestoreGain $Axis  ]
+	[MoveTiming  $Axis  ]
+	[ChekDesired $Axis  ]
+	[${Axis}MoveChecks  ]
+	[ReleaseCSBrake [${Axis}Coord]]
+}
+
+defn func MoveDone {Axis} {
+	DWELL 0
+	[SetCSBrake [${Axis}Coord]]
+	[${Axis}Check] = 0
+	[CSBusy[${Axis}Coord]] = 0
+}
+
+#
+# Home Commands
+#
+
+defn func Home {Axis} {
+	HOME[${Axis}Motor]
+	DWELL 50 ;# wait for poscap to settle :(
+}
+
+defn func HomeZ {Axis} {
+	HOMEZ[${Axis}Motor]
+}
+
+defn func HomeTiming {Axis} {
+	[${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+	[${Axis}iHomeAccTime] = [${Axis}AccTime]
+	[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
+}
+
+defn func HomeInit {Axis ProgramNum} {
+	INC
+	[SetError [${Axis}Coord] [Err_ALLOK]]
+	[${Axis}Check     ] = 1
+	[ChekChecks $Axis $ProgramNum]
+
+	[${Axis}Homed     ] = 0
+
+	[RestoreGain $Axis]
+	[MoveTiming  $Axis]
+	[HomeTiming  $Axis]
+	[ReleaseCSBrake [${Axis}Coord]]
+}
+
+defn func HomeDone {Axis} {
+	[SetCSBrake [${Axis}Coord]]
+	[${Axis}Homed] = 1
+	[${Axis}Desired] = 0
+	[CSBusy[${Axis}Coord]] = 0
+}
+
+defn func HomeToLimit {Axis Limit} {
+	if ([${Axis}HasLimits] = 1 and [${Axis}HomeTo${Limit}Limit] = 1)
+		[${Axis}${Limit}LimPos] = 0
+
+		if ([${Axis}LimitFlip] = 0)
+			[${Axis}LimitFlip] = 1
+		endif
+
+		; if we're in the limit, move out
+		if ([${Axis}${Limit}LimBit] = 1)
+
+			[SingleMove $Axis "[${Axis}LimNudge] * [${Axis}LimitFlip] * [${Limit}LimitFlip] * -1"]
+			[WaitForCS [${Axis}Coord]]
+
+			if ([${Axis}${Limit}LimBit] = 1)
+				[ProgError [${Axis}Coord] [ErrLimitAtHome]]
+			endif
+		endif
+
+		; assign limit trigger and flag
+		[${Axis}iHomeTrig] = [${Limit}HomeLimTrig]
+		[${Axis}iHomeFlag] = [${Limit}HomeLimFlag]
+		; reverse -/+ home flag if negative motor scale
+		if ([${Axis}Scale] < 0)
+			if ([${Limit}HomeLimFlag] = [PHomeLimFlag])
+				[${Axis}iHomeFlag] = [MHomeLimFlag]
+			endif
+			if ([${Limit}HomeLimFlag] = [MHomeLimFlag])
+				[${Axis}iHomeFlag] = [PHomeLimFlag]
+			endif
+		endif
+
+		; update speed, offset, flag mode
+		[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] * [${Axis}LimitFlip] * [${Limit}LimitFlip] / 1000
+		[${Axis}iFlagMode  ] = [${Axis}iFlagMode] | DLR#020000
+		[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters
+
+		; home to limit, move offset
+		[Home $Axis]
+
+		if ([${Axis}LimBuffer] = 0)
+			[${Axis}LimBuffer] = [${Axis}LimNudge]
+		endif
+		[${Axis}${Limit}LimPos] = ([${Axis}PosCapture] / [${Axis}Scale]) + ([${Axis}LimBuffer] * [${Axis}LimitFlip] * [${Limit}LimitFlip] * -1)
+
+		[SingleMove $Axis "[${Axis}LimBuffer] * [${Axis}LimitFlip] * [${Limit}LimitFlip] * -1"]
+
+		; wait for pos capture, restore flag mode, record limit position
+		[${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+	endif
+}
+
+defn func HomeToFlags {Axis {Direction 1}} {
+	if ([${Axis}HomeToFlags] = 1)
+
+		; update trigger, flag mode and home offset
+		[${Axis}iHomeTrig  ] = [${Axis}HomeFlagTrig]
+		[${Axis}iHomeFlag  ] = [${Axis}HomeAgainst]
+		[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters -- it can rollover
+
+		; use flag speed, if set, to home against an encoder flag which may need a slower aproach
+		; this is different from home speed which is used for all triggers (eg limit switches)
+		if ([${Axis}FlagSpeed] = 0)
+			[${Axis}FlagSpeed] = [${Axis}HomeSpeed]
+		endif
+		[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}FlagSpeed] * [${Axis}HomeDir] / 1000
+
+		; home to flag
+		[Home $Axis]
+		[${Axis}HomePos] = ([${Axis}PosCapture] / [${Axis}Scale]) + ([${Axis}HomeOff] * $Direction)
+		[SingleMove $Axis "[${Axis}HomeOff] * $Direction"]
+	endif
+}
+
+defn func HomeToLF {Axis} {
+	; NOTE: The algorithm for homing is critical for calculating the software limits, below.
+	;	These calculations assume home plus, *then* home minus, *then* home flag.
+
+	; if axisflip, swap home-mlimit and home-plimit
+	if ([${Axis}Scale] < 0)
+		[${Axis}LimTMP      ] = [${Axis}HomeToMLimit] ; tmp    = mlimit
+		[${Axis}HomeToMLimit] = [${Axis}HomeToPLimit] ; mlimit = plimit
+		[${Axis}HomeToPLimit] = [${Axis}LimTMP      ] ; plimit = tmp
+	endif
+
+	; home to limits and flag if requested
+	if ([${Axis}Scale] < 0)
+		[HomeToLimit $Axis  M]
+		[HomeToLimit $Axis  P]
+		[HomeToFlags $Axis -1]
+	else
+		[HomeToLimit $Axis P]
+		[HomeToLimit $Axis M]
+		[HomeToFlags $Axis  ]
+	endif
+	[HomeZ $Axis]
+
+	; SWITCH (calculate the software limits)
+
+	; CASE -- if home to flag FALSE, home to plimit FALSE, home to mlimit TRUE
+	if ([${Axis}HomeToFlags] = 0 and [${Axis}HomeToPLimit] = 0 and [${Axis}HomeToMLimit] = 1)
+		[${Axis}MLimPos] = -1 * [${Axis}LimNudge] ; mlimit = -(nudge)
+	endif
+
+	; CASE -- if home to flag FALSE, home to plimit TRUE, home to mlimit FALSE
+	if ([${Axis}HomeToFlags] = 0 and [${Axis}HomeToPLimit] = 1 and [${Axis}HomeToMLimit] = 0)
+		[${Axis}PLimPos] = [${Axis}LimNudge] ; plimit = nudge
+	endif
+
+	; CASE -- if home to flag FALSE, home to plimit TRUE, home to mlimit TRUE
+	if ([${Axis}HomeToFlags] = 0 and [${Axis}HomeToPLimit] = 1 and [${Axis}HomeToMLimit] = 1)
+		[${Axis}Range  ] = [${Axis}PLimPos] - [${Axis}MLimPos] ; range = plimit - mlimit
+		[${Axis}MLimPos] = -1 * [${Axis}LimNudge]              ; mlimit = -(nudge)
+		[${Axis}PLimPos] = [${Axis}Range] + [${Axis}MLimPos]   ; plimit = range + mlimit
+	endif
+
+	; CASE -- if home to flag TRUE, home to plimit FALSE, home to mlimit FALSE
+	if ([${Axis}HomeToFlags] = 1 and [${Axis}HomeToPLimit] = 0 and [${Axis}HomeToMLimit] = 0)
+		; do nothing
+	endif
+
+	; CASE -- if home to flag TRUE, home to plimit FALSE, home to mlimit TRUE
+	if ([${Axis}HomeToFlags] = 1 and [${Axis}HomeToPLimit] = 0 and [${Axis}HomeToMLimit] = 1)
+		[${Axis}MLimPos] = [${Axis}MLimPos] - [${Axis}HomePos] ; mlimit = mlimit - homepos
+	endif
+
+	; CASE -- if home to flag TRUE, home to plimit TRUE, home to mlimit FALSE
+	if ([${Axis}HomeToFlags] = 1 and [${Axis}HomeToPLimit] = 1 and [${Axis}HomeToMLimit] = 0)
+		[${Axis}PLimPos] = [${Axis}PLimPos] - [${Axis}HomePos] ; plimit = plimit - homepos
+	endif
+
+	; CASE -- if home to flag TRUE, home to plimit TRUE, home to mlimit TRUE
+	if ([${Axis}HomeToFlags] = 1 and [${Axis}HomeToPLimit] = 1 and [${Axis}HomeToMLimit] = 1)
+		[${Axis}HomePos] = [${Axis}HomePos] - [${Axis}MLimPos] ; home   = home   - mlimit
+		[${Axis}Range  ] = [${Axis}PLimPos] - [${Axis}MLimPos] ; range  = plimit - mlimit
+		[${Axis}PLimPos] = [${Axis}Range  ] - [${Axis}HomePos] ; plimit = range  - home
+		[${Axis}MLimPos] = [${Axis}PLimPos] - [${Axis}Range  ] ; mlimit = plimit - range
+		[${Axis}HomePos] = 0                                   ; home   = 0  (duh)
+	endif
+}
+
+#
+# Miscellaneous
+#
+
+defn func DefineMotors { } {
+	[foreachMotor {
+		; motor definition for axis ${Axis}
+		&[${Axis}Coord]
+		#[${Axis}Motor]->[${Axis}Scale][${Axis}AxisLetter]+0
+	}]
+}
+
+defn func RestoreGain {Axis} {
+;	[${Axis}iIntegGain] = [${Axis}IntegSave]
+;	[${Axis}iPropGain ] = [${Axis}PropSave ]
+;	[${Axis}iDerivGain] = [${Axis}DerivSave]
+;	[${Axis}iVelFeed  ] = [${Axis}VelSave  ]
+}

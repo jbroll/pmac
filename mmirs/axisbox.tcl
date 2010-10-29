@@ -1,0 +1,123 @@
+
+proc go { server axis args } {
+    if { [string trim [[set ::L$axis] get]] ne {} } {
+	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
+    }
+}
+proc inc { server axis args } {
+    if { [string trim [set ::Inc$axis]] ne {} } {
+	msg_cmd $server "$axis [set ::Inc$axis] Inc" 240000
+    }
+}
+proc abs { server axis args } {
+    if { [string trim [set ::Abs$axis]] ne {} } {
+	msg_cmd $server "$axis [set ::Abs$axis] Abs" 240000
+    }
+}
+
+proc update-names { axis args } {
+    puts "$axis [set ::${axis}Names]"
+    [set ::L$axis] configure -values [set ::${axis}Names]
+}
+
+
+proc paste { args } {
+    set reply {}
+    foreach block $args {
+	set r {}
+	foreach line [split $reply \n] next [split $block \n] {
+	    append r "$line $next\n"
+	}
+	set reply $r
+    }
+
+    return $reply
+}
+
+
+proc axiscol { server cs axis tag } {
+    subst {
+
+
+	! ::_${axis}OLop $tag -command "tweak $cs $axis" - - -
+	= ${axis}Name >>                       		 - - -
+	= ${axis}Pos >>                        		 - - -
+	= ${axis}Actual >>                     		 - - -
+	@ ::${axis}pl "  +  " @ ::${axis}hl "  h  " @ ::${axis}ul "  u  " @ ::${axis}ml "  -  "
+	= ${axis}MotorTemp >> - -                   -
+	! ::${axis}brk  "Held" -command "brake ${axis}Brake"   - - -
+	! ::${axis}home "Home" -command "home $axis" - - -
+	! "Stop" -command "stop $cs" - - -
+					      
+	ttk::combobox ::L$axis      -width 10 -justify right - -  ! Go -command "go  $server $axis"
+	row { -sticky news = Abs$axis  -width 12 -justify right ! Abs  -command "abs $server $axis" -width 3 } - - - 
+	row { -sticky news = Inc$axis  -width 12 -justify right ! Inc  -command "inc $server $axis" -width 3 } - - - 
+	= ${cs}Status  - - - 
+    }
+}
+proc axisbox { server assembly args } {
+    set brakes {}
+    foreach { cs axes } $args {
+	lappend brakes ${cs}BrakeOverride
+    }
+
+    set ::${assembly}BrakeOverride 0
+
+    set reply [subst {
+    	. -entry.width 5 -sticky news
+
+	& @ Axis   		  -
+	& @ Name 		  -
+	& @ Position 		  -
+	& @ Actual 		  -
+	& @ Limits		  -
+	& @ Temp		  -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak %w ${assembly}BrakeOverride { $brakes }" -
+	& x 			  x
+	& @ {}			  -
+	& @ {}			  -
+	& @ {}			  -
+	& @ {}			  -
+	& @ {}			  -
+	& @ Status: -
+    }]
+    foreach { cs axes } $args {
+	set reply [paste $reply [axiscol $server $cs {*}$axes]]
+    }
+
+    #puts " ----------------------"
+    #puts $reply
+    #puts " ----------------------"
+
+    return $reply
+}
+
+proc cordsub { server cs args } {
+    msg_variable  $server ${cs}BrakeOverride ${cs}BrakeOverride rw
+    msg_subscribe $server ${cs}Status        ${cs}Status 
+
+    foreach axis $args {
+	axissub $server $cs$axis
+    }
+}
+proc axissub { server axis } {
+    foreach limit { pl hl ul ml } {
+	set L [string toupper [string index $limit 0]]
+
+	msg_subscribe $server ${axis}${L}LimBit ${axis}${L}LimBit \
+		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}"
+    }
+    foreach bit $::StatusBits {
+	msg_subscribe $server ${axis}${bit} ${axis}${bit} \
+		"limit ${axis}${bit}  _${axis}${bit} { green red } {}"
+    }
+    msg_subscribe $server ${axis}Brake     ${axis}Brake     "limit ${axis}Brake ${axis}brk  { green red } {}"
+    msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"
+    msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1
+    msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }
+    msg_subscribe $server ${axis}Name      ${axis}Name       { vformat %.3f }
+    msg_subscribe $server ${axis}Names     ${axis}Names      [list update-names $axis]
+
+    msg_subscribe $server ${axis}PLimPos    ${axis}PLimPos   { vformat %.3f }	1
+    msg_subscribe $server ${axis}MLimPos    ${axis}MLimPos   { vformat %.3f }	1
+}

@@ -1,0 +1,7 @@
+Fixed killCS, abortCS to be proper
+msg_servprocs for pmacmmirs
+but looks like it might break the simulator.
+
+Added checks that will call error
+
+

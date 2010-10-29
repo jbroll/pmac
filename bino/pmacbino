@@ -1,0 +1,7888 @@
+#!/bin/env tclkit8.6
+#
+set top /data/mmti/src/pmac
+
+
+set top /data/mmti/src/pmac
+
+
+lappend auto_path /data/mmti/pkg/tcllib-1.10/modules
+lappend auto_path $::env(MMTITCL)
+
+    package require snitStarbase
+    package require math::transform
+
+lappend auto_path $top/pmacio/lib
+package require recv
+
+load   /data/mmti/lib/libtclsignal.so
+
+
+namespace eval pmac {
+    namespace eval ::preprocess {}
+
+    namespace export {[a-z]*}
+
+    proc programs { args } { lappend ::preprocess::runList {*}$args }
+    proc axisvar  { code } { append ::PMACAxisVariables   $code }
+    proc globvar  { code } { append ::PMACGlobalVariables $code }
+
+    proc axes { setup def } {
+	set ::setup [string tolower $setup]
+	set ::preprocess::$setup $def
+    }
+
+    proc abort { cs } {
+	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
+    }
+
+    proc update { setup list scan after } {
+	if { [catch {
+	    if { $::exit } { exit 1 }
+
+	    ::pmac::allowset 0
+
+	    set n     300
+	    set first 0
+	    while { $first < [llength $list] } {
+		set scan [string range $scan $first [expr $first + $n-1]]
+		set list       [lrange $list $first [expr $first + $n-1]]
+
+		pmac:mapmem $::PMAC [expr (0x3500+$first)*4] [expr $n*4] $scan $list
+
+		incr first $n
+
+		if { $::exit } { exit }
+	    }
+	} reply] } { puts $reply }
+
+	::pmac::allowset 1
+
+	after $after [list ::pmac::update setup $list $scan $after]
+    }
+
+    proc setvalue { name addr bits var { indx {} } { op w } } {
+	variable AllowSet 
+
+	if { !$AllowSet } {
+
+	    # AllowSet is 0 so this is called from updateVar
+	    #
+	    if { $bits ne {} } {	# If there are bit definitions set them.
+		upvar $var value
+		if { [set ${name}Prev] != $value } {
+		    foreach {  variable bit } $bits {
+			set ::$variable [expr ($value >> $bit) & 1]
+		    }
+
+		    set ${name}Prev $value
+		}
+	    }
+	    return
+	}
+
+	upvar $var value
+	switch $op {
+	    w {
+		pmac:command $::PMAC "$addr=$value"
+	    }
+	    r { 
+		if { ![info exists ::PMAC_DRAM($addr)] } {
+			set $name [pmac:command $::PMAC "$addr" { \r "" \006 "" } ]
+		    if { $value eq "" } {
+		    }
+		}
+	    }
+	}
+    }
+
+    proc home { setup cs axis } {
+	set number  [preprocess::${cs}${axis}CNumber]
+
+	set ::${setup}::${cs}Timeout    120
+	set ::${setup}::${cs}Done         0
+	set ::${setup}::${cs}${axis}Homed 0
+
+	try {
+	    pmac:error [pmac:command $::PMAC "&${number}B[preprocess::Home${cs}${axis}]R"]
+	} on error message {
+	    pmac:error [pmac:command $::PMAC "&${number}A"]
+	    set ::${setup}::${cs}Done 1
+	    error $message
+	}
+    }
+
+    proc move { setup cs program args } {
+	try { set number  [preprocess::${cs}CSNumber] } on error message { error "unknow cs? $cs" }
+	try { set program [preprocess::$program]      } on error message { error "unknow program? $program" }
+
+	foreach { axis to } $args {
+	    try { set cord [preprocess::${axis}Coord] 
+	    } on error reply {
+		error "unknown axis? $axis"
+	    }
+
+	    if { $cord ne $cs } {
+		error "axis not in cs : $cs : $axis"
+	    }
+
+	    set mmm [expr $to - [set ::${setup}::${axis}Actual]]
+	    set sum [expr $mmm * $mmm]
+
+	    set ::${setup}::${axis}Desired $to
+	}
+
+	set Movelen [expr sqrt($sum)]
+	set Timeout [expr $Movelen / ([set ::${setup}::${axis}FeedRate]*.5) + 20]
+
+	set ::${setup}::${cs}Timeout  $Timeout
+
+	pmac:flush   $::PMAC
+	
+	set ::${setup}::${cs}Done	0
+
+	try {
+	    pmac:error [pmac:command $::PMAC "&${number}B${program}R"]
+	} on error message {
+	    pmac:error [pmac:command $::PMAC "&${number}A"]
+	    set ::${setup}::${cs}Done 1
+	    error $message
+	}
+    }
+
+    proc moveSequence { targetName } {
+	foreach {cName cNumber} $::AllCoords {
+	    if [string equal $cName $targetName] {
+		Run $cNumber [preprocess::MoveSeq$cName]
+		if $::WaitFlag [namespace current]::waitall
+
+		return
+	    }
+	}
+    }
+    
+
+    proc cs-online  { setup args } {
+	set ::Error OK
+
+	foreach cs $args {
+	    if { [set ::${setup}::${cs}Busy] } { error "$cs busy" }
+
+	    if { [set ::${cs}Handler] ne {} } {
+		error "$cs already has handler: [set ::${cs}Handler]"
+	    }
+	}
+
+	foreach cs $args {
+	    set ::${setup}::${cs}Timeout  30
+	    set ::${setup}::${cs}Error	 0
+	    set ::${setup}::${cs}Check	 0
+	    set ::${setup}::${cs}Busy	 1
+
+	    set ::${cs}Handler [info coroutine]
+
+	    foreach { axis motor } [preprocess::${cs}Motors] {
+		set ::${setup}::${cs}${axis}AmpEnbl 1
+	    }
+	}
+	after 50
+	foreach cs $args {
+	    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
+	}
+	after 25
+    }
+
+    proc cs-offline  { setup args } {
+	foreach cs $args {
+	    set ::${setup}::${cs}Check	0
+	    set ::${setup}::${cs}Busy	0
+
+	    set ::${cs}Handler {}
+
+	    foreach { axis motor } [preprocess::${cs}Motors] {
+		if { ![set ::${setup}::${cs}Done] } {
+		    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
+	 	}
+		pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]#${motor}K"]
+		set ::${setup}::${cs}${axis}AmpEnbl 0
+	    }
+	}
+    }
+
+    proc cs-try { setup cslist code { online no } } {
+	if { $online eq "no" } { cs-online $setup {*}$cslist }
+	try {
+	    uplevel $code
+	} on error message {
+	    puts "Error in :$code: $message"
+	    error $message
+	} finally {
+	    cs-offline $setup {*}$cslist
+	}
+    }
+
+    proc cs-while-not-done { setup args } {
+	while { 1 } {
+	    set done 1
+	    foreach cs $args {
+		if { ![set ::${setup}::${cs}Done] } { set done 0; break }
+	    }
+
+	    if { $done } { break }
+
+	    yield
+	}
+	cs-error? $setup $args
+    }
+
+    proc cs-error? { setup cslist } {
+	set errors {}
+
+	foreach cs $cslist { 
+	    if { [set error [set ::${setup}::${cs}Error]] } {
+		lappend errors $::ErrorMap($error)
+	    }
+	}
+
+	if { $errors ne {} } {
+	    error $errors
+	}
+    }
+
+    proc cs-handle-done { setup cName args } {
+	if { [set ::${setup}::${cName}LastDone] eq [set ::${setup}::${cName}Done] } { return }
+
+	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]
+
+	if { [info coroutine] eq {} && [info commands [set ::${cName}Handler]] ne {} } {
+	    after idle [set ::${cName}Handler]
+	}
+    }
+
+    variable AllowSet 1
+    proc allowset { set } {
+	variable AllowSet
+	set AllowSet $set
+    }
+}
+
+proc ::pmac::sim-post { setup } {
+    namespace eval pmac {
+	if { [info proc ::${setup}::sim-post] ne "" } {
+	    ::${setup}::sim-post
+	}
+    }
+}
+proc ::pmac::simulate { setup } {
+    set ::SIMCLOCK  100
+
+    namespace eval pmac {
+	if { [info proc ::${setup}::sim-setup] ne "" } {
+	    ::${setup}::sim-setup
+	}
+	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
+	    set number [preprocess::${cs}CSNumber]
+
+	    set alist {}
+	    foreach { Axis Motor } $Axes {
+		set ::pmac::programs(&${number}B[::preprocess::Home${cs}${Axis}]R)	\
+			"::pmac::sim-home $setup $cs $Axis"
+
+		foreach type { Abs Inc Det Dex Dbl } {
+		    catch {
+			set ::pmac::programs(&${number}B[::preprocess::MoveAxis${type}${cs}${Axis}]R) \
+				"::pmac::sim-move $setup $cs $type $Axis"
+		    }
+		}
+		set ::pmac::programs(&${number}#${Motor}K) "::pmac::sim-kill $setup $cs $Axis"
+
+
+		lappend alist $Axis
+
+
+		foreach line [split [preprocess::defaultSettings $cs$Axis] \n] {
+		    if { [regexp {.*=(.*) ; *([a-zA-Z0-9]+)} $line -> value name] } {
+			set value [string map { %DLR% {$} "DLR#" {$} } $value]
+			regexp { *([0-9.]+).*} $value -> value
+			set ::${setup}::${name} $value
+		    }
+		}
+		foreach line [split [preprocess::loadSettings_$cs$Axis] \n] {
+		    if { [regexp {.*=(.*) ; *([a-zA-Z0-9]+)} $line -> value name] } {
+			set value [string map { %DLR% {$} "DLR#" {$} } $value]
+			regexp { *([0-9.]+).*} $value -> value
+			set ::${setup}::${name} $value
+		    }
+		}
+
+		set ::${setup}::${cs}${Axis}InPos    1
+		set ::${setup}::${cs}${Axis}FolErr   0
+		set ::${setup}::${cs}${Axis}AmpFault 0
+		set ::${setup}::${cs}${Axis}VelZero  1
+		set ::${setup}::${cs}${Axis}StopLim  0
+
+		set ::${setup}::${cs}${Axis}PLimBit  1
+		set ::${setup}::${cs}${Axis}HLimBit  1
+		set ::${setup}::${cs}${Axis}ULimBit  1
+		set ::${setup}::${cs}${Axis}MLimBit  1
+		set ::${setup}::${cs}${Axis}OLop     1
+		set ::${setup}::${cs}${Axis}Brake    0
+
+		set ::${setup}::EStop    		 0
+
+		set ::${setup}::${cs}${Axis}Actual XX
+
+		after idle "if { \$::${setup}::${cs}${Axis}Actual eq {XX} } { set ::${setup}::${cs}${Axis}Actual 0 }"
+		after idle "set ::${setup}::${cs}${Axis}Homed  0; set ::${setup}::${cs}${Axis}Homed  1"
+
+		if { [info proc ::${setup}::sim-setup-axis] ne "" } {
+		    ::${setup}::sim-setup-axis $setup $cs $Axis
+		}
+	    }
+	    foreach type { Abs Inc } {
+		catch {
+		    puts "set programs(&${number}B[::preprocess::Move${type}${cs}]R) \
+			    ::pmac::sim-move $setup $cs $type $alist"
+		    set ::pmac::programs(&${number}B[::preprocess::Move${type}${cs}]R) \
+			    "::pmac::sim-move $setup $cs $type $alist"
+		}
+	    }
+	    set ::pmac::programs(&${number}A) "::pmac::sim-abort $setup $cs $alist"
+
+	    set ::${setup}::${cs}Busy   0
+	    set ::${setup}::${cs}Done   1
+	    set ::${setup}::${cs}Error  0
+	}
+
+	proc ::pmac:connect { pmac }      { puts "Simulating connection to $pmac" }
+	proc ::pmac:command { pmac str args } {
+	    if { [info exists ::pmac::programs($str)] } {
+		puts "===> $str = $::pmac::programs($str)"
+		{*}$::pmac::programs($str)
+	    } else {
+		puts ">>>> \"$str\""
+	    }
+	}
+
+	proc ::pmac::update { setup list scan after } {
+	    catch {
+		if { $::exit } { exit 1 }
+		::pmac::allowset 0
+
+		set ::${setup}::ServoClock  [expr [clock milliseconds] % 999999]
+		set ::${setup}::ServoClock2 [expr [clock milliseconds] % 999999]
+	    }
+	    ::pmac::allowset 1
+	    after $after [list ::pmac::update $setup $list $scan $after]
+	}
+
+	proc ::pmac::sim-home { setup cs axis } {
+	    puts "Homeing $setup $cs $axis"
+
+	    set ::${setup}::${cs}${axis}Desired 50
+
+	    set ::${setup}::${cs}SimCallBack "::pmac::sim-home-callback $setup $cs $axis"
+	    ::pmac::sim-move-begin $setup $cs Inc $axis
+	}
+	proc ::pmac::sim-home-callback { setup cs axis } {
+	    after idle "set ::${setup}::${cs}${axis}Actual 0"
+
+	    set ::${setup}::${cs}${axis}Homed  	1
+	    set ::${setup}::${cs}Done   	1
+	}
+	proc ::pmac::sim-move { setup cs type args } {
+	    set ::${setup}::${cs}SimCallBack "set ::${setup}::${cs}Done   1"
+	    ::pmac::sim-move-begin $setup $cs $type {*}$args
+	}
+
+	proc ::pmac::sim-move-begin { setup cs type args } {
+	    foreach axis $args {
+		    upvar ::${setup}::${cs}${axis}Actual 	Actual
+		    upvar ::${setup}::${cs}${axis}Target	Target
+		    upvar ::${setup}::${cs}${axis}Desired	Desired
+		    upvar ::${setup}::${cs}${axis}FeedRate	FeedRate
+		    upvar ::${setup}::${cs}${axis}Commanded     Commanded
+
+		    upvar ::${setup}::${cs}${axis}VelZero   VelZero
+		    upvar ::${setup}::${cs}${axis}InPos     InPos
+
+		if { $type eq "Inc" } {
+		    set Target [expr $Commanded + $Desired]
+		} else {
+		    set Target $Desired
+		}
+
+		if { [::preprocess::${cs}${axis}IsRotary] } {
+		    set dir [circle-dir $Actual $Target]
+		} else {
+		    set dir [expr ($Target > $Actual) * 2 - 1]
+		}
+
+		set inc [expr $dir * $FeedRate*2 * $::SIMCLOCK/1000.0]
+
+		set Commanded $Actual
+
+		set VelZero 0
+		set InPos   0
+
+		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+	    }
+	}
+
+	proc ::pmac::sim-kill  { setup cs axis } {
+	    set ::${setup}::${cs}${axis}OLop    1
+	    set ::${setup}::${cs}${axis}AmpEnbl 0
+
+	    after 250 "set ::${setup}::${cs}${axis}Brake   0"
+	}
+	proc ::pmac::sim-abort { setup cs args } {
+	    catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
+
+	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
+	}
+	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+		    upvar ::${setup}::${cs}${axis}Actual 	Actual
+		    upvar ::${setup}::${cs}${axis}Target	Target
+		    upvar ::${setup}::${cs}${axis}Commanded Commanded
+
+		    upvar ::${setup}::${cs}${axis}AmpEnbl	Enable
+		    upvar ::${setup}::${cs}${axis}VelZero      VelZero
+		    upvar ::${setup}::${cs}${axis}InPos          InPos
+
+	    if { $Enable } {
+		if { abs($Actual - $Target) <= abs($inc) } {
+		    set Actual $Target
+
+		    set VelZero 1
+		    set InPos   1
+
+		    {*}[set ::${setup}::${cs}SimCallBack]
+
+		    return
+		}
+
+		if { $rotary } {
+		    set Actual [expr { mod360($Commanded) }]
+		} else {
+		    set Actual $Commanded
+		}
+	    } else {
+		if { abs($Actual - $Commanded) >= $inc*4 } {
+		    set Actual $Target
+		    set VelZero 1
+		    set InPos   1
+
+		    #set ::${setup}::${cs}Error [preprocess::ErrFolErr]
+		    set ::${setup}::${cs}Done 1
+
+		    return
+		}
+	    }
+
+	    set Commanded [expr $Commanded + $inc]
+
+	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
+	}
+	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {
+	    variable AllowSet 
+
+	    if { $AllowSet } {
+		switch $op {
+		 w { #puts "$name $addr=[set $name]" } 
+		}
+	    }
+	}
+	proc ::pmac:flush     { args } { }
+    }
+}
+
+
+proc ::lookupTable { setup axis { Init 0 } { glob * } } {
+    array unset ::${setup}::$axis
+
+    set hasbase 0
+
+    foreach table [glob -nocomplain $::env(MMTIETC)/$setup/${axis}_$glob.tab] {
+	set base 0
+
+	if { [file tail $table] eq "${axis}_ref.tab" } {
+	    set base 1
+	    set hasbase 1
+	}
+
+puts "Read $table $base"
+
+	starbase_read T $table
+
+	lappend ::${setup}::${axis}(Timestamps) $table [file mtime $table]
+
+	starbase_foreachrow T {
+	    if { [starbase_get T $row 1] eq [starbase_get T $row 2] } {
+		error "lookupTable: $table : line $row : [starbase_get T $row 1] maps to itself"
+	    }
+
+	    set name [starbase_get T $row 1]
+	    if { [string index $name 0] eq "." } {
+		set name [string range $name 1 end]
+	    }
+	    
+	    set ::${setup}::${axis}(F,$name) [starbase_get T $row 2]
+	    set ::${setup}::${axis}(R,[starbase_get T $row 2]) $name
+
+	    if { $base } {
+		lappend ::${setup}::${axis}(Names) [list [starbase_get T $row 1] [starbase_get T $row 2]]
+	    }
+	}
+
+	if { $base } {
+	    starbase_foreachcol T { col colname } {
+		if { $col == 1 } { continue }
+
+		set ::${setup}::${axis}(Names) [lsort -index 1 -real [set ::${setup}::${axis}(Names)]]
+	    }
+	}
+	unset T
+    }
+
+    if { !$hasbase } {
+	set ::${setup}::${axis}(Names) {}
+    }
+
+}
+
+proc ::lookup { setup axis name { direction F } { n 100 } } {
+    if {  !$n                          } { return $name }
+    if {  [string is double $name]     } { return $name }
+    if { ![string compare   $name "-"] } { return [set ::${setup}::${axis}Commanded] }
+
+    if { ![info exists ::${setup}::${axis}(Timestamps)] } {
+	error "no symbolic positions for $axis"
+    }
+    foreach { table time } [set ::${setup}::${axis}(Timestamps)] {
+	if { [file mtime $table] > $time } {
+	    lookupTable $setup $axis
+	    break
+	}
+    }
+
+    incr n -1
+
+    set pos $name
+
+    if { [string index $name 0] eq "." } {
+	set pos [string range $name 1 end]
+    }
+
+    if { [catch { set pos [lookup $setup $axis [set ::${setup}::${axis}($direction,[string trim $pos])] $direction $n] }] } {
+	if { $direction eq F } {
+	    error "$axis has no position named $name"
+	}
+    }
+    if { [string index $pos 0] eq "." } {
+	set pos [string range $pos 1 end]
+    }
+
+    return $pos
+}
+
+proc ::lookup-check { setup axis name } {
+    try {
+	lookup $setup $axis $name
+    } on error mesage {
+	return 0
+    }
+
+    return 1
+}
+
+proc ::lookup-pos { setup axis pos { tol .1 } { type Names } } {
+    try {
+	set plist [set ::${setup}::${axis}($type)]
+    } on error message {
+	return $pos
+    }
+
+    set this [lsearch -index 1 -sorted -real -bisect $plist $pos]
+
+    if { $this == -1 } { set this [expr [llength $plist] - 1] }
+
+    if { abs([lindex $plist $this 1] - $pos) < $tol } {
+	set pos [lindex $plist $this 0]
+    } else {
+	set this [expr ($this+1) % [llength $plist]]
+
+	if { abs([lindex $plist $this 1] - $pos) < $tol } {
+	    set pos [lindex $plist $this 0]
+	}
+    }
+
+    if { [string is double $pos] } {
+	return ""
+    } else {
+	return $pos
+    }
+}
+
+proc ::lookup-list { setup axis what { skip . } } {
+    set list {}
+
+    foreach { entry } [set ::${setup}::${axis}(Names)] {
+	foreach { name pos } $entry break
+
+	if { [string index $name 0] ne $skip } {
+	    lappend list [set $what]
+	}
+    }
+
+    return $list
+}
+
+
+proc ::pmac::updatenames { setup cs axis args } {
+    try {
+	set i 0
+	set j 0
+	set Names {}
+	set AxLst {}
+	foreach name [lookup-list $setup $cs$axis name X] pos [lookup-list $setup $cs$axis pos X] {
+	    incr i
+	    set Name [lookup $setup $cs$axis $name R 1]
+
+	    set ::${setup}::${cs}${axis}Name${i} $Name
+	    set ::${setup}::${cs}${axis}Pos${i}  $pos
+
+	    lappend Names $Name
+
+	    if { [string index $name 0] eq "." } { continue }
+
+	    incr j
+	    set ::${setup}::${cs}Name${i} $Name
+	    set ::${setup}::${cs}Pos${i}  $pos
+
+	    lappend AxLst $Name
+	}
+
+	set ::${setup}::${cs}${axis}NName $i
+	set ::${setup}::${cs}${axis}Names $Names
+
+	set ::${setup}::${cs}NName $j
+	set ::${setup}::${cs}Names $AxLst
+    } on error message {
+	puts $message
+	puts $::errorInfo
+    }
+}
+
+proc ::lookupTable-check { setup cs axis } {
+    if { ![info exists ::${setup}::${cs}${axis}(Timestamps)] } { return } 
+
+    foreach { table time } [set ::${setup}::${cs}${axis}(Timestamps)] {
+	if { [file mtime $table] > $time } {
+	    lookupTable $setup $cs$axis
+	    ::pmac::updatenames $setup $cs $axis
+	}
+    }
+
+    after 10000 ::lookupTable-check $setup $cs $axis
+}
+
+
+
+namespace eval preprocess {
+	namespace export {[a-z]*}
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: defn
+    # purpose : Definition "macro" for PMAC functions/plcs/programs.
+    #           Really a procedure that returns its body substituted.
+    proc defn {type name args body} {
+
+	    # lowercase and remember the type->name
+	    # but not if it already exists
+	    set type [string tolower $type]
+
+	    # Allow overwriting of a previously declared variable (re: MPtr EStop) . - DLC 2009.02.24
+	    #if {[info exists ::PMAC_defn($type)] && [lsearch $::PMAC_defn($type) $name] != -1} \
+	    #	return
+	    #lappend ::PMAC_defn($type) $name
+	    if {![info exists ::PMAC_defn($type)] || [lsearch $::PMAC_defn($type) $name] == -1} \
+		    { lappend ::PMAC_defn($type) $name }
+
+	    # grab arguments to this defn where applicable
+	    set nocmd       ""
+
+	    set name_arg    ""
+	    if [llength $args] {set name_arg [lindex $args 0]}
+
+	    set dollar_args ""
+	    foreach arg $args {append dollar_args " (\$$arg)"}
+
+	    # allows us to do some substitution magic
+	    # this   : defn plc foo {arg1 arg2} {...}
+	    # becomes: proc fooPLC {arg1 arg2} {return [subst {
+	    #              open plc [var foo$arg1 [requestPLCVar]] ; foo ($arg1) ($arg2)
+	    #              clear
+	    #              ...
+	    #              close
+	    #          }]}
+	    # this   : defn plc foo { } {...}
+	    # becomes: var $name [requestPLCVar]
+	    #          proc fooPLC { } {return [subst {
+	    #              open plc [foo] ; foo
+	    #              clear
+	    #              ...
+	    #              close
+	    #          }]}
+	    set recode_magic {
+		    if {$name_arg eq ""} {
+			    var $name [request%PLC_OR_PROG%Var]
+			    set inreq $name
+		    } else {
+			    set inreq "var $name\$$name_arg \[request%PLC_OR_PROG%Var]"
+		    }
+
+		    set body  "
+			    open %PLC_OR_PROG% \[$inreq] ; $name$dollar_args
+			    clear
+
+			    $body
+
+			    close
+		    "
+		    set name ${name}%PLC_OR_PROG%
+	    }
+
+	    # do some magic depending on the type
+	    switch $type {
+	    func	{ ;# PMAC function, expanded into PLCs and Programs
+		    }
+
+	    plc	{ ;# PMAC plc, runs as background process
+		    eval [regsub -all %PLC_OR_PROG% $recode_magic PLC]
+		    }
+
+	    prog	{ ;# PMAC prog, runs a motion program
+		    # if this has args we use them to define distinct programs
+		    eval [regsub -all %PLC_OR_PROG% $recode_magic Prog]
+		    }
+
+	    nocmd	{ ;# don't substitute commands
+		    set nocmd -nocommands
+		    }
+
+	    axset	{ ;# do nothing
+		    }
+
+	    var	{ ;# do nothing
+		    }
+
+	    default { ;# complain on undefined type
+		    error "preprocess::defn unknown type: $type \nmust be one of func/plc/prog/axset"
+		    }
+	    }
+
+	    # finally, create a proc to substitute and return the body
+	    proc $name $args "return \[subst $nocmd {$body}]"
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: axset
+    # purpose : Axis settings, eg gains.
+    proc axset {name body} {
+	# the definition : axset axisFoo {xyz = 12}
+	# is rewritten as: defn loadSettings_axisFoo {[axisFooxyz] = 12}
+
+	# special case for 'default'
+	if {$name eq "default"} {
+	    set loadname defaultSettings
+	    set name     "\${a}"
+	    set args     "a"
+	} else {
+	    set loadname loadSettings_$name
+	    set args     ""
+	    set body     [axsub $name $body]
+	}
+	set bodytext ""
+
+	foreach line [split $body \n] {
+	    # empty
+	    if {[string trim $line] eq ""} \
+		    continue
+
+	    # comment
+	    if { [regexp {^;.*$} [string trim $line]] } {
+		continue
+	    }
+
+	    # assignment
+	    regexp {^[[:space:]]*([^[:space:]]+)[[:space:]]*(=|->)(.*)} $line -> key op value
+	    lappend bodytext "\[$name$key]$op$value ; $name$key"
+	}
+	set body [join $bodytext \n]
+
+	# now it's just a defn
+	#
+	defn axset $loadname $args $body
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: var
+    # purpose : Variable "macro" for PMAC functions.
+    proc var {name value} {
+	# Same as defn with no args.
+	#
+	defn var $name { } $value
+	return $value
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: newError
+    # purpose : Creates a new Error "var" with unique ID.
+    proc newError {eName eText {eNum ""}} {
+
+	if [regexp $eNum ""] {
+	    if {![info exists ::newError_Num]} {
+		set  ::newError_Num 1
+	    } else {
+		incr ::newError_Num
+	    }
+
+	    set eNum $::newError_Num
+	}
+
+	uplevel "var $eName $eNum"
+	set ::ErrorMap($eNum) $eText
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: foreachMotor
+    # purpose : "Macro" for looping commands through motors.
+    # notes   : Motor letter stored in 'm', axis number in 'a'.
+    proc foreachMotor {body { targetName All }} {
+	    set replStr ""
+
+	    foreach { cName cNumber mName mNumber } $::AllMotors {
+		    if { $targetName ne $cName
+		    &&   $targetName ne "All" } { continue }
+
+		    set Axis $cName$mName
+		    append replStr [subst $body] "\n"
+	    }
+
+	    return $replStr
+    }
+
+    proc foreachCSMotor {targetNumber body} {
+	    return [foreachMotor $body $targetNumber]
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: foreachCoord
+    # purpose : "Macro" for looping commands through coords.
+    # notes   : Coord number stored in 'cs'.
+    proc foreachCoord {body} {
+	    set replStr ""
+
+	    foreach {cName cNumber} $::AllCoords {
+		    append replStr [subst $body] "\n"
+	    }
+
+	    return $replStr
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: axsub
+    # purpose : helper function for substituting axis parameters
+    proc axsub {name body} {
+
+	    foreach {cName cNum mName mNum} $::AllMotors {
+		    if {$name eq "$cName$mName"} {set axnum $mNum}
+	    }
+	    if ![info exists axnum] {error "axsub: motor $name not found in ::AllMotors"}
+	    set laddr [format "7%X%X%02X" [expr 0x8 + (($axnum - 1) / 8)] [expr 0x2 + (($axnum - 1) / 4) % 2] [expr 0x8 * (($axnum - 1) % 4)]]
+
+	    return [string map [subst {
+
+		    %AXIS_NAME%    $name
+		    %AXIS_NUMBER%  $axnum  
+		    %AXIS_LIMADDR% $laddr
+
+	    }] $body]
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: compile
+    # purpose : Compile all preprocessed infromation into pmac
+    #           code, put in the global variable PMAC_CODE.
+    proc compile { } {
+
+	foreach { name def } [array get ::PMAC_VARS] {
+	    foreach { var addr } $def {}
+	    if { $addr ne {} } { append ::PMAC_CODE "$var->$addr\n" }
+	}
+
+	    variable runList
+
+	    # We are compiling the entire runList.
+	    foreach plc $::PMAC_defn(plc) {
+		    # not if it has args
+		    if {[info args ${plc}PLC] ne ""} \
+			    continue
+
+		    lappend runList ${plc}PLC
+	    }
+
+	    # Run through the runList.
+	    foreach runArg "PreConfig GatherProg $runList PostConfig" {
+		    # Trim each line and remove blanks.
+		    foreach line [split [eval $runArg] \n] {
+
+			    set line [string trim $line]
+
+			    if {[string equal "" $line]} {
+				    continue
+			    }
+			    set line [regsub { *= * } $line =]
+			    set line [regsub -all {[ \t]+} $line { }]
+
+			    append ::PMAC_CODE "$line\n"
+		    }
+	    }
+
+
+	    # Change all 'DLR#' and '%DLR%' to '$'.
+	    #
+	    set ::PMAC_CODE [string map { DLR#  $ %DLR% $ } $::PMAC_CODE]
+
+	    # Beautify the code. Beautify it. Make it beautiful.
+	    #
+	    beautify
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: runlst
+    # purpose : Create runlist from the given definition.
+    proc runlst { definition } {
+
+	    variable runList
+
+	    foreach {cName motors} $definition {
+
+		    set cNumber [lindex $::AllCoords [expr 1 + \
+			    [lsearch $::AllCoords $cName]]]
+
+		    foreach {mName mNumber} $motors {
+
+			    set fullName $cName$mName
+
+			    # If defaultSettings exists, add it to run list.
+			    lappend runList "defaultSettings $fullName"
+			    lappend runList "loadSettings_$fullName"
+
+			    # Add Home program to the runlist, if not predefined.
+			    if {[info proc Home${fullName}Prog] ne ""} {
+				    lappend runList "Home${fullName}Prog"
+			    } else {
+				    lappend runList "HomeProg $fullName"
+			    }
+
+			    # Add Move Axis program to the runlist, if not predefined.
+			    if {[info proc MoveAxis${fullName}Prog] ne ""} {
+				    lappend runList "MoveAxis${fullName}Prog"
+			    } else {
+				    lappend runList "MoveAxisProg    $fullName"
+				    lappend runList "MoveAxisAbsProg $fullName"
+				    lappend runList "MoveAxisIncProg $fullName"
+			    }
+		    }
+
+		    # Create cs-wide/-specific Programs and PLCs.
+		    lappend runList "MonitorPLC $cName $cNumber"
+
+		    if { [llength $motors] > 2 } {
+			if {[info proc Move${cName}Prog] ne ""} {
+				lappend runList "Move${cName}Prog"
+			} else {
+				lappend runList "MoveProg    $cName"
+				lappend runList "MoveAbsProg $cName"
+				lappend runList "MoveIncProg $cName"
+			}
+		    }
+
+		    if {[info proc MoveSeq${cName}Prog] ne ""} {
+			    lappend runList "MoveSeq${cName}Prog"
+		    } else {
+			    lappend runList "MoveSeqProg $cName $cNumber"
+		    }
+	    }
+
+	    # Define the motors.
+	    lappend runList "DefineMotors"
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    # function: beautify
+    # purpose : Run through ::PMAC_CODE and generate an
+    #           indented version, to be returned.
+    proc beautify { } {
+
+	    set      outStr ""
+	    set      indent ""
+
+	    foreach line [split $::PMAC_CODE \n] {
+
+		    if {[regexp {^if.*} $line] \
+		    ||  [regexp {^while.*} $line] \
+		    ||  [regexp {^open (Prog|PLC).*} $line]} {
+			    append outStr "$indent$line\n"
+			    append indent "\t"
+			    continue
+		    }
+
+		    if [regexp {^else} $line] {
+			    append outStr "[string range $indent 0 end-1]$line\n"
+			    continue
+		    }
+
+		    if {[regexp {^end.*} $line] \
+		    ||  [regexp {^close$} $line]} {
+			    set indent [string range $indent 0 end-1]
+		    }
+
+		    append outStr "$indent$line\n"
+	    }
+
+	    set ::PMAC_CODE [string trim $outStr]
+    }
+
+    proc config { setup defs } {
+	    # Create empty defn's in case they're not defined later.
+	    #
+	    defn func RunCheckLimitStuff { } { }
+	    foreach {cName motors} $defs {
+		    foreach {mName mNumber} $motors {
+			    defn func $cName${mName}HomeChecks { } { }
+			    defn func $cName${mName}MoveChecks { } { }
+		    }
+	    }
+
+	    # Foreach coordinate system.
+	    set cNumber 1
+	
+	    set ::PMACVarTarget(axis_name)   ""
+	    set ::PMACVarTarget(axis_number) ""
+
+	    MPtr    ServoClock      copy    X 0x00000 0x0  0 24 S
+
+	    foreach {cName motors} $defs {
+		    if [info exists ::AvoidCS] {
+			    while {[regexp " $cNumber " $::AvoidCS]} {
+				    incr cNumber
+			    }
+		    }
+
+		    array set axisPool [array get preprocess::axisPool]
+		    lappend ::AllCoords $cName $cNumber
+
+		    # CS lookup variables.
+		    var ${cName}CSNumber $cNumber
+
+		    set Motors {}
+		    set Axes   {}
+
+		    axset default [set preprocess::default-setup]
+
+		    # Foreach axis.
+		    foreach {mName mNumber} $motors {
+			    set fullName $cName$mName
+
+			    lappend ::AllMotors $cName $cNumber $mName $mNumber
+			    lappend ::FullAxisNames $fullName
+
+			    defaultVars $fullName ;# Default first. Setup next. Allow override.
+
+			    eval            [set preprocess::${fullName}-defs]
+			    axset $fullName [set preprocess::${fullName}-setup]
+
+			    set linrot linear
+			    if { [${fullName}IsRotary] } {
+				set linrot rotary
+			    }
+
+			    set aL [lindex $axisPool($linrot) 0]
+			    set axisPool($linrot) [lrange $axisPool($linrot) 1 end]
+
+			    # Axis lookup variables.
+			    var ${fullName}CNumber    $cNumber
+			    var ${fullName}Coord      $cName
+			    var ${fullName}Motor      $mNumber
+			    var ${fullName}AxisLetter $aL
+			    var ${cNumber}$aL         $fullName ;# reverse lookup
+
+			    # Generate axis pmac variables.
+			    PMACVariables $fullName $mNumber
+
+			    lappend Motors $mName $mNumber
+			    lappend Axes   $mName
+		    }
+
+		    var ${cName}Motors $Motors
+		    var ${cName}Axes   $Axes
+		    var ${cName}Trans   0
+
+		    incr cNumber
+	    }
+
+	    # Generate global pmac variables.
+	    PMACVariables
+
+	    MPtr    ServoClock2     copy    X 0x00000 0x0  0 24 S
+    }
+
+    variable runList  { }
+    variable srcList  { }
+
+    variable  axisPool
+    array set axisPool {
+	    linear {X Y Z}
+	    rotary {A B C}
+    }
+    set ::PMAC_CODE ""
+}
+
+
+namespace eval preprocess {
+    proc setupGeneric {vType vName vMapStatus args} {
+
+	    #puts "setupGeneric ($vType) ($vName) ($vMapStatus) ($args)"
+
+	    set a $::PMACVarTarget(axis_name)
+	    set m $::PMACVarTarget(axis_number)
+
+	    set args [subst $args]
+
+	    # Error if copy on DPVar type -- it should be map.
+	    if {$vType      eq "DPVar"
+	    &&  $vMapStatus eq "copy"
+	    &&  [regexp {int|long|double} $args]} {
+		    error "setupGeneric: DPVar ($vName) of mapStatus 'copy' should be 'map'"
+	    }
+
+	    if { $vType eq "PVar" } {
+		if { $m eq {} } {
+		    set args [requestGPVar]
+		} else {
+		    if { ![info exists ::PMAC_PVAR($vName)] } {
+			set ::PMAC_PVAR($vName) [requestPVar] 
+		    }
+		    set args $::PMAC_PVAR($vName)
+		}
+	    }
+
+	    if { $vType      eq "DPVar"
+	     &&  $vMapStatus eq "map"  } {
+		    # map with type int or double, keep it simple
+		    #
+		    if [regexp int|double $args] {
+			    declare$vType $a $m $vName {*}$args
+			    set vMapStatus nothing
+		    } else {
+			error "Don't use this : use int or double type."
+		    }
+
+	    } elseif { $vType      eq "DPVar"
+		   &&  $vMapStatus eq "pmac" } {
+		error "Don't use this use a PVar."
+	    } else {
+		declare$vType $a $m $vName {*}$args
+	    }
+
+	    foreach statusTag $vMapStatus {
+		    switch $statusTag {
+		    copy 	{
+			    # Copy this variable into DPRAM using CopyPLC.
+			    if     [regexp {^[dD] } $args] {set type long} \
+			    elseif [regexp {^[lL] } $args] {set type double} \
+			    else                           {set type int}
+
+			    declareDPVar $a $m ${vName}DP $type
+
+			    # Type int/double, just copy from X/Y to DP.
+			    if [regexp int|double $type] {
+				    append ::CopyPLCBody "[$a${vName}DP] = [$a$vName]	; $a$vName\n"
+
+			    # Type long, copy X-reference to DP, Y-reference to DP+1.
+			    } else {
+				error "Don't to this use int or double"
+			    }
+		    }
+		    factor	{
+			    # The variable should be factored by this axis's scale.
+			    set ::FactorVars($a$vName) [${a}Scale]
+		    }
+		    gather	{
+			    # Candidate variables for user-selected gathering.
+			    # I need a list of gather variable names, without axes.
+			    # I need a pmac mask-variable to save the current toggles.
+			    if {![info exists ::GatherTags]
+			    ||  ([lsearch $::GatherTags $vName] == -1)} {
+
+				    set PMACVarTarget(axis_name)   ""
+				    set PMACVarTarget(axis_number) ""
+
+				    lappend ::GatherTags $vName
+				    #PVar ${vName}Mask 	pmac
+				    #PVar ${vName}ActiveMask pmac
+				    #append ::GatherProgBody "[${vName}ActiveMask] = [${vName}Mask]\n"
+
+				    append ::GatherProgBody  {}
+
+				    set PMACVarTarget(axis_name)   $a
+				    set PMACVarTarget(axis_number) $m
+			    }
+		    }
+		    serv 	{
+			    # Only changes by server-side request (most I-Vars).
+			    set ::ServerVars($a$vName) 1
+		    }
+		    pmac	{
+			    # Pay no heed -- variable to be used internally only.
+			    set ::InternalVars($a$vName) 1
+		    }
+		    array	{
+			    # Generate MAXArrayLength consecutive variables.
+			    set max [MAXArrayLength]
+			    for { set i 1 } { $i < $max } { incr i } {
+				    MVar $vName[format %02d $i] pmac [requestMVar] *
+			    }
+		    }
+		    nothing	{ ;# do nothing
+			    }
+		    XStatus -
+		    YStatus -
+		    ZStatus {
+			set ::PMAC_DRAM([preprocess::$a$vName]) $a$vName
+			lappend ::PMAC_BITS($a$vMapStatus) ::${::setup}::$a$vName [lindex $args end]
+		    
+		    }
+		    default {
+			#puts stderr "Huh? $vMapStatus : $a$vName"
+		    }
+		}
+	    }
+    }
+    foreach vType {PVar IVar MVar QVar ICVar DPVar MPtr MStar } {
+	    proc $vType args "eval {setupGeneric $vType} \$args"
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    #
+    # Request procedures for variables.
+    # It is suggested that one request a variable number before
+    # using it, to ensure that a unique number is assigned.
+    #
+
+    proc requestXVar {X max} {
+
+	    global Vars OpenVars
+
+	    if {$X eq "i"} {
+		    error "You must know your i-variable."
+	    }
+
+	    # Increment variable number.
+	    if ![info exists OpenVars($X)] {
+		    set OpenVars($X) 0
+	    }
+	    incr OpenVars($X) ;# Don't assign to 0.
+
+	    # Skip number if predefined.
+	    while {[info exists Vars(${X}$OpenVars($X))]} {
+		    incr OpenVars($X)
+	    }
+
+	    # Error if maxed out.
+	    if {$OpenVars($X) >= $max} {
+		    error "All $max ${X}-variables are taken!"
+	    }
+
+    #	puts "requestXVar ($X) ($max) -> return $OpenVars($X)"
+	    return $OpenVars($X)
+    }
+    foreach {vType vMax} { GP 2000 P 100  I 0 M 4999 Q 399 Prog 256 PLC 256 Axis 256 } {
+
+	    set lowType [string tolower $vType]
+
+	    proc request${vType}Var { } \
+	    "return \[requestXVar $lowType $vMax]"
+    }
+    proc requestGPVar { } {
+	    set GPnum [requestXVar GP 2000]
+
+	    return [expr 3000 + $GPnum]
+    }
+    proc requestGatVar { } {
+	    set GVnum [requestXVar gat 49]
+    #	set ::Vars(gat$GVnum) 1
+
+	    return [expr 5000 + $GVnum]
+    }
+    proc clearGatVars { } {
+	    array unset ::OpenVars gat
+	    array unset ::Vars     gat*
+    }
+
+    variable DPRAM_BaseAddr 0x63500
+    variable DPRAM_NextAddr $DPRAM_BaseAddr
+    variable DPRAM_MaxAddr  0x63FFF
+    variable DPRAM_IncrBy	1
+
+    proc requestDPRAM { } {
+	    variable DPRAM_NextAddr
+	    variable DPRAM_MaxAddr
+	    variable DPRAM_IncrBy
+
+	    if {$DPRAM_NextAddr >= $DPRAM_MaxAddr} {
+		    error [format "Out of DPRAM at address: 0x%X" $DPRAM_NextAddr]
+	    }
+
+	    set give $DPRAM_NextAddr
+	    incr DPRAM_NextAddr $DPRAM_IncrBy
+
+	    return [format %x $give]
+    }
+
+    variable UBUFF_MVarAddr 0x4000
+    variable UBUFF_BaseAddr 0x30000
+    variable UBUFF_NextAddr $UBUFF_BaseAddr
+    variable UBUFF_MaxAddr  0x3FFFF
+    variable UBUFF_IncrBy   100
+    proc requestUBUFF { } {
+	    variable UBUFF_NextAddr
+	    variable UBUFF_MaxAddr
+	    variable UBUFF_IncrBy
+
+	    if {$UBUFF_NextAddr >= $UBUFF_MaxAddr} {
+		    error [format "Out of UBUFFER at address: 0x%X" $UBUFF_NextAddr]
+	    }
+
+	    set give $UBUFF_NextAddr
+	    incr UBUFF_NextAddr $UBUFF_IncrBy
+
+	    return [format %x $give]
+    }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    #
+    # Simple declaration procedures for variables.
+    #
+
+    proc declareXVar { name type motor number { addr {} } } {
+	    if { $motor ne "" } {
+		set variable $type$motor[format %02d [scan $number %d]]
+	    } else {
+		set variable $type$number
+	    }
+
+	    if { [info exists ::PMAC_VARS($name)] } {
+	  	puts stderr "Warning: redefinition of $name $variable : $::PMAC_VARS($name)"
+	    }
+	    if { $addr ne {} } {
+		if { $addr ne "*" && [info exists ::PMAC_ADDR($addr)] } {
+		    puts "Alias $name $number $addr is also $::PMAC_ADDR($addr)"
+		}
+		set ::PMAC_ADDR($addr) $name
+	    }
+	    set ::PMAC_VARS($name)      [list $variable $addr]
+	    var $name $variable
+    }
+
+    proc declarePVar { a m name number      } { declareXVar $a$name p $m $number }
+    proc declareIVar { a m name number      } { declareXVar $a$name i $m $number }
+    proc declareMVar { a m name number addr } { declareXVar $a$name m $m $number $addr }
+    proc declareQVar { a m name number      } { declareXVar $a$name q $m $number }
+
+    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+    #
+    # Complex declaration procedures for variables.
+    #
+    proc declareICVar {a m name number} {
+	    # For Channel-Specific Servo IC I-Vars.
+	    set servoIC [expr 2 + (($m - 1) / 4)]
+	    set channel [expr 1 + (($m - 1) % 4)]
+
+	    set iNumber 7$servoIC$channel$number
+    #puts "ICVar $name $iNumber"
+	    declareIVar $a "" $name $iNumber
+    }
+
+    proc declareDPVar {a m name type} {
+	    variable DPRAM_BaseAddr
+	    set addr [requestDPRAM]
+
+	    if [string equal $type double] {set dpType F} \
+	    else                           {set dpType DP}
+
+	    if [string equal $type double] { set dpScan f
+	    } else                         { set dpScan i }
+
+	    set mvar [requestMVar]
+
+	 append ::PMAC_SCAN $dpScan
+	 set pmac [regsub {DP$} $name {}]
+
+	lappend ::PMAC_LIST ::${::setup}::$a$pmac
+
+	if { [catch { set pmacvar [::preprocess::$a$pmac] } reply] } {
+	    set pmacvar m$mvar
+	}
+	set ::PMAC_DRAM($pmacvar) $a$name
+
+	declareMVar $a "" $name $mvar "${dpType}:DLR#$addr"
+    }
+
+    proc ::pmac::acc11 { name dir bit } {
+        switch $dir {        
+         base { set ::ACC11($name) $bit; return }
+        }
+        
+        set dir [string map { in 0 out 1 } $dir]
+
+        return "Y:\$[format 0x%X [expr $::ACC11($name) + ($bit%32+32*$dir)/8]],[expr $bit%8 + 8 * ($bit/32)],1"
+    }           
+
+    proc ::pmac::acc24 { card axis bit } {
+        switch $axis {        
+         base { set ::ACC24($card) $bit; return }
+        }
+	
+	switch $card {
+	 dir {
+		return xxx
+	 }
+	 default {
+	    set bit [string map { plim 16 mlin 17 user 18 home 19 } $bit]
+
+	    return "X:\$[format 0x%X [expr $::ACC24($card) + ($axis - 1) % 4 * 0x8]],$bit,1"
+	 }
+	}
+    }
+    proc declareMPtr {a m name type base stride {offset 0} {size 1} {form U}} {
+    	#puts "declareMPtr:  ($a) ($m) ($name) ($type) ($base) ($stride)"
+
+	    set type [string tolower $type]
+
+	    set number [requestMVar]
+
+	    if { $size == 1 } { set form ""
+	    } else            { set form ",$form" }
+
+	    switch $type {
+	     d - l { declareMVar $a "" $name $number "$type:\$[format %04X [expr $base + ($m-1)*$stride]]" }
+	     x - y { declareMVar $a "" $name $number "$type:\$[format %04X [expr $base + ($m-1)*$stride]],$offset,$size$form" }
+	     acc11 { declareMVar $a "" $name $number [::pmac::acc11 $base $stride $offset] }
+	     acc24 { declareMVar $a "" $name $number [::pmac::acc24 $base $stride $offset]
+	     }
+	    }
+    }
+
+    proc declareMStar {a m name} {
+	    set number [requestMVar]
+	    declareMVar $a "" $name [requestMVar] *
+    }
+}
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+proc ::preprocess::PMACVariables { { axis_name "" } { axis_number "" } } {
+	set ::PMACVarTarget(axis_name)   $axis_name
+	set ::PMACVarTarget(axis_number) $axis_number
+
+	if { $axis_name ne "" && $axis_number ne "" } {
+	    eval [axsub $axis_name $::PMACAxisVariables]
+	} else {
+	    eval $::PMACGlobalVariables
+	}
+
+	return ""
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+set ::PMACAxisVariables {
+	IVar    iMotorActive    serv    00
+	IVar    iDACOut         serv    02
+	IVar    iPosFeedback    serv    03
+	IVar    iVelFeedback    serv    04
+	IVar    iMotorScale     serv    08
+
+	IVar    iFolError       serv    11
+	IVar    iFolWarning     serv    12
+	IVar    iPSoftLimit     serv    13
+	IVar    iMSoftLimit     serv    14
+	IVar    iErrDecel       serv    15
+	IVar    iMaxVel         serv    16
+	IVar    iMaxAcc         serv    17
+
+	IVar    iHomeMaxAcc     serv    19
+	IVar    iHomeAccTime    serv    20
+	IVar    iHomeAccSCur    serv    21
+	IVar    iJogSpeed       serv    22
+	IVar    iHomeSpeed      serv    23
+	IVar    iFlagMode       serv    24
+	IVar    iFlagAddr       serv    25
+	IVar    iHomeOffset     serv    26
+	IVar    iRolloverRng    serv    27
+	IVar    iInPosBand      serv    28
+
+	IVar    iPropGain       serv    30
+	IVar    iDerivGain      serv    31
+	IVar    iVelFeed        serv    32
+	IVar    iIntegGain      serv    33
+	IVar    iIntegMode      serv    34
+	IVar    iAccelFeed      serv    35
+
+	IVar    iIntegLim       serv    63
+	IVar    iDeadFactor     serv    64
+	IVar    iDeadSize       serv    65
+	IVar    iPWMScale       serv    66
+	IVar    iBigStepLim     serv    67
+	IVar    iFrictionFeed   serv    68
+	IVar    iOutputCmdLim   serv    69
+
+	IVar    iInPosCounts    serv    88
+	IVar    iTriggerSpdS    serv    90
+	IVar    iJogCalcTime    serv    92
+	IVar    iHoldDecel      serv    95
+	IVar    iTriggerType    serv    97
+
+	ICVar   iDecodeCtl      serv     0
+	ICVar   iPosCapChan     serv     1
+	ICVar   iHomeTrig       serv     2
+	ICVar   iHomeFlag       serv     3
+	ICVar   iEncGateIndx    serv     4
+	ICVar   iEncGateDemx    serv     5
+	ICVar   iOutputMode     serv     6
+	ICVar   iOutputInvrt    serv     7
+	ICVar   iPFMDirInvrt    serv     8
+	ICVar   iHardware1T     serv     9
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	PVar	LimitFlip       pmac
+	PVar    SkipChecks      pmac
+
+	PVar	FeedRate        pmac
+	PVar	AccTime         pmac
+	PVar	AccSCur         pmac
+	PVar	Tol             pmac
+	PVar	HasLimits       pmac
+	PVar	HasCamLimits    pmac
+	PVar	HomeSpeed       pmac
+	PVar	FlagSpeed       pmac
+
+	PVar	HomeOff         pmac
+	PVar	HomeAfter       pmac
+
+	PVar	HomeToMLimit    pmac
+	PVar	HomeToPLimit    pmac
+	PVar	HomeToHLimit    pmac
+	PVar	HomeToULimit    pmac
+
+	PVar	LimNudge        pmac  ;# max dist needed to move the stage out of a limit
+	PVar	LimBuffer       pmac  ;# software buffer away from the hardware limit (defaults to LimNudge)
+	PVar    HasTrigger      pmac
+	PVar	TriggerDesired  pmac
+	PVar	TriggerPostMv   pmac
+	PVar	TriggerMove     pmac
+	PVar	TriggerDir      pmac
+	PVar	TriggerNear     pmac
+	PVar	TriggerMax      pmac
+	PVar	TriggerSpeed    pmac
+	PVar	TriggerSCur     pmac
+	PVar	TriggerType     pmac
+	PVar	TriggerAway     pmac
+
+	MStar	TriggerFlagM   	pmac
+	MStar	TriggerFlagP   	pmac
+	MStar	TriggerFlagH   	pmac
+	MStar	TriggerFlagU   	pmac
+
+        PVar 	ULimitFlip   pmac
+        PVar 	HLimitFlip   pmac
+
+        PVar	MLimitMove   pmac
+        PVar 	PLimitMove   pmac
+        PVar 	ULimitMove   pmac
+        PVar 	HLimitMove   pmac
+
+	PVar	LastLimPos	pmac
+
+	MStar	Brake		copy
+	MStar	BrakeSave	pmac
+
+	DPVar	Homed           map	int
+	DPVar	HomePos         map     double
+
+	DPVar   MLimPos         map     double
+	DPVar   PLimPos         map     double
+	DPVar   HLimPos         map     double
+	DPVar   ULimPos         map     double
+
+	PVar    Range           pmac
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+
+	PVar   DesiredDir       pmac 
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	MPtr    CommandedCts    {pmac factor}   D 0x00088 0x80
+	MPtr    ActualCts       {pmac factor}   D 0x0008B 0x80
+	MPtr    TargetCts       {pmac factor}   D 0x000C7 0x80
+	MPtr    BiasCts         {pmac factor}   D 0x000CC 0x80
+	MPtr    JogDistanceReg  pmac            L 0x000D7 0x80
+	MPtr    DAC             {pmac gather}   Y "[format 0x7%X%X%02X [expr 0x8 + ((%AXIS_NUMBER% - 1) / 8)] [expr 0x2 + ((%AXIS_NUMBER% - 1) / 4) % 2] [expr 0x2 + 0x8 * ((%AXIS_NUMBER% - 1) % 4)]]" 0x0 8 16 S
+	MPtr    PosCapture      pmac            X "[format 0x7%X%X%02X [expr 0x8 + ((%AXIS_NUMBER% - 1) / 8)] [expr 0x2 + ((%AXIS_NUMBER% - 1) / 4) % 2] [expr 0x3 + 0x8 * ((%AXIS_NUMBER% - 1) % 4)]]" 0x0 0 24 S
+
+	#MPtr    Encoder         {pmac gather}   X "[format 0x7%X%X%02X [expr 0x8 + ((%AXIS_NUMBER% - 1) / 8)] [expr 0x2 + ((%AXIS_NUMBER% - 1) / 4) % 2] [expr 0x1 + 0x8 * ((%AXIS_NUMBER% - 1) % 4)]]" 0x0 0 24 S
+	#MPtr    HFlag           copy            Y 0x78400 0x0  "[expr %AXIS_NUMBER% - 1]"
+	#MPtr    MLimBitGather   {pmac gather}   X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 17 : 18]"
+	#MPtr    PLimBitGather   {pmac gather}   X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 18 : 17]"
+
+
+	DPVar  Actual           {map gather}    double
+	PVar   Commanded        pmac
+	PVar   Target           pmac
+
+	MStar	AmpEnbl		pmac
+
+	PVar    Desired         pmac
+	PVar   EncoderEnbl      pmac
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	MPtr    XStatus         copy    X 0x000B0 0x80  0 24 U
+	MPtr    YStatus         copy    Y 0x000C0 0x80  0 24 U
+	MPtr    ZStatus         copy    X 0x%AXIS_LIMADDR% 0x0 0 24 U
+
+	MPtr    PLimit          XStatus X 0x000B0 0x80 "[expr ([%AXIS_NAME%Scale] < 0) ? 22 : 21]"
+	MPtr    MLimit          XStatus X 0x000B0 0x80 "[expr ([%AXIS_NAME%Scale] < 0) ? 21 : 22]"
+	MPtr    Moving          XStatus X 0x000B0 0x80 17
+	MPtr    OLop            XStatus X 0x000B0 0x80 18
+
+	MPtr    VelZero         XStatus X 0x000B0 0x80 13
+	MPtr    StopLim         YStatus Y 0x000C0 0x80 11
+	MPtr    AmpFault        YStatus Y 0x000C0 0x80  3
+	MPtr    FolErr          YStatus Y 0x000C0 0x80  2
+	MPtr    InPos           YStatus Y 0x000C0 0x80  0
+
+	MPtr    Enc3rdCh        ZStatus X 0x%AXIS_LIMADDR% 0x0 14
+	MPtr    MLimBit         ZStatus X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 17 : 18]"
+	MPtr    PLimBit         ZStatus X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 18 : 17]"
+	MPtr    HLimBit         ZStatus X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 19 : 16]"
+	MPtr    ULimBit         ZStatus X 0x%AXIS_LIMADDR% 0x0 "[expr ([%AXIS_NAME%Scale] < 0) ? 16 : 19]"
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+set ::PMACGlobalVariables {
+	PVar   PosCount        pmac
+	PVar   DelayLoop       pmac
+	PVar   GatherData      pmac
+
+	DPVar   dbg0           map     double
+	DPVar   dbg1           map     double
+	DPVar   dbg2           map     double
+	DPVar   dbg3           map     double
+	DPVar   dbg4           map     double
+	DPVar   dbg5           map     double
+	DPVar   dbg6           map     double
+	DPVar   dbg7           map     double
+	DPVar   dbg8           map     double
+	DPVar   dbg9           map     double
+
+	IVar    PMACCardNumber  serv     0
+	IVar    SerialPortMode  serv     1
+	IVar    CtlPanelDisabl  serv     2
+	IVar    IOHandshakeCtl  serv     3
+	IVar    CommIntegrity   serv     4
+	IVar    PMACPLCsActive  serv     5
+	IVar    ErrorReporting  serv     6
+	IVar    ProgListingFrm  serv     9
+	IVar    ServoInterTime  serv    10
+	IVar    MoveCalculTime  serv    11
+	IVar    DPRAMServoData  serv    48
+	IVar    DPRAMBgrndData  serv    49
+	IVar    CPUFrequency    serv    52
+	IVar    DPRAMBufferMax  serv    59
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# Array and Sequence Move Variables
+	# NOTE: use Q-Vars for simplicity
+	var SeqArrayLength 110
+	var SeqArrayStart  400
+
+	QVar    SeqCommand      pmac    [requestQVar]
+	QVar    SeqArgument     pmac    [requestQVar]
+	QVar    SeqArrayPtr     pmac    [requestQVar]
+
+	set ::CommandVars {
+		DWELL
+		END
+		FEEDRATE
+		MOVE
+		MOVEA
+		MOVEB
+		MOVEC
+		MOVEU
+		MOVEV
+		MOVEW
+		MOVEX
+		MOVEY
+		MOVEZ
+		MOVECS
+		SCURVE
+		SETTIMER
+		WAITTIMER
+	}
+
+	var CommandEND 0 ;# force END as 0
+	set cmdnum     1
+
+	foreach cmdname $::CommandVars {
+		if {$cmdname eq "END"} continue
+
+		var Command$cmdname $cmdnum
+		incr cmdnum
+	}
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# Gather Variables
+	var GAT_PMACOffset 0x60000
+	var GAT_BaseAddr   0x60450
+	var GAT_MaxAddr    0x634FF ;# axisDefs.tcl DPRAM block starts at 0x3500
+
+	PVar    GatherSlurp     pmac    int
+	IVar    iGatherMode     serv    5000
+	#MVar   mGatherMode     serv    [requestMVar] *
+	IVar    iGatherPeriod   serv    5049
+	#MVar   mGatherPeriod   serv    [requestMVar] *
+	IVar    iGatherMask1    serv    5050
+	MVar    mGatherMask1    serv    [requestMVar] *
+	IVar    iGatherMask2    serv    5051
+	MVar    mGatherMask2    serv    [requestMVar] *
+	while {![catch {set gNumber [requestGatVar]}]} {
+		IVar iGather${gNumber} serv ${gNumber}
+		MVar mGather${gNumber} serv ${gNumber} *
+	}
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+#	# Analog-to-Digital Signal Board Variables
+#	global AtoDMap AtoDList AtoDScale
+#	array set AtoDScale_tmp {}
+#	set AtoDList ""
+#
+#	if [info exists AtoDMap] {
+#		foreach {addr vars} [array get AtoDMap] {
+#			foreach var $vars {
+#
+#				if [regexp spare $var] continue
+#
+#				DPVar   AtoD_$var       map     int
+#
+#				lappend AtoDList AtoD_$var
+#				set AtoDScale_tmp([string toupper $var]) 1.0
+#			}
+#		}
+#	}
+#
+#	if [file readable AtoDScale.tab] {
+#		starbase_init ADS
+#		starbase_read ADS AtoDScale.tab
+#
+#		starbase_foreachcol ADS {
+#			set AtoDScale_tmp([starbase_colname ADS $col]) \
+#				[starbase_get ADS 1 $col]
+#		}
+#	}
+#	set AtoDScale [array get AtoDScale_tmp]
+#
+	MVar    AtoD_Switch1    pmac    [requestMVar]   Y:DLR#78C05,0,4
+	MVar    AtoD_Switch2    pmac    [requestMVar]   Y:DLR#78D05,0,4
+
+	MVar    AtoD_Input1     pmac    [requestMVar]   Y:DLR#78E00,8,16,U
+	MVar    AtoD_Input2     pmac    [requestMVar]   Y:DLR#78E01,8,16,U
+	MVar    AtoD_Input3     pmac    [requestMVar]   Y:DLR#78E02,8,16,U
+	MVar    AtoD_Input4     pmac    [requestMVar]   Y:DLR#78E03,8,16,U
+
+	PVar    AtoD_sleeptime  pmac
+	PVar    AtoD_waketime   pmac
+	var     AtoD_muxdelay   100
+
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# Miscellaneous
+	MPtr    GStatus         copy    Y 0x78400 0x0  0 24 U
+	MPtr    BrakePower      GStatus Y 0x78400 0x0 12 ;#NOTE: wrong value
+	MPtr    EncoderPower    GStatus Y 0x78400 0x0 12
+	MPtr    ServoPower      GStatus Y 0x78400 0x0 13
+	PVar    EStopped        pmac
+
+	PVar    BrakeOverride   map     int
+	PVar    AmpOverride     map     int
+	
+	MVar    HaveMVarsLoaded pmac    [requestMVar] *
+	MVar    HavePLCsLoaded  pmac    [requestMVar] *
+
+	MVar    ClockIn_msec    pmac    [requestMVar] *
+	MVar    ClockIn_sec     pmac    [requestMVar] *
+
+	eval [foreachCoord {
+		PVar   ${cName}Busy		pmac 
+		DPVar  ${cName}Done		map 	int
+		MVar   ${cName}InPosition	pmac    [requestMVar]   Y:DLR#02[format %x [expr ${cNumber} - 1]]3F,17,1
+		MVar   ${cName}Running		pmac	[requestMVar]	X:DLR#02[format %x [expr ${cNumber} - 1]]40,0,1
+
+		PVar   ${cName}Check		pmac 
+		IVar   ${cName}PrgStepModeCtl   pmac    [expr 5+${cNumber}/10][expr ${cNumber}%10]53
+		DPVar  ${cName}Error		map 	int
+		PVar   ${cName}TriggerMove	pmac
+
+		PVar   ${cName}Timeout		pmac
+		IVar   ${cName}TimeoutTimer	pmac    [expr 5+${cNumber}/10][expr ${cNumber}%10]11
+		PVar   ${cName}MoveStart	pmac
+		PVar   ${cName}MoveTime		pmac 
+
+		IVar   ${cName}BrakeTimer	pmac    [expr 5+${cNumber}/10][expr ${cNumber}%10]12
+		PVar   ${cName}BrakeTimeout	pmac
+		PVar   ${cName}BrakeOverride	pmac
+		PVar   ${cName}BrakeTmp		pmac
+
+	}]
+
+
+	PVar	EStopErrorState		pmac
+
+	var LOW   0
+	var HIGH  1
+	var SCALE [expr 96.0 * 32.0]
+	var CYCLES_PER_MSEC 2.259
+
+	var IHighTrig 1
+	var FHighTrig 2
+
+	var MHomeLimTrig 2
+	var PHomeLimTrig 2
+	var HHomeLimTrig 3
+	var UHomeLimTrig 2
+
+	var IHighFHighTrig 3
+	var FolWarningTrig 3
+
+	var MHomeLimFlag 2
+	var PHomeLimFlag 1
+	var HHomeLimFlag 0
+	var UHomeLimFlag 3
+
+	var MLimitFlip -1
+	var PLimitFlip  1
+	var HLimitFlip  1
+	var ULimitFlip  1
+
+	#var GatherSize  [expr [GAT_MaxAddr] - [GAT_BaseAddr]]
+	var GatherSize   6000
+}
+
+
+ set ::PMAC_DEBUG 0
+
+ set Host2PMAC		0x40
+ set PMAC2Host		0xC0
+
+ set PMAC_SENDLINE	0xB0
+ set PMAC_GETLINE	0xB1
+ set PMAC_FLUSH		0xB3
+ set PMAC_GETMEM	0xB4
+ set PMAC_SETMEM	0xB5
+ set PMAC_READY	        0xC2
+ set PMAC_GETBUFFER	0xC5
+ set PMAC_WRITEBUFFER	0xC6
+
+ array set PMAC_ERROR {
+	ERR001	"Command not allowed during program execution"
+	ERR002	"Password error"
+	ERR003	"Data error unrecognized command"
+	ERR004	"Illegal character"
+	ERR005	"Command not allowed unless buffer is open"
+	ERR006	"No room in buffer for command"
+	ERR007	"Buffer already in use"
+	ERR008	"MACRO auxiliary communications error"
+	ERR009	"Program structure error"
+	ERR010	"Both overtravel limits set"
+	ERR011	"Previous move not completed"
+	ERR012	"A motor in the CS is open loop"
+	ERR013	"A motor in the CS is not activated"
+	ERR014	"No motors in the CS"
+	ERR015	"Not pointing at a valid program buffer"
+	ERR016	"Running improperly structured program"
+	ERR017	"Trying to resume after H or Q"
+	ERR018	"Attempt to phase during move"
+	ERR019	"Illegal position change command from CC buffer"
+ }
+
+ proc pmac:connect { pmac } {
+    set sock [socket $pmac 1025]
+    fconfigure $sock -translation binary -encoding binary
+
+    return $sock
+ }
+
+ proc pmac:flush { sock } {
+    pmac:packet $sock $::Host2PMAC $::PMAC_FLUSH 
+    read $sock 1
+ }
+
+ proc pmac:ready { sock } {
+	set x 0
+	pmac:packet $sock $::PMAC2Host $::PMAC_READY 0 2
+	binary scan [read   $sock 2] c x
+
+	return $x
+ }
+
+ proc pmac:wait { sock } {
+    while { ![pmac:ready $sock] } { after 25 }
+ }
+
+ proc pmac:getbuf { sock { map {} } } {
+    pmac:packet $sock $::PMAC2Host $::PMAC_GETBUFFER 0 1400
+    set reply [string trim [string map $map [string range [recv $sock] 0 end]]]
+
+    if { $::PMAC_DEBUG } { puts stderr "< pmac: $reply" }
+
+    set reply
+ }
+
+ proc pmac:sendline { sock line } {
+    set line [string map { \t {} } $line]
+
+    if { $::PMAC_DEBUG } { puts stderr "> pmac: $line"  }
+
+    pmac:packet $sock $::Host2PMAC $::PMAC_SENDLINE  0 [string length $line] $line
+    binary scan [read $sock 1] c reply
+ }
+
+ proc pmac:command { sock line { map { \r " " \006 {} } } } {
+    pmac:sendline $sock $line
+    pmac:wait     $sock
+    pmac:getbuf   $sock $map
+ }
+
+ proc pmac:wbuff { sock data here } {
+    pmac:packet $sock $::Host2PMAC $::PMAC_WRITEBUFFER  0 [string length $data] $data
+    binary scan [read $sock 4] scc line code error
+
+    if { ($error & 0xFF) == 0x80 } {
+	error "pmac:write : error $code at line [expr $here + $line]"
+    }
+ }
+
+ proc pmac:error { line } {
+    if { [set err [string first "\a" $line]] >= 0 } {
+	set error [string range $line $err+1 $err+6]
+
+	if { ![info exists ::PMAC_ERROR($error)] } {
+	    error "unknown PMAC comms error $line"
+	}
+	error $::PMAC_ERROR($error)
+    }
+
+    return $line
+ }
+
+ proc pmac:write { sock Data } {
+
+    set data {}
+    set Here 0
+    set here 0
+    foreach line [split [string map { \t {} } $Data] \n] {
+	if { [string length $data] + [string length $line] + 1 > 1000 } {
+	    pmac:wbuff $sock $data $Here
+	    incr   Here $here
+	    set data {}
+	    set here 0
+
+	    after 10
+	}
+
+	append data $line "\0"
+	incr here
+    }
+    pmac:wbuff $sock $data $Here
+ }
+
+ proc pmac:setmem { sock start length } {
+    pmac:packet $sock $::Host2PMAC $::PMAC_SETMEM $start $offset $data
+ }
+
+ proc pmac:packet  { sock type requ { offset 0 } { size 0 } { data {} } } {
+    puts -nonewline $sock [binary format ccSSS $type $requ $offset 0 $size]
+    puts -nonewline $sock $data
+    flush $sock
+ }
+
+ proc pmac:getmem { sock start length } {
+    pmac:packet $sock $::PMAC2Host $::PMAC_GETMEM $start $length
+    recv   $sock
+ }
+
+ proc pmac:mapmem { sock start length scan vars } {
+    binary scan [pmac:getmem $sock $start $length] $scan {*}$vars
+ }
+
+# ####
+#
+# starbase.tcl -- Tcl interface to starbase
+#
+# ####
+
+# Starbase Tables Interface
+#
+
+set starbasedebug 0
+
+proc Starbase {} {
+	global  Starbase
+	return $Starbase(version)
+}
+
+set Starbase(version) "Starbase Tcl Driver 1.0"
+
+proc starbase_nrows   { D } 	        { upvar $D T; return $T(Nrows) 	}
+proc starbase_ncols   { D } 	        {
+    upvar $D T
+
+    if { [info exists T(cols)] && [string compare $T(cols) *] } {
+	return [llength $T(cols)]
+    } else {
+	return $T(Ncols)
+    }
+}
+proc starbase_get     { D row col }     { upvar $D T; return $T($row,$col) }
+proc starbase_set     { D row col val } { upvar $D T; set T($row,$col) $val; 	}
+proc starbase_colname { D col  }        { upvar $D T; set row 0; 
+						return $T($row,$col)
+}
+proc starbase_colname { D col { new {} } }  {
+    upvar $D T;
+    set row 0;
+
+    if { ![string compare $new {}] } { return $T($row,$col) }
+
+    set T(Header) [lreplace $T(Header) $col $col $new]
+    set T($row,$col) $new
+}
+
+proc starbase_columns { D      }        { upvar $D T; return [starbase_rowget T 0] }
+proc starbase_colnum  { D name }        { upvar $D T; if { [catch { set num $T($name) }] } {
+            set num 0 }; return $num
+}
+
+proc starbase_init { t } {
+	upvar $t T
+
+	set T(Nrows) 0
+	set T(Ncols) 0
+	set T(Header) ""
+}
+
+# Set up a starbase data array for use with ted
+#
+proc starbase_driver { Dr } {
+	upvar $Dr driver
+
+	set driver(nrows)	starbase_nrows
+	set driver(ncols)	starbase_ncols
+	set driver(get)		starbase_get
+	set driver(set)		starbase_set
+	set driver(colname)	starbase_colname
+	set driver(colnum)	starbase_colnum
+	set driver(columns)	starbase_columns
+	set driver(colins)	starbase_colins
+	set driver(coldel)	starbase_coldel
+	set driver(colapp)	starbase_colapp
+	set driver(rowins)	starbase_rowins
+	set driver(rowdel)	starbase_rowdel
+	set driver(rowapp)	starbase_rowapp
+}
+starbase_driver Starbase
+
+proc starbase_new { t cols } {
+	upvar $t T
+
+    set T(Header) [join $cols \t]
+    set T(H_1)    $T(Header)
+
+    regsub -all -- {[^ \t]} $T(Header) - T(Dashes)
+    set T(H_2)    $T(Dashes)
+
+    set T(Ncols) [llength $cols]
+    set T(Ndshs)  [llength $T(Header)]
+    set T(HLines) 2
+    starbase_colmap T
+
+    set T(Nrows) 0
+}
+
+proc starbase_hdrcpy { t c } {
+    	upvar $t T
+	upvar $c C
+
+    array set C [array get T H_*]
+    array set C [array get T N_*]
+    set C(HLines) $T(HLines)
+}
+
+proc starbase_colmap { t } {
+	upvar $t T
+
+    set r 0
+    set c 0	
+    foreach column $T(Header) {
+	incr c
+	set column [string trim $column]
+	set T($column) $c
+	set T($r,$c) $column
+    }
+    set T(Ncols) $c
+}
+
+proc starbase_coldel { t here } {
+	upvar $t T
+
+    set Ncols $T(Ncols)
+
+    set T(Header) [lreplace $T(Header) [expr $here - 1] [expr $here - 1]]
+    set T(Dashes) [lreplace $T(Dashes) [expr $here - 1] [expr $here - 1]]
+    starbase_colmap T
+
+    for { set row 1 } { $row <= $T(Nrows) } { incr row } {
+        for { set col $here } { $col < $Ncols } { incr col } {
+	    if { [catch { set val $T($row,[expr $col + 1]) }] } {
+		set T($row,$col) ""
+	    } else {
+	        set T($row,$col) $val
+	    }
+	}
+    }
+}
+
+proc starbase_colapp { t name { here -1 } } {
+	upvar $t T
+
+	if { $here == -1 } {
+		set here $T(Ncols)
+	}
+	starbase_colins T $name [expr $here + 1]
+}
+
+proc starbase_colins { t name here } {
+	upvar $t T
+
+    if { [info exists T(Header)] == 0 } {
+	set T(Header) $name
+    } else {
+        set T(Header) [linsert $T(Header) [expr $here - 1] $name]
+    }
+    starbase_colmap T
+
+    set Nrows $T(Nrows)
+    for { set row 1 } { $row <= $Nrows } { incr row } {
+        for { set col $T(Ncols) } { $col > $here } { incr col -1 } {
+	    if { [catch { set val $T($row,[expr $col - 1]) }] } {
+		set T($row,$col) ""
+	    } else {
+	        set T($row,$col) $val
+	    }
+	}
+    }
+
+    for { set row 1 } { $row <= $Nrows } { incr row } {
+	set T($row,$here) ""
+    }
+
+    return $here
+}
+
+proc starbase_header { t fp } {
+	upvar $t T
+	global starbase_line
+	set N 1
+
+    array unset T
+    if { [info exists starbase_line] } {
+	set line $starbase_line
+	set n 1
+
+	set T(H_$n) $line
+	if { [regexp -- {^ *(-)+ *(\t *(-)+ *)*} $line] } break
+	if { $n >= 2 } {
+	    set ind [string first "\t" $T(H_[expr $n-1])]
+	    if { $ind >= 0 } {
+		set name [string trim [string range  $T(H_[expr $n-1]) 0 [expr $ind - 1]]]
+		incr ind
+		set T(H_$name) [string range $T(H_[expr $n-1]) $ind end]
+		set T(N_$name) [expr $n-1]
+	    }
+	}
+
+	unset starbase_line
+	set N 2
+    }
+    for { set n $N } { [set eof [gets $fp line]] != -1 } { incr n } {
+	set T(H_$n) $line
+	if { [regexp -- {^ *(-)+ *(\t *(-)+ *)*} $line] } break
+
+	if { $n >= 2 } {
+	    set ind [string first "\t" $T(H_[expr $n-1])]
+	    if { $ind >= 0 } {
+		set name [string trim [string range  $T(H_[expr $n-1]) 0 [expr $ind - 1]]]
+		incr ind
+		set T(H_$name) [string range $T(H_[expr $n-1]) $ind end]
+		set T(N_$name) [expr $n-1]
+	    }
+	}
+    }
+
+    if { $eof == -1 } {
+	error "ERROR: in starbase_header: unexpected eof"
+    }
+
+    set T(H_$n) $line
+    set T(HLines) $n
+
+    set T(Header) [split $T(H_[expr $n-1])  "\t"]
+    set T(Dashes) [split $T(H_$n)	    "\t"]
+    set T(Ndshs)  [llength $T(Dashes)]
+
+    starbase_colmap T
+
+    return $T(Header)
+}
+
+proc starbase_hdrget { t { name {} } } {
+    upvar $t T
+
+    if { [string compare $name {} ] } {
+	set hlist [array get T H_*]
+	set rlist ""
+
+	foreach { hName hValue } $hlist \
+	    { lappend rlist [string range $hName 2 end] $hValue }
+
+	return $rlist
+    }
+
+    return $T(H_$name)
+}
+
+# AHM 6-8-10: not sure why the above version gets all the values in
+# the header now, when hdrset still just sets a single value.
+# So redefining it to the original way here:
+
+proc starbase_hdrget { t name } {
+    upvar $t T
+
+    return $T(H_$name)
+}
+
+proc starbase_hdrset { t name value } {
+    upvar  $t T 
+
+    if { ![info exists T(H_$name)] } {
+	set n [incr T(HLines)]
+
+	set T(H_[expr $n-0]) $T(H_[expr $n-1])
+	set T(H_[expr $n-1]) $T(H_[expr $n-2])
+	set T(N_$name) [expr $n-2]
+    }
+    set T(H_$name) 	  $value
+    set T(H_$T(N_$name)) "$name	$value"
+}
+
+proc starbase_hdrput { t fp } {
+	upvar $t T
+
+    if { [info exists T(HLines)] && ($T(HLines) != 0)  } {
+	    set nl [expr $T(HLines) - 2]
+	    for { set l 1 } { $l <= $nl } {  incr l } {
+		puts $fp $T(H_$l)
+	    }
+    }
+
+    if { ![info exists T(Ncols)] || ($T(Ncols) == 0)  } {
+	return
+    }
+
+    set r 0
+    set Ncols $T(Ncols)
+    for { set c 1 } { $c <= $Ncols } {  incr c } {
+	puts -nonewline $fp "$T($r,$c)"
+	if { $c != $Ncols } {
+	    puts -nonewline $fp "\t"
+	} else {
+	    puts -nonewline $fp "\n"
+	}
+    }
+
+    for { set c 1 } { $c <= $Ncols } {  incr c } {
+	set len [string length $T($r,$c)]
+	for { set d 1 } { $d <= $len } { incr d } {
+	    puts -nonewline $fp "-"
+	}
+	if { $c != $Ncols } {
+	    puts -nonewline $fp "\t"
+	} else {
+	    puts -nonewline $fp "\n"
+	}
+    }
+}
+
+proc starbase_readfp { t fp } {
+	upvar $t T
+
+    starbase_header T $fp
+
+    set NCols [starbase_ncols T]
+
+    for { set r 1 } { [gets $fp line] != -1 } { incr r } {
+	if { [string index $line 0] == "\f" } {
+	    global starbase_line
+	    set starbase_line [string range $line 1 end]
+	    break
+	}
+	set c 1
+	foreach val [split $line "\t"] {
+	    set T($r,$c) [string trim $val]
+	    incr c
+	}
+	for { } { $c <= $NCols } { incr c } {
+	    set T($r,$c) {}
+	}
+    }
+    set T(Nrows) [expr $r-1]
+}
+
+proc starbase_read { args } {
+    set list {}
+    foreach { t file } $args {
+	    upvar $t T
+
+	set fp [open $file]
+	starbase_readfp T $fp
+	close $fp
+
+	set T(filename) $file
+	lappend list $t
+    }
+
+    return $list
+}
+
+proc starbase_writefp { t fp } {
+	upvar $t T
+
+    starbase_hdrput T $fp
+
+    if { ![info exists T(Nrows)] || ($T(Nrows) == 0)  } {
+	return
+    }
+
+    set Nrows $T(Nrows)
+    set Ncols $T(Ncols)
+    for { set r 1 } { $r <= $Nrows } {  incr r } {
+	for { set c 1 } { $c < $Ncols } {  incr c } {
+	    if { [catch { set val $T($r,$c) }] } {
+		    set val ""
+	    }
+
+	    if { [regexp {[\n\t]} $val] } {
+		error "Table cell $r,$c contains a newline or tab: $val"
+	    }
+
+	    puts -nonewline $fp "$val	"
+	}
+	if { [catch { set val $T($r,$c) }] } {
+		set val ""
+	}
+
+	if { [regexp {[\n\t]} $val] } {
+	    error "Table cell $r,$c contains a newline or tab: $val"
+	}
+
+	puts $fp $val
+    }
+}
+
+proc starbase_write { t file } {
+	upvar $t T
+
+    set fp [open $file w]
+    fconfigure $fp -translation { auto lf }
+    starbase_writefp T $fp
+    close $fp
+}
+
+proc starbase_rowapp { t { row -1 } { rowval {} } } {
+		upvar $t T
+
+	if { $row == -1 || $row == "" } {
+		set row $T(Nrows)
+	}
+	starbase_rowins T [expr $row + 1] $rowval
+}
+
+proc starbase_rowins { t row { rowval {} } } {
+		upvar $t T
+
+	if { $row == "" } {
+	    set row 1
+	}
+
+	incr T(Nrows)
+
+	set Nrows $T(Nrows)
+	set Ncols $T(Ncols)
+	for { set r $Nrows } { $r > $row } { set r [expr $r-1] } {
+	    for { set c 1 } { $c <= $Ncols } { incr c } {
+		if { [catch { set val $T([expr $r-1],$c) }] } {
+			set val ""
+		}
+			
+	        set T($r,$c) $val
+	    }
+	}
+
+	starbase_rowset T $r $rowval
+}
+
+proc starbase_rowset { t r { rowval {} } } {
+    upvar $t T
+
+	set Ncols $T(Ncols)
+	for { set c 1 } { $c <= $Ncols } { incr c } {
+	    set T($r,$c) [lindex $rowval [expr $c - 1]]
+	}
+
+    set r
+}
+
+proc starbase_rowget { t r } {
+    upvar $t T
+
+	set Ncols $T(Ncols)
+	for { set c 1 } { $c <= $Ncols } { incr c } {
+	    lappend row $T($r,$c)
+	}
+
+    return $row
+}
+
+proc starbase_rowdel { t { row -1 } } {
+	upvar $t T
+
+    if { $row == "" } 	    { set row -1 }
+    if { $T(Nrows) <= 0   } { return 	 }
+    if { $row > $T(Nrows) } { return 	 }
+
+    incr T(Nrows) -1
+
+    set deleted [starbase_rowget T $row]
+
+    set Nrows $T(Nrows)
+    set Ncols $T(Ncols)
+    for { set r $row } { $r <= $Nrows } { incr r } {
+	for { set c 1 } { $c <= $Ncols } { incr c } {
+	    if { [catch { set val $T([expr $r+1],$c) }] } {
+		    set val ""
+	    }
+		    
+	    set T($r,$c) $val
+	}
+    }
+
+    for { set c 1 } { $c <= $Ncols } { incr c } {
+	set T($r,$c) ""
+    }
+
+    set deleted
+}
+
+proc starbase_httpreader { t wait sock http } {
+	global $t
+        global starbasedebug
+	upvar #0 $wait W
+	upvar #0 $t T
+
+    set T(http) $http
+
+    if { ![info exists T(state)]  } {
+      error "ERROR: starbase_httpreader not properly initialized"
+    }
+
+    switch -- $T(state) {
+	0 {
+	    fconfigure $sock -blocking 1
+	    set T(state)	1
+	    set T(Nrows)	0
+	    set T(HLines)	0
+	}
+
+	1 {
+	    incr ${t}(HLines)
+	    set n $T(HLines)
+		
+	    if { [gets $sock line] == -1 } {
+		set T(state) -1
+		set T(HLines) [expr $T(HLines) - 1]
+		set T(Nrows) 0
+		return
+	    }
+
+	    if { $n >= 2 } {
+		set ind [string first "\t" $T(H_[expr $n-1])]
+		if { $ind >= 0 } {
+		    set name [string trim [string range  $T(H_[expr $n-1]) 0 [expr $ind - 1]]]
+		    incr ind
+		    set T(H_$name) [string range $T(H_[expr $n-1]) $ind end]
+		    set T(N_$name) [expr $n-1]
+		}
+	    }
+
+	    set T(H_$n) $line
+
+	    if { [regexp -- {^ *(-)+ *(\t *(-)+ *)*} $line] } {
+		set T(Header) [split $T(H_[expr $n-1])  "\t"]
+		set T(Dashes) [split $T(H_$n)		"\t"]
+		set T(Ndshs)  [llength $T(Dashes)]
+		
+		starbase_colmap T
+		set T(state) 2
+	    }
+	}
+
+	2 {
+	    if { [gets $sock line] == -1 } {
+		set T(state) 0
+	    } else {
+		if { $starbasedebug } { 
+		    puts [format "starbase_httpreader: %s" $line]
+		}
+		incr ${t}(Nrows)
+		set r $T(Nrows)
+		
+		set NCols [starbase_ncols T]
+		set c 1
+		foreach val [split $line "\t"] {
+		    set T($r,$c) $val
+		    incr c
+		}
+		for { } { $c <= $NCols } { incr c } {
+		    set T($r,$c) {}
+		}
+	    }
+	}
+
+	default {
+	    error "ERROR: unknown switch in starbase_httpreader"
+	}
+    }
+}
+
+proc starbase_cancel { t wait http } {
+	upvar #0 $wait W
+	upvar #0 $t T
+
+	set W 1
+}
+
+proc starbase_http { t url wait } {
+    upvar #0 $t T
+
+    set T(state) 0
+    set T(http) [http::geturl $url 				\
+		-handler [list starbase_httpreader $t $wait] 	\
+		-command [list starbase_cancel $t $wait]]
+}
+
+proc starbase_httpkill { t } {
+	upvar #0 $t T
+
+    http::reset $T(http)
+}
+
+proc starbase_tolist { t { select - } { index no } } {
+	upvar $t T
+
+	if { [string compare $index no] } {
+	    set index 1
+  	} else {
+	    set index 0
+	}
+
+    set list {}
+    starbase_foreachrow T row $select {
+	if { $index }	{ set Row $row 
+	} else 		{ set Row {}	}
+        starbase_foreachcol T {
+	    lappend Row $T($row,$col)
+        }
+	lappend list $Row
+    }
+
+    return $list
+}
+
+proc starbase_fromlist { t l { index no } } {
+	upvar $t T
+
+	if { [string compare $index no] } {
+	    set index 1
+  	} else {
+	    set index 0
+	}
+
+	set r 1
+	foreach row $l {
+	    if { $index } { set r [lindex $row 0] }
+
+	    set c 0
+	    foreach col $row {
+		incr c
+		set T($r,$c) $col
+	    }
+	    incr r
+	}
+
+	set T(Nrows) [expr $r -1]
+	set T(Ncols) $c
+
+	return $t
+}
+
+proc starbasetolist { t } {
+        upvar $t T
+
+    for { set j 0 } { $j <= $T(Nrows) } { incr j } {
+        for { set i 1 } { $i <= $T(Ncols) } { incr i } {
+            lappend Col$j $T($j,$i)
+        }
+        lappend Cols [set Col$j]
+    }
+
+    return $Cols
+}
+
+proc listtostarbase { t l } {
+        upvar $t T
+
+        set r 0
+        foreach row $l {
+            set c 0
+            foreach col $row {
+                incr c
+                set T($r,$c) $col
+            }
+            incr r
+        }
+
+        set T(Nrows) [expr $r -1]
+        set T(Ncols) $c
+
+        if [llength $l] {
+                set T(Header) [lindex $l 0]
+                set T(Dashes) [regsub -all {[^[:space:]]} $T(Header) -]
+        }
+
+        return $t
+}
+
+proc starbase_sortsel { t col { options {} } { fun {} } { select - } } {
+	upvar $t T
+
+    if { ![string compare $select {}] } { return {} }
+
+    set list {}
+    starbase_foreachrow T row $select {
+	set     Row $row
+
+	if { ![string compare $fun {}] } {
+	    lappend Row $T($row,$col)
+	} else {
+	    lappend Row [eval $fun $T($row,$col)]
+	}
+
+	lappend list $Row
+    }
+
+    set sort {}
+    set list [eval lsort -index 1 $args \$list]
+    foreach row $L {
+	lappend sort [lindex $row 0]
+    }
+    return $sort
+}
+
+
+proc starbase_rows { t rows } {
+    upvar $t T
+
+    if { [info exists T(rows) } {
+	set prev $T(rows)
+    } else {
+	set prev *
+    }
+
+    set T(rows) $rows
+
+    return $prev
+}
+
+proc starbase_cols { t cols } {
+    upvar $t T
+
+    if { [info exists T(rows)] } {
+	set prev $T(cols)
+    } else {
+	set prev *
+    }
+
+    set T(cols) $cols
+
+    return $prev
+}
+
+proc starbase_selection { t expr } {
+    upvar $t T
+
+    set rows {}
+    starbase_foreachrow T {
+	starbase_foreachcol T { col colname } {
+	    uplevel 1 [list set $colname $T($row,$col)]
+	}
+	if { [uplevel 1 { expr $expr }] } { lappend rows $row }
+    }
+    return $rows
+}
+proc starbase_selected { t expr } {
+    upvar $t T
+
+    starbase_rows T [starbase_selection T $expr]
+}
+
+proc starbase_foreachrow { t args } {
+    upvar $t T
+
+    set var  row
+    set rows -
+    set star 1
+    set colvars {}
+
+    while { 1 } {
+	switch -- [lindex $args 0] {
+	    -colvars { set colvars 1 }
+	    default { break }
+	}
+	set args [lrange $args 1 end]
+    }
+
+    switch [llength $args] {
+	1 { set body [lindex $args 0] }
+	2 { set body [lindex $args 1]
+	    set var  [lindex $args 0]
+	}
+	3 { set body [lindex $args 2]
+	    set rows [lindex $args 1]
+	    set var  [lindex $args 0]
+	}
+	4 { set body [lindex $args 3]
+    	    set star [lindex $args 2]
+	    set rows [lindex $args 1]
+	    set var  [lindex $args 0]
+	}
+    }
+
+    if { [string compare $colvars {}] } {
+	set colvars [subst {
+	    starbase_foreachcol $t { col colname } { set \$colname \$${t}($$var,\$col)}}]
+    }
+    if { ![info exists T(rows)] } { set T(rows) * }
+
+    if { ![string compare $rows -] } {
+	if { !$star } {
+	    set rows [linsert $T(rows) 0 0]
+	} else {
+	    set rows $T(rows)
+	}
+    }
+
+    if { [string compare $rows *] } {
+	uplevel [subst {
+	    foreach $var [list $rows] {
+		$colvars
+		$body
+	    }
+	}]
+    } else {
+	uplevel [subst {
+	    for { set $var $star } { \$$var <= \${${t}(Nrows)} } { incr $var } {
+		$colvars
+		$body
+	    }
+	}]
+    }
+}
+
+proc iota { 0 n } {
+    set iota {}
+    for { set i $0 } { $i <= $n } { incr i } {
+	lappend iota $i
+    }
+
+    return $iota
+}
+
+proc map { list var body } {
+  upvar 1 $var value
+  set result {}
+  foreach value $list {
+    lappend result [uplevel 1 $body]
+  }
+  return $result
+}
+
+#proc map { list var body } {
+	#set result {}
+	#foreach $var $list [subst { lappend result \[eval $body\] }]
+	#return $result
+#}
+
+proc starbase_foreachcol { t args } {
+    upvar $t T
+
+    set var  col
+    set cols -
+    set star 1
+
+    if { [info exists T(cols)] } {
+	set cols $T(cols)
+    } else {
+	set cols *
+    }
+    switch [llength $args] {
+	1 { set body [lindex $args 0]
+	    set var   col
+	}
+	2 { set body [lindex $args 1]
+	    set var  [lindex $args 0]
+	}
+	3 { set body [lindex $args 2]
+	    set cols [lindex $args 1]
+	    set var  [lindex $args 0]
+	}
+    }
+
+    if { ![string compare $cols *] } {
+        set cols [iota 1 $T(Ncols)]
+    }
+
+    if { [llength $var] == 2 } {
+	set names {}
+        foreach col $cols { lappend names [starbase_colname T $col] }
+
+	set name [lindex $var 1]
+	set var  [lindex $var 0]
+
+        uplevel [subst {
+	    foreach $var  [list $cols]  \
+		    $name [list $names] {
+		$body
+	    }
+	}]
+    } else {
+        uplevel [subst {
+	    foreach $var  [list $cols]  {
+		$body
+	    }
+	}]
+    }
+}
+
+proc starbase_update { t set args } {
+    set expr 1
+	set body {}
+    set use  {}
+
+    foreach { clause value } $args {
+	switch $clause {
+	    where   { set expr $value }
+	    compute { set body $value }
+	    use     { set use  $value }
+	}
+    }
+
+    upvar $t T
+    set columns [starbase_columns T]
+
+	foreach var $use { upvar $var $var }
+
+    set rows 0
+    set R {}
+    starbase_foreachrow T -colvars {
+	eval $body
+	    if $expr {
+		eval $set
+		foreach col $columns {
+		    lappend R [set $col]
+		}
+		starbase_rowset T $row $R
+		set R {}
+		incr rows
+	    }
+    }
+
+    set rows
+}
+proc select { columns args } {
+    set expr 1
+	set body {}
+    set use  {}
+
+    foreach { clause value } $args {
+	switch $clause {
+	    from    { set t    $value }
+	    where   { set expr $value }
+	    compute { set body $value }
+	    use     { set use  $value }
+	}
+    }
+
+    upvar $t T
+
+	foreach var $use { upvar $var $var }
+
+    set rows {}
+    set R {}
+    starbase_foreachrow T -colvars {
+	eval $body
+	    if $expr {
+		foreach col $columns {
+		    lappend R [set $col]
+		}
+		lappend rows $R
+		    set R {}
+	    }
+    }
+
+    set rows
+}
+
+proc starbase_select { t columns args } {
+    set expr 1
+    set body {}
+    set use  {}
+    set lev  1
+
+    foreach { clause value } $args {
+	switch $clause {
+	    where   { set expr $value }
+	    compute { set body $value }
+	    use     { set use  $value }
+	    level   { set lev  $value }
+	}
+    }
+
+    upvar $t T
+
+    foreach var $use { upvar $lev $var $var }
+
+    set rows {}
+    set R {}
+    starbase_foreachrow T -colvars {
+	eval $body
+	    if $expr {
+		foreach col $columns {
+		    lappend R [set $col]
+		}
+		lappend rows $R
+		    set R {}
+	    }
+    }
+
+    set rows
+}
+
+proc starbase_transpose { t } {
+        upvar $t T
+
+        # copy data to old table, clear new table, keep header
+        listtostarbase oldT [starbasetolist T]
+
+        starbase_hdrcpy T oldT
+        starbase_init   T
+        starbase_hdrcpy oldT T
+
+        # grab first (old) column data as (new) column names
+        starbase_colapp T [starbase_colname oldT 1]
+        starbase_foreachrow oldT {
+                starbase_colapp T [starbase_get oldT $row 1]
+        }
+
+        starbase_coldel oldT 1
+
+        # run through old data, plug it into the new table
+        starbase_foreachcol oldT {
+
+                set newrow ""
+                starbase_foreachrow oldT {
+                        lappend newrow [starbase_get oldT $row $col]
+                }
+
+                starbase_rowapp T -1 \
+                        "[starbase_colname oldT $col] $newrow"
+        }
+}
+
+proc starbase_transpose { t } {
+	upvar $t T
+
+	# copy data to old table, clear new table, keep header
+	listtostarbase oldT [starbasetolist T]
+
+	starbase_hdrcpy T oldT
+	starbase_init   T
+	starbase_hdrcpy oldT T
+
+	# grab first (old) column data as (new) column names
+	starbase_colapp T [starbase_colname oldT 1]
+	starbase_foreachrow oldT {
+		starbase_colapp T [starbase_get oldT $row 1]
+	}
+
+	starbase_coldel oldT 1
+
+	# run through old data, plug it into the new table
+	starbase_foreachcol oldT {
+
+		set newrow ""
+		starbase_foreachrow oldT {
+			lappend newrow [starbase_get oldT $row $col]
+		}
+
+		starbase_rowapp T -1 \
+			"[starbase_colname oldT $col] $newrow"
+	}
+}
+
+package require Tcl  8.5
+package require snit 2.1
+
+package provide snitStarbase 1.0
+
+# @module	snitStarbase
+# @purpose	Provide objectified starbase interface, via snit.
+# @usage	See transform.snit and src/pmacctl/setups/mmirs.tcl for example usage.
+# @author	Dylan L. Curley
+snit::type snitStarbase {
+
+	#=========================================================#
+	# GLOBAL SETTINGS                                         #
+	#=========================================================#
+
+	option -file -configuremethod SetFName
+
+	variable Table  -array { }
+	variable ColMap -array { }
+	variable MTime  ""
+
+	#=========================================================#
+	# PUBLIC METHODS                                          #
+	#=========================================================#
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method update { } {
+
+		# halt if no new data on file
+		set mtime [file mtime $options(-file)]
+
+		if {$MTime == $mtime} {
+			return false
+		}
+
+		# load starbase data, return verif
+		set MTime $mtime
+
+		starbase_init [myvar Table]
+		starbase_read [myvar Table] $options(-file)
+
+		$self MkColumnMap
+
+		return true
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {get table} { } {
+
+		return [myvar Table]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {set table} otherTable {
+
+		listtostarbase [myvar Table] [uplevel "starbasetolist $otherTable"]
+		$self MkColumnMap
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {get row} r_num {
+
+		return [starbase_rowget [myvar Table] $r_num]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {get column} c_name {
+
+		starbase_foreachrow [myvar Table] {
+			lappend c_data [starbase_get [myvar Table] $row $ColMap($c_name)]
+		}
+		return $c_data
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {get element} {r_num c_name val} {
+
+		starbase_get [myvar Table] $r_num $ColMap($c_name)
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {set element} {r_num c_name val} {
+
+		starbase_set [myvar Table] $r_num $ColMap($c_name) $val
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method match {c_name r_match} {
+
+		set matches { }
+
+		starbase_foreachrow [myvar Table] {
+			if [regexp $r_match [starbase_get [myvar Table] $row $ColMap($c_name)]] {
+				lappend matches $row
+			}
+		}
+		return $matches
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method {to file} {{fname ""}} {
+
+		if {$fname eq ""} {
+			set fname $options(-file)
+		}
+		starbase_write [myvar Table] $fname
+
+		if {$fname eq $options(-file)} {
+			set MTime [file mtime $options(-file)]
+		}
+	}
+
+	#=========================================================#
+	# PRIVATE METHODS                                         #
+	#=========================================================#
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method SetFName {option value} {
+
+		set options(-file) $value
+		$self update
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method MkColumnMap { } {
+
+		array unset ColMap
+
+		starbase_foreachcol [myvar Table] {
+			set c_name [starbase_colname [myvar Table] $col]
+			set ColMap($c_name) $col
+		}
+	}
+}
+
+package require Tcl  8.5
+package require snit 2.1
+
+package provide math::transform 1.0
+
+# @module	math::transform
+# @purpose	Transform matrix data structure for graphics & coordinates manipulation.
+# @usage	See src/mmirstopper/ and src/pmacctl/setups/mmirs.tcl for example usage.
+# @author	Dylan L. Curley
+snit::type math::transform {
+
+	# Design courtesy of,
+	#   http://www.senocular.com/flash/tutorials/transformmatrix/
+	# Added 'zoom' to effect a unilateral scale function.
+
+	#=======================================================#
+	# GLOBAL SETTINGS                                       #
+	#=======================================================#
+
+	variable Identity -array {
+		a  1	b  0	u 0
+		c  0	d  1	v 0
+		tx 0	ty 0	w 1
+	}
+	variable Matrix   -array { }
+	variable MInverse -array { }
+
+	variable BIdentity -array {
+		angle 0 sx 1 sy 1 tx 0 ty 0 zoom 1
+	}
+	variable Basis -array { }
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	constructor args {
+
+		$self identity
+	}
+
+	#=======================================================#
+	# PUBLIC METHODS                                        #
+	#=======================================================#
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method identity { } {
+
+		array set Matrix [array get Identity]		
+		array set Basis  [array get BIdentity]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method rotate {{cmd "get"} {angle ""}} {
+
+		if {$cmd eq "get" || $angle eq ""} {
+
+			;# return at end of f'n
+
+		} elseif {$cmd eq "by"} {
+
+			set Basis(angle) [expr $Basis(angle) + $angle]
+
+			set sin_val [expr sin( $Basis(angle) )]
+			set cos_val [expr cos( $Basis(angle) )]
+
+			set a  $Matrix(a)
+			set b  $Matrix(b)
+			set c  $Matrix(c)
+			set d  $Matrix(d)
+			set tx $Matrix(tx)
+			set ty $Matrix(ty)
+
+			set Matrix(a)  [expr $a  * $cos_val - $b  * $sin_val]
+			set Matrix(b)  [expr $a  * $sin_val + $b  * $cos_val]
+			set Matrix(c)  [expr $c  * $cos_val - $d  * $sin_val]
+			set Matrix(d)  [expr $c  * $sin_val + $d  * $cos_val]
+			set Matrix(tx) [expr $tx * $cos_val - $ty * $sin_val]
+			set Matrix(ty) [expr $tx * $sin_val + $ty * $cos_val]
+
+		} elseif {$cmd eq "to"} {
+
+			set Basis(angle) $angle			
+			$self RebuildMatrix
+		}
+
+		return $Basis(angle)
+	}
+	method rotation { } { return [$self rotate get] }
+
+	method scale {{cmd "get"} {sx ""} {sy ""}} {
+
+		if {$cmd eq "get" || $sx eq "" || $sy eq ""} {
+
+			;# return at end of f'n
+
+		} elseif {$cmd eq "by"} {
+
+			set Basis(sx) [expr $Basis(sx) * $sx]
+			set Basis(sy) [expr $Basis(sy) * $sy]
+
+			set Matrix(a)  [expr $Matrix(a)  * $Basis(sx)]
+			set Matrix(b)  [expr $Matrix(b)  * $Basis(sy)]
+			set Matrix(c)  [expr $Matrix(c)  * $Basis(sx)]
+			set Matrix(d)  [expr $Matrix(d)  * $Basis(sy)]
+			set Matrix(tx) [expr $Matrix(tx) * $Basis(sx)]
+			set Matrix(ty) [expr $Matrix(ty) * $Basis(sy)]
+
+		} elseif {$cmd eq "to"} {
+
+			set Basis(sx) $sx
+			set Basis(sy) $sy
+			$self RebuildMatrix
+		}
+
+		return [list $Basis(sx) $Basis(sy)]
+	}
+
+	method translate {{cmd "get"} {tx ""} {ty ""}} {
+
+		if {$cmd eq "get" || $tx eq "" || $ty eq ""} {
+
+			;# return at end of f'n
+
+		} elseif {$cmd eq "by"} {
+
+			set Basis(tx) [expr $Basis(tx) + $tx]
+			set Basis(ty) [expr $Basis(ty) + $ty]
+
+			set Matrix(tx) [expr $Matrix(tx) + $Basis(tx)]
+			set Matrix(ty) [expr $Matrix(ty) + $Basis(ty)]
+
+		} elseif {$cmd eq "to"} {
+
+			set Basis(tx) $tx
+			set Basis(ty) $ty
+			$self RebuildMatrix
+		}
+
+		return [list $Basis(tx) $Basis(ty)]
+	}
+	method translation { } { return [$self translate get] }
+
+	method zoom {{cmd "get"} {zlevel ""}} {
+
+		if {$cmd eq "get" || $zlevel eq ""} {
+
+			;# return at end of f'n
+
+		} elseif {$cmd eq "by"} {
+
+			set Basis(zoom) [expr $Basis(zoom) * $zlevel]
+
+			set Matrix(a)  [expr $Matrix(a)  * $Basis(zoom)]
+			set Matrix(b)  [expr $Matrix(b)  * $Basis(zoom)]
+			set Matrix(c)  [expr $Matrix(c)  * $Basis(zoom)]
+			set Matrix(d)  [expr $Matrix(d)  * $Basis(zoom)]
+			set Matrix(tx) [expr $Matrix(tx) * $Basis(zoom)]
+			set Matrix(ty) [expr $Matrix(ty) * $Basis(zoom)]
+
+		} elseif {$cmd eq "to"} {
+
+			set Basis(zoom) $zlevel
+			$self RebuildMatrix
+		}
+
+		return [list $Basis(zoom)]
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method clone {{tname "%AUTO%"}} {
+	
+		set myClone [math::transform $tname]
+		$self copy to $myClone
+		
+		return $myClone
+	}
+
+	method {copy to} tname { $tname deserialize [$self serialize] }
+
+	method matrix { } { return [array get Matrix] }
+
+	method serialize { } { return [array get Basis] }
+
+	method deserialize definition {
+
+		set basis_defn $definition
+
+		if {[llength $basis_defn] != [llength [array get Basis]]} {
+			error "deserialize: definition size mismatch, data missing?"
+		}
+
+		array set Basis $basis_defn
+		$self RebuildMatrix
+	}
+
+	method {to starbase} { } {
+		variable SBTable
+
+		starbase_init [myvar SBTable]
+		starbase_new  [myvar SBTable] "NAME\tBASIS"
+
+		foreach {key val} [$self serialize] {
+			starbase_rowapp [myvar SBTable] -1 [list $key $val]
+		}
+
+		return [myvar SBTable]
+	}
+
+	method {from starbase} sbTable {
+
+		# NOTE: must uplevel because starbase works in 'upvar' namespace
+		set cols [uplevel "starbase_columns $sbTable"]
+
+		if {$cols ne "NAME BASIS"} {
+			error "$self: invalid starbase columns '$cols'"
+		}
+
+		set nrows [uplevel "starbase_nrows $sbTable"]
+		for {set row 1} {$row <= $nrows} {incr row} {
+			lappend keys [uplevel "starbase_get    $sbTable $row 1"]
+			lappend defn [uplevel "starbase_rowget $sbTable $row"]
+		}
+
+		if {[lsort $keys] ne [lsort [array names Basis]]} {
+			error "$self: invalid starbase names '$keys'"
+		}
+
+		return [$self deserialize [join $defn]]
+	}
+
+	method {to snitStarbase} ssb { $ssb set table [$self to starbase] }
+
+	method {from snitStarbase} ssb { return [$self from starbase [$ssb get table]] }
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	# @syntax:  set t_foo [t_bar plus t_baz] ; $t_foo rotation
+	# @syntax:  t_bar plus t_baz to t_foo    ;  t_foo rotation
+	method plus {t2Name {to ""} {tsumName "%AUTO%"}} {
+
+		set tsum [$self clone $tsumName]
+
+		$tsum rotate    by {*}[$t2Name rotate    get]
+		$tsum scale     by {*}[$t2Name scale     get]
+		$tsum translate by {*}[$t2Name translate get]
+
+		return $tsum
+	}
+	
+	method {apply to} {xylist} {
+	
+		set results { }
+	
+		foreach {x y} $xylist {
+			set x_ [expr $x * $Matrix(a) + $y * $Matrix(c) + $Matrix(tx)]
+			set y_ [expr $x * $Matrix(b) + $y * $Matrix(d) + $Matrix(ty)]
+			lappend results $x_ $y_
+		}
+		
+		return $results
+	}
+	
+	method {apply inverse} {xylist} {
+
+		$self RebuildMInverse
+	
+		set results { }
+	
+		foreach {x y} $xylist {
+			set x_ [expr $x * $MInverse(ia) + $y * $MInverse(ic) + $MInverse(itx)]
+			set y_ [expr $x * $MInverse(ib) + $y * $MInverse(id) + $MInverse(ity)]
+			lappend results $x_ $y_
+		}
+		
+		return $results
+	}
+
+	#=======================================================#
+	# PRIVATE METHODS                                       #
+	#=======================================================#
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method RebuildMatrix { } {
+
+		array set Matrix [array get Identity]
+
+		$self rotate    by 0
+		$self scale     by 1 1
+		$self translate by 0 0
+		$self zoom      by 1
+	}
+
+	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	method RebuildMInverse { } {
+
+		if {[array size MInverse] == 0} {
+			array set MInverse [array get Matrix]
+		} elseif {  \
+		   $MInverse(a)  == $Matrix(a)  && $MInverse(b)  == $Matrix(b)  && $MInverse(u) == $Matrix(u) \
+		&& $MInverse(c)  == $Matrix(c)  && $MInverse(d)  == $Matrix(d)  && $MInverse(v) == $Matrix(v) \
+		&& $MInverse(tx) == $Matrix(tx) && $MInverse(ty) == $Matrix(ty) && $MInverse(w) == $Matrix(w) \
+		} { return }
+
+		set det [expr $Matrix(a) * $Matrix(d) - $Matrix(b) * $Matrix(c)]
+
+		set MInverse(ia)  [expr      $Matrix(d) / $det]
+		set MInverse(ib)  [expr -1 * $Matrix(b) / $det]
+		set MInverse(iu)  0
+
+		set MInverse(ic)  [expr -1 * $Matrix(c) / $det]
+		set MInverse(id)  [expr      $Matrix(a) / $det]
+		set MInverse(iv)  0
+
+		set MInverse(itx) [expr      ($Matrix(c) * $Matrix(ty) - $Matrix(d) * $Matrix(tx)) / $det]
+		set MInverse(ity) [expr -1 * ($Matrix(a) * $Matrix(ty) - $Matrix(b) * $Matrix(tx)) / $det]
+		set MInverse(iw)  1
+	}
+}
+
+proc K { x y } { set x }
+
+proc shift { V } {
+    upvar $V v
+    K [lindex $v 0] [set v [lrange [K $v [unset v]] 1 end]]
+}
+
+proc template:if { args } {
+
+    set cmd [subst { if { [shift args] } { return \[subst {[shift args]}] } }]
+    while { [llength $args] } {
+        switch [shift args] {
+         else   { append cmd [subst   { else { return \[subst {[shift args]}] } }] }
+         elseif { append cmd [subst   { elseif { [shift args] } { return \[subst {[shift args]}] } }] }
+        }
+    }
+
+    return [uplevel $cmd]
+}
+
+proc template:foreach { args } {
+    return [uplevel [subst {
+        set _[info frame] {}
+        foreach [lrange $args 0 end-1] { append _[info frame] \[subst {[lindex $args end]}] }
+        set _[info frame]
+    }]]
+}
+
+proc template:switch { value cases } {
+    foreach { case code } $cases {
+        switch $code {
+               - { lappend body $case - }
+         default { lappend body $case "return \[subst {$code}]" }
+        }
+    }
+
+    return [uplevel [subst { switch $value { $body } }]]
+}
+
+
+interp alias {} : {} template:foreach
+interp alias {} * {} template:switch
+interp alias {} ? {} template:if
+
+
+
+# msg.tcl Message Interface
+#
+# Copyright Smithsonain Institution 2006
+
+package provide msg 2.0
+
+set ::msg_logger	{}
+
+set ::MsgSetting {}
+
+proc msg_debug { args } {
+	global env
+
+    catch {
+	if { $env(MSGDEBUG) != 0 } {
+ 	    puts stderr "[clock format [clock seconds]] $args"
+	}
+    }
+}
+
+proc msg_srvcoro { server name args body } {
+    if { [llength $name] == 2 } {
+	set proc [lindex $name 1]
+	set name [lindex $name 0]
+    } else {
+	set proc $name
+    }
+
+    msg_register $server $name
+    
+    proc           $proc   $args  $body
+    proc ::$server.$name { server sock msgid args } [subst {
+	if { \[info commands ::$name-coro] ne {} } { 
+	    error "command busy: ::$name-coro"
+	}
+	coroutine $name-coro msg_tryproc $proc \$sock \$msgid {*}\$args
+    }]
+}
+
+proc msg_tryproc { proc sock msgid name args } {
+    if { [catch {
+        msg_ack $sock $msgid [$proc {*}$args]
+    } reply] } {
+        msg_nak $sock $msgid $reply
+    }
+}
+
+
+proc msg_abort { server { msgid {} } } {
+    upvar #0 $server S
+
+    set $S(id,$$S(msgid)) -4
+}
+
+proc msg_wait { server msgid { cmd {} } } {
+	msg_debug Wait: $server $msgid
+	upvar #0 $server S
+
+    if { [lindex $S(id,$msgid) 0] == 0 } {
+	vwait ${server}(id,$msgid)
+    }
+
+    msg_debug Wait: $server $msgid continue
+    catch { after cancel $S(to,$msgid) 
+	        msg_debug "Timeout Canceled: $S(to,$msgid)"
+    }
+    #catch { after cancel $S(reopen_timer) }
+
+    set value $S(id,$msgid)
+
+    catch { unset S(id,$msgid) }
+    catch { unset S(to,$msgid) }
+
+    if { [lindex $value 0] == -1 } {
+	error [lrange $value 1 end]
+    }
+    if { [lindex $value 0] == -2 } {
+        error "timeout $msgid $cmd"
+    }
+    if { [lindex $value 0] == -3 } {
+        error "server dead $msgid $cmd"
+    }
+    if { [lindex $value 0] == -4 } {
+        error "msg wait aborted $msgid $cmd"
+    }
+    if { [lindex $value 0] ==  1 } {
+	return  [concat [lrange $value 1 end]]
+    } 
+}
+
+proc msg_waitgroup { server group } {
+    upvar #0 $server S
+
+    set result {}
+    set errors {}
+
+    foreach msgid $S($group) {
+	if { [catch { lappend result [msg_wait $server $msgid] } error] } {
+	    lappend errors $error
+	}
+    }
+    unset S($group)
+
+
+    if { $errors != {} } {
+	error $errors
+    } else {
+        return $result
+    }
+}
+
+proc msg_timeout { server msgid } {
+	msg_debug Timeout: $server $msgid
+	upvar #0 $server S
+
+    set S(id,$msgid) -2
+}
+
+proc msg_reopen { server } {
+	msg_debug Reopen: $server
+	upvar #0 $server S
+
+    set S(up) 0
+    catch { after cancel $S(reopen_timer) }
+
+    if { [catch {
+	set sock [msg_setsock $server]
+        set S($sock) [lindex [fconfigure $sock -peername] 1]
+	set S($sock,tag) -
+    }] } {
+        catch { after cancel $S(reopen_timer) }
+        set S(reopen_timer) [after $S(reopen) "msg_reopen $server"]
+    }
+
+}
+
+proc msg_cmd { server cmd { timeout {} } { sync sync } { code {} } } {
+	upvar #0 $server S
+
+    if { [string compare $sync nowait] } {
+        set msgid $S(N)
+        incr S(N) 2
+    } else {
+	set msgid 0
+    }
+
+    set sock $S(sock)
+    set line [join [concat $msgid $cmd]]
+
+    msg_debug Msg: $line
+
+    if { [catch {
+	if { [catch {
+	    puts $sock $line
+            flush $sock
+	}] } {
+	    if { $S(up) } {
+		set sock [msg_setsock $server]
+		puts $sock $line
+		flush $sock
+	    } else {
+		return -3
+	    }
+	}
+    }] } {
+	msg_kilclient $server $sock
+        set S(reopen_timer) [after $S(reopen) "msg_reopen $server"]
+	error "server down: $server $S(host) $S(port)"
+    }
+
+    if { [string compare $timeout {}] == 0 } {
+	set timeout $S(timeout)
+    }
+
+    if { [string compare $sync nowait] } {
+	set S(id,$msgid) 0
+	set S(to,$msgid) [after $timeout "msg_timeout $server $msgid"]
+    }
+
+    set S(cb,$msgid) $code
+    set S(sy,$msgid) $sync
+
+    if { ![string compare $sync sync] } {
+	msg_wait $server $msgid $cmd
+    } elseif { ![string compare $sync async] } {
+	return $msgid
+    } else {
+	lappend S($sync) $msgid
+	return $msgid
+    }
+}
+
+proc msg_close { server } {
+    upvar #0 $server S
+	close $S(sock)
+    if { [ string compare $S(logfile) NULL ] != 0 } {
+	close $S(logfile)
+    }
+}
+
+proc msg_sock { server } {
+    upvar #0 $server S
+	return $S(sock)
+}
+
+proc msg_getline { server sock } {
+	upvar #0 $server S
+
+    set len 0
+    set err [catch { set len [gets $sock line] }]
+    if { $len < 0 || $err == 1 } {
+	if { $S(type) == 1 } {
+	    msg_debug Kil Server $server EOL From server
+            msg_kilclient  $server $sock 
+	}
+	if { $S(type) == 2 } { 
+	    msg_debug Kil Client $S($sock) cannot read line from client
+            msg_kilclient  $server $sock
+        }
+
+	close $sock
+	set S(sock) ""
+
+	if { $S(type) == 1 } {
+	    set S(connection) Down
+
+	    if { [catch { uplevel #0 $S(done) }] == 1 } {
+		    global errorInfo
+
+		tk_messageBox -icon error -type ok  \
+		      -message "Error executing client done code: $errorInfo"
+	    }
+
+	    catch { after cancel $S(reopen_timer) }
+	    set S(reopen_timer) [after $S(reopen) "msg_reopen $server"]
+
+	}
+	return {}
+    }
+
+    return $line
+}
+
+proc msg_blkget { server name code } {
+	upvar #0 $server S
+	set S($name,blk) $code
+}
+
+proc msg_handle { server sock } {
+	upvar #0 $server S
+
+    set line [msg_getline $server $sock]
+
+    if { [string compare $line {}] == 0 } {
+    	return
+	}
+
+    if { [string match {[+0123456789]*} $line] == 0 } {
+	set line "0 $line"
+    }
+    msg_debug "Handle: $line"
+
+    if { [catch {
+        set msgid  [lindex [split $line] 0]
+        set cmd    [lindex [split $line] 1]
+        set arg    [lindex [split $line] 2]
+    }] } {
+	error "Bad line from client: $line"
+    }
+
+    msg_logmsg $server $sock "cmd" $msgid $cmd $arg
+
+    if { [catch { interp eval $server $cmd $server $sock [string map { [ \\[ $ \\$ } $line] } error] } {
+	msg_nak $sock $msgid $error
+	msg_logmsg $server $sock "err" "$cmd $arg"
+    }
+}
+
+proc msg_tag { server value { timeout {} } { sync sync } } {
+    if { ![string compare $sync {}] } {
+	set sync sync
+    }
+    msg_cmd $server "tag $value" $timeout $sync
+}
+
+proc msg_set { server name value { timeout {} } { sync sync } } {
+    if { ![string compare $sync {}] } {
+	set sync sync
+    }
+    msg_cmd $server "set $name $value" $timeout $sync
+}
+
+proc msg_get { server name { timeout {} } { sync sync } { code {} } } {
+    if { ![string compare $sync {}] } {
+	set sync sync
+    }
+    msg_cmd $server "get $name" $timeout $sync $code
+}
+
+proc msg_list { server { timeout {} } } {
+        upvar #0 $server S
+ 
+    set sock $S(sock)
+
+    msg_cmd $server "lst" $timeout
+
+    set p {}
+    while { 1 } {
+        if { ![string compare				\
+		[set line [msg_getline $server $sock]]  \
+		"----LIST----"] } {
+		break
+	}
+	lappend p "[lindex $line 0] [lindex $line 1] [list [lrange $line 2 end]]"
+    }
+
+    return $p
+}
+
+proc msg_alarmhandler { } {
+	global ALARM
+
+	upvar #0 $ALARM S
+	set S(reopen) 60000
+}
+
+proc msg_alarm { server secs } {
+	upvar #0 $server S
+	global ALARM
+
+  catch { 
+    if { $secs } {
+	set S(sigalarm) [signal get ALRM]
+
+	signal trap ALRM msg_alarmhandler
+	set ALARM $server
+	alarm $secs
+    } else {
+	alarm 0
+	signal set $S(sigalarm)
+    }
+  }
+}
+
+proc msg_aset { args } {
+#	puts "msg_aset <ENTER> (args=$args)"
+}
+
+proc msg_setsock { server } {
+	upvar #0 $server S
+	msg_debug Sock: $server $S(host) $S(port)
+
+    set host $S(host)
+    set port $S(port)
+
+    msg_debug DoSock: $server $S(host) $S(port) $S(reopen)
+    msg_alarm $server 2 
+
+    catch { close $S(sock) }
+    catch { msg_kilclient $server $S(sock) }
+
+
+    if { [catch { set sock [socket $host $port] }] } { 
+	    global errorInfo
+
+	msg_alarm $server 0
+	error "host down : $server $host $port"
+    }
+    msg_debug DoneSock: $server $S(host) $S(port)
+    set S(sock) $sock
+
+    fileevent $sock readable "msg_handle $server $sock"
+    fconfigure $sock -buffering line
+
+    msg_alarm $server 0
+    set $S(up) 0
+
+    if { [catch { uplevel #0 $S(init) }] == 0 } {
+	if { [catch {
+	    # Re-sync the variables in the message map
+	    #
+	    set up $S(up)
+
+	    set wait {}
+
+	    foreach m $S(+vars) { 
+		set var  [lindex $m 0]
+		set name [lindex $m 1]
+		set init [lindex $m 2]
+
+		global   $var
+		upvar #0 $var v
+
+		if { [string compare $init Server] == 0 \
+		 || ([string compare $init Up]     == 0 && $S(up) == 1) } {
+		    lappend wait [msg_get $server $name 30000 resync "msg_aset $var"]
+		}
+		if { [string compare $init Client] == 0 \
+		 || ([string compare $init Up]     == 0 && $S(up) == 0) } {
+		    lappend wait [msg_set $server $name $v 30000 resync]
+		}
+	    }
+	    if { [string compare $wait {}] } { msg_waitgroup $server resync }
+
+	    set #S(up) $up
+	}] != 0 } {
+		close $sock
+		puts "Error syncing mapped vars with $server"
+		error "Error syncing mapped vars with $server"
+	}
+
+	if { [catch {
+	    set wait {}
+
+	    # Re-establish the subscriptions
+	    #
+	    if { [string compare $S(+subs) {}] != 0 } {
+		set wait {}
+
+		foreach sub $S(+subs) {
+		    lappend wait [msg_cmd $server "sub [lindex $sub 0] [lindex $sub 3]" 30000 subscribe]
+		}
+	        if { [string compare $wait {}] } {
+		    if { [catch { msg_waitgroup $server subscribe } reply] } {
+			msg_debug "Error reconnecting subscriptions : $reply"
+		    }
+		}
+	    }
+	}] } {
+		close $sock
+
+		puts "Error re-establishing subscriptions with $server"
+		error "Error re-establishing subscriptions with $server"
+	    }
+    } else {
+		close $sock
+
+		puts "Error in client init code $::errorInfo"
+		error "Error in client init code $::errorInfo"
+    }
+
+    catch { msg_tag        $server [file tail $::argv0] 3000 nowait } reply ;# puts $reply
+
+    # try retry here maybe?
+
+    set S(up) 1
+    set S(connection) Up
+    set S(reopen) 1000
+
+    msg_debug Sock $server: DONE
+    return $sock
+}
+
+proc ackdone { id server index op } {
+    upvar $server S
+
+    set response [lindex $S($index) 0]
+
+    if { $S(up) } {
+	if  { $response == -2 } {
+	    if { $S(hung) == 0 } {
+		set S(hung) 1
+		set S(connection) Hung
+	    }
+	} else {
+	    if { $S(hung) == 1 } {
+		set S(hung) 0
+		set S(connection) Up
+	    }
+	}
+    }
+    if { [catch {
+	trace vdelete  S($index) wu "ackdone $id"
+	unset S($index)
+	after cancel $S(to,${id})
+	catch { unset S(to,${id}) }
+    }] } {
+	puts "ackdone : $reply"
+    }
+}    
+
+proc msg_keepalive { server timeout updatetime} {
+    upvar #0 $server S
+    if { ![info exists S(hung)] } {
+	set S(hung) 0
+    }
+    if { $S(up) } {
+	catch {
+	    set id [msg_cmd $server ack $timeout async]
+
+	    if { [info exists S(id,$id)] } {
+		trace variable S(id,$id) wu "ackdone $id"
+	    }
+	}
+    }
+
+    after $updatetime "msg_keepalive $server $timeout $updatetime"
+}
+
+proc msg_uplevel { code args } {
+	uplevel #0 $code $args
+}
+
+proc msg_subscribe { server name var { code {} } { update {} } { timeout {} } { sync sync } } {
+	msg_debug CSub: $server $name
+	upvar #0 $server S
+
+	if { ![string compare $update {}] } {
+		set update 1
+	}
+
+	set S($name) $var
+	lappend S(+subs) [list $name $var $code $update]
+	if { [string compare $code {}] != 0 } {
+	    trace variable ::$var w [list msg_uplevel $code]
+	}
+
+	if { $S(up) } { catch { msg_cmd $server "sub $name $update" $timeout $sync } }
+}
+
+proc msg_slst { server sock msgid lst } {
+	msg_debug SLst: $server $sock $msgid
+	upvar #0 $server S
+
+	msg_ack $sock $msgid
+
+	puts $sock "server	$server	$S(host):$S(port)"
+
+	foreach { var comment } [array get S P,*] {
+	    msg_debug  "published	[string range $var 2 end]	$comment"
+	    puts $sock "published	[string range $var 2 end]	$comment"
+	}
+	foreach { cmd comment } [array get S R,*] {
+	    msg_debug  "registered	[string range $cmd 2 end]	$comment"
+	    puts $sock "registered	[string range $cmd 2 end]	$comment"
+	}
+	msg_puts $sock ----LIST----
+	msg_logmsg $server $sock lst
+}
+
+proc msg_slog { server log } {
+    msg_log $server $log
+}
+
+proc msg_blk { server name leng { timeout {} } { sync sync } { code {} } } {
+    if { ![string compare $sync {}] } {
+	set sync sync
+    }
+    msg_cmd $server "get $name $leng" $timeout $sync $code
+}
+
+proc msg_sget { server sock msgid get name args } {
+	msg_debug SGet: $server $sock $msgid $name
+	upvar #0 $server S
+
+	if { [catch { set variable $S($name) }] } {
+	    msg_nak $sock $msgid "No variable $name"
+	    return
+	}
+	upvar #0 $variable var
+
+	if { [catch { msg_ack $sock $msgid $var }] } {
+	    puts $::errorInfo
+	    msg_nak $sock $msgid "cannot access $name"
+	}
+	if { [info exists S($name,blk)] } {
+	    msg_debug SGet Call Block: $server $sock $msgid $name : $ S($name,blk)
+	    catch { eval $S($name,blk) $server $sock $msgid } reply; #puts $reply
+	}
+}
+
+proc msg_ssource { server sock msgid set args } {
+	global env
+
+	if [string compare -length 4 $sock file] \
+		return
+
+    	if [catch {
+		set fname [subst [lindex $args 0]]
+		set fd    [open $fname]
+    		eval      [read $fd]
+		close     $fd
+	} reply] {
+		puts $reply
+	}
+}
+
+proc msg_stag { server sock msgid set args } {
+    upvar #0 $server S
+
+    set S($sock,tag) $args
+    msg_ack $sock $msgid
+}
+proc msg_sset { server sock msgid set args } {
+	set name  [lindex $args 0]
+	set value [lrange $args 1 end]
+
+	msg_debug SSet: $server $sock $msgid $name $value
+	upvar #0 $server S
+
+	if { [catch {
+ 	    set variable $S($name)
+	    upvar #0 $variable var
+
+	    set ::MsgSetting $sock
+	    set var $value
+	    set ::MsgSetting {}
+	    msg_ack $sock $msgid
+	}] } {
+	    puts $::errorInfo
+	    msg_nak $sock $msgid "cannot access $name"
+	}
+}
+
+proc msg_sack { server sock msgid ack args } {
+	msg_ack $sock $msgid $args
+}
+
+proc msg_cset { server sock msgid set args } {
+	set name  [lindex $args 0]
+	set value [join [lrange $args 1 end]]
+
+	upvar #0 $server S
+	msg_debug CSet: $server $sock $msgid $name $value ($S($name))
+
+	set S(setting) $name
+
+	if { [catch { set ::$S($name) $value }] } {
+		global errorInfo
+	        puts "Can't set ::$S($name) : $errorInfo"
+	}
+
+	set S(setting) {}
+}
+
+proc msg_cnak { server sock msgid ack args } {
+	upvar #0 $server S
+
+    set S(id,$msgid) "-1 $args"
+
+    catch { unset S(cb,$msgid) }
+    catch { unset S(sy,$msgid) }
+
+    catch { after cancel $S(to,$msgid)
+            msg_debug "CNak Timeout Canceled: $S(to,$msgid)"
+	    unset S(to,$msgid)
+    }
+}
+
+proc msg_cack { server sock msgid ack args } {
+	upvar #0 $server S
+	msg_debug CAck: $server $msgid
+
+    set arg [join $args]
+
+    if { [info exists S(cb,$msgid)] && [string compare $S(cb,$msgid) {}] } {
+        set S(id,$msgid) [eval $S(cb,$msgid) $server $sock $msgid $ack $args]
+	if { ![string compare $S(sy,$msgid) async] } {
+    	    unset S(id,$msgid)
+	}
+    } else {
+        set S(id,$msgid) "1 $arg"
+    }
+
+    catch { unset S(cb,$msgid) }
+    unset S(sy,$msgid)
+
+    catch {
+        msg_debug "CAck Timeout Canceled: $S(to,$msgid)"
+
+	after cancel $S(to,$msgid)
+	unset S(to,$msgid)
+    }
+}
+
+proc msg_nak { sock msgid args } {
+    msg_debug Nak: $sock $msgid $args
+    if { $msgid != 0 } {
+	msg_puts $sock $msgid nak $args
+
+	if { [info exists ::MsgClientMap($sock)] } {
+	    msg_logmsg $::MsgClientMap($sock) $sock "nak" $msgid ack $args
+	}
+    }
+}
+
+proc msg_ack { sock msgid args } {
+    msg_debug Ack: $sock $msgid $args
+    if { $msgid != 0 } {
+	msg_puts $sock $msgid ack [join $args]
+
+	if { [info exists ::MsgClientMap($sock)] } {
+	    msg_logmsg $::MsgClientMap($sock) $sock "ack" $msgid ack $args
+	}
+    }
+}
+
+proc msg_rpy { sock msgid args } {
+    msg_debug Rpy: $sock $msgid $args
+    if { $msgid != 0 } {
+	msg_puts $sock $msgid $args
+
+	if { [info exists ::MsgClientMap($sock)] } {
+	    msg_logmsg $::MsgClientMap($sock) $sock "rpy" $msgid ack $args
+	}
+    }
+}
+proc msg_security { server peer } {
+	upvar #0 $server S
+    msg_checkhost $peer $S(hosts.allow) $S(hosts.deny)
+}
+
+proc msg_checkhost {hostname allow deny} {
+    set host [string tolower $hostname]
+    for {set i 0} {$i <= [expr [llength $allow] - 1]} {incr i 1} {
+	if {[msg_matchone $host [lindex $allow $i]] == 1} {
+	    return 1
+	}
+    }
+    for {set j 0} {$j <= [expr [llength  $deny] - 1]} {incr j 1} {
+	if {[msg_matchone $host [lindex  $deny $j]] == 1} {
+	    return 0
+	}
+    }
+    return 1
+}
+
+
+proc msg_matchone {hostname pattern} {
+
+        set host [split $hostname .]
+        set pat  [split $pattern .] 
+
+        regsub {\*} $pat {.*} pat
+
+	set lenpat  [llength $pat]
+        set lenhost [llength $host]
+
+    if {$lenhost < $lenpat} {
+	return 0
+    }
+    if {$lenpat < $lenhost} {
+	for {set c 0} {$c < [expr $lenhost - $lenpat]} {incr c 1} {
+	    set pat [linsert $pat 0 .]
+	}
+    }	
+    for {set i $lenhost} {$i > 0} {incr i -1} {
+	set j [expr $i - 1]  
+	set phost [lindex $host $j]
+	set ppat [lindex $pat $j]
+	if ![regexp ^$ppat$ $phost] {
+	    if {$ppat == "."} {
+		return 1
+	    } else {
+		return 0
+	    }
+	}
+    }
+    return 1
+}
+
+
+
+
+proc msg_accept { server sock addr port } {
+	upvar #0 $server S
+
+    set peer [lindex [fconfigure $sock -peername] 1]
+    set S($sock) $peer
+    set S($sock,tag) -
+
+    set ::MsgClientMap($sock) $server
+
+    msg_debug New Client from $peer
+
+    if { [msg_security $server $peer] == 1 } {
+	fileevent $sock readable "msg_handle $server $sock"
+	fconfigure $sock -buffering line
+	set S($sock,tag) -
+	msg_logmsg $server $sock "new"
+    } else {
+	msg_debug Kil Client no permission for $peer
+	msg_logmsg $server $sock "nak" "permission denied"
+	close $sock
+    }
+}
+
+proc msg_init { server address type } {
+	global env
+	upvar #0 $server S
+
+
+    if { [string compare $address {}] == 0 } {
+	set name [string toupper $env($server)]
+    } else {
+	set name $address
+    }
+
+    set host [lindex [split $name : ] 0]
+    if { [string compare $host "."] == 0 } {
+	set host [info hostname]
+    }
+    set port [lindex [split $name : ] 1]
+
+    set S(server)	$server
+    set S(up) 		    0
+    set S(connection) Down
+    set S(timeout) 	 5000
+    set S(reopen)  	 1000
+    set S(hosts.allow) $host
+    set S(hosts.deny)  { * }
+    set S(logfile)      NULL
+    set S(logname)      NULL
+    set S(N) 		$type
+
+    set S(type) 	$type
+    set S(host) 	$host
+    set S(port) 	$port
+    
+    set S(setting)	{}
+
+    msg_debug Init: $server name: $name host: $host port: $port
+
+    catch { interp delete $server }
+    #interp create -safe $server
+    interp create $server
+}
+
+proc msg_down { server } { 
+	upvar #0 $server S
+
+    set sock $S(sock)
+    close $sock
+
+    set clients ""
+    catch { set clients $S(+$name) }
+
+    foreach sock $clients {
+	close $sock
+    }
+}
+
+proc msg_up { server } { 
+	msg_debug Up: $server
+	upvar #0 $server S
+
+    set msginit .
+    catch { set msginit $::env(MSGINITDIR) }
+    catch { set msginit $::env(MSGINIT) }
+
+    if { [file exists $msginit/[string tolower $server].rc] } {
+	msg_debug $server "run $msginit/[string tolower $server].rc"
+	msg_fakclient $server $msginit/[string tolower $server].rc
+    } else {
+	msg_debug $server "$msginit/[string tolower $server].rc not found"
+    }
+
+    set port $S(port)
+    set S(sock) [socket -server "msg_accept $server" $port]
+}
+
+proc msg_isup { server } {
+	upvar #0 $server S
+
+	return $S(up)
+}
+
+proc msg_unknown { command server sock msgid args } {
+	puts $args
+	msg_nak $sock $msgid "$server : unknown command : $msgid $command $args"
+}
+
+proc msg_date {} {
+	clock format [clock seconds] -format "%Y%m%d.%T"
+}
+
+proc msg_server { server { address {} } { log {} } } {
+    upvar #0 $server S
+    global msg_logger
+    msg_init $server $address 2
+    msg_log $server $log
+    
+    interp eval $server rename set \{\}
+    interp alias $server tag    {} msg_stag
+    interp alias $server set    {} msg_sset
+    interp alias $server get    {} msg_sget
+    interp alias $server lst    {} msg_slst
+    interp alias $server sub    {} msg_ssub
+    interp alias $server ack    {} msg_sack
+    interp alias $server log    {} msg_slog
+    interp alias $server source {} msg_ssource
+    interp alias $server spargs {} msg_srvproc_arglst
+
+    interp alias $server unknown {} msg_unknown
+
+    msg_publish $server log msg_logger
+}
+
+proc msg_client { server { init { } } { done { } } { address {} } } {
+	upvar #0 $server S
+
+    if { [info exists ::$server] } {
+	puts stderr "Global variable $server exists : cannot open client connection"
+	return
+    }
+    msg_init $server $address 1
+
+    set S(init) $init
+    set S(done) $done
+    set S(sock) ""
+    set S(+subs) ""
+    set S(+vars) ""
+
+    interp eval $server rename set _set
+    interp alias $server set {} msg_cset
+    interp alias $server ack {} msg_cack
+    interp alias $server blk {} msg_cack
+    interp alias $server nak {} msg_cnak
+
+    msg_reopen $server
+}
+
+# Server side access control
+#
+proc msg_allow { server allow } {
+	upvar #0 $server S
+
+    set S(hosts.allow) $allow
+}
+proc msg_deny { server deny } {
+	upvar #0 $server S
+
+    set S(hosts.deny)  $deny
+}
+
+# Server side bindings
+#
+proc msg_register { server command { comment {} } { proc {} } } {
+    if { ![string compare $proc {}] } { set proc $server.$command }
+
+    upvar #0 $server S
+
+    set S(R,$command) $comment
+    $server alias $command $proc
+}
+
+proc msg_publish { server name { var {} } { code {} } { comment {} } } {
+	upvar #0 $server S
+
+    if { [info exists S($name)] } {
+	puts "msg warning $name already published from $var"
+	return
+    }
+    set S($name)       $var
+    set S(+$name)      {}
+    set S($name,cache) {}
+    set S(P,$name) $comment
+    upvar #0 $var v
+
+    if { ![info exists v] } {
+	set v {}
+    }
+    if { [string compare $code {}] != 0 } {
+	trace variable v rw $code
+    }
+    trace variable v w "msg_postvar $server $name"
+
+    msg_debug  "publish	$name from $var"
+}
+
+proc msg_postvar { server name var index op } {
+    msg_post $server $name
+}
+
+# Lowest level output
+#
+# Lowest level output
+#
+proc msg_puts { sock args } {
+        msg_alarm $sock 3
+        puts $sock [join $args]
+        msg_alarm $sock 0
+}
+
+proc msg_setvar { server name code timeout sync variable indx op } {
+	upvar #0 $server S 
+	upvar $variable value
+
+    if { [string compare $name $S(setting)] } {
+	if { $S(up) == 1 } {
+	    if { $op == "r" } {
+		set value [msg_get $server ${name} $timeout $sync]
+	    }
+	    if { $op == "w" } {
+		msg_set $server ${name} $value $timeout $sync
+	    }
+	}
+    } else {
+	if { [string compare $code {}] } {
+	   uplevel #0 $code $variable $indx $op
+	}
+    }
+}
+
+proc msg_variable { server name var mode 
+			{ def 0 } 
+			{ init {} }
+			{ code {} } 
+			{ timeout {} }
+			{ sync sync }
+		  } {
+	upvar #0 $server S
+
+	global    $var 
+	upvar #0  ${var}   v
+
+	if { [info exists  v] == 0 } { 
+	    set $var $def
+	}
+
+	set S($var) $name
+	set S($var,value) $v
+
+	lappend S(+vars) [list $var $name $init]
+	if { $S(up) } {
+	    if { ![string compare $init Server]
+	      || ![string compare $init Up] } {
+		set $S(setting) $name
+		set $var [msg_get $server $name]
+		set $S(setting) {}
+	    }
+	}
+
+	trace variable $var $mode [list msg_setvar $server $name $code $timeout $sync]
+}
+
+proc msg_mapvar { server Map } {
+ foreach m $Map {
+        set var  [lindex $m 0]
+        set name [lindex $m 1]
+        set def  [lindex $m 2]
+        set init [lindex $m 3]
+
+	if { [string compare $init {}] == 0 } {
+	    set init Up
+	}
+ 
+	msg_variable $server $name $var rw $def $init
+ }
+}
+
+proc msg_log {server log} {
+    upvar #0 $server S
+    if { [string compare $log {} ] != 0 } {
+	if { [file exists $log] } {
+	    set S(logname) $log
+	    set S(logfile) [open $log a]
+	    fconfigure $S(logfile) -buffering line
+	}
+    }
+}
+
+proc msg_logmsg {server sock type args} {
+    upvar #0 $server S
+
+    if { $S(type) == 1 } { return } 
+
+    global msg_logger
+
+    set date [msg_date]
+
+    if { [string compare $S(logfile) NULL] != 0} {
+	puts $S(logfile) $msg_logger
+    }
+    set msg_logger "$date $server $S(host):$S(port) $S($sock) $S($sock,tag) $type $args"
+}
+
+#
+# Enhancements to msg.tcl to impliment subscription value
+# caching and update as the C server does.
+#
+proc msg_ssub { server sock msgid sub name { update 1 } } {
+	msg_debug SSub: $server $sock $msgid $name
+	upvar #0 $server S
+
+	if { [catch {
+            upvar #0 $S($name) var
+
+	    if { [string compare $S($name) {}] == 0 } {
+		error "No variable $name"
+		return
+	    } }] == 1 } {
+		error "No variable $name"
+	}
+
+        lappend S(+$sock) $name
+	lappend S(+$name) $sock
+
+	set S($name,$sock,update) [expr int($update * 1000)]
+	set S($name,$sock,lastup) [clock clicks -milliseconds]
+	set S($name,$sock,after)  {}
+
+	if { $update < 0 } {
+	    set S($name,$sock,after) [after [expr -($update)] \
+			"msg_postafter $server $sock $name"]
+	}
+
+	msg_ack $sock $msgid $var
+	if { "$name" != "log" } { catch { msg_puts $sock 0 set $name $var } }
+}
+
+proc msg_postafter { server sock name } {
+	upvar #0 $server S
+	upvar #0 $S($name) var
+
+	msg_debug PstA: $server $sock $name $var
+
+	catch {
+	    msg_puts $sock 0 set $name $var
+	    set S($name,$sock,lastup) [clock clicks -milliseconds]
+	}
+
+	set update $S($name,$sock,update)
+
+	if { $update < 0 } {
+	    set S($name,$sock,after) [after [expr -($update)] \
+			"msg_postafter $server $sock $name"]
+	} else {
+	    set S($name,$sock,after) {}
+	}
+}
+
+proc msg_post { server name { post 1 } } {
+	upvar #0 $server S
+	upvar #0 $S($name) var
+
+#	msg_debug Post: $name $var
+
+    set change [string compare $S($name,cache) $var]
+    set clock  [clock clicks -milliseconds]
+    set S($name,cache) $var
+
+
+    foreach sock $S(+$name) {
+	if { ![string compare $sock $::MsgSetting] } {
+	    set S($name,$sock,lastup) $clock
+	    continue
+	}
+	#msg_debug Post: $sock $name $var
+
+	set update $S($name,$sock,update)
+
+	if { $update > 0				\
+	  && $change					\
+	  && ![string compare $S($name,$sock,after) {}] } {
+
+	    set nextup [expr ($S($name,$sock,lastup)	\
+		            + $S($name,$sock,update)) - $clock]
+
+	    if { $nextup < 0 } { set nextup 0 }
+
+	    set S($name,$sock,after) [after $nextup 	\
+			"msg_postafter $server $sock $name"]
+	    if { "$name" != "log" } {
+		msg_logmsg $server $sock Set $name $var
+	    }
+	}
+	if { $post && $update == 0 } {
+	    catch {
+		msg_puts $sock 0 set $name $var
+		if { "$name" != "log" } {
+		    msg_logmsg $server $sock Set $name $var
+		}
+	        set S($name,$sock,lastup) $clock
+	    }
+	}
+    }
+}
+
+proc msg_kilclient { server sock } {
+	    msg_debug Kil Server $server $sock
+
+    upvar #0 $server S
+
+    catch { unset ::MsgClientMap($sock) }
+
+    msg_logmsg $server $sock "kil"
+    foreach timer [array names S to,*] {
+    	catch { after cancel $S($timer) }
+	unset S($timer)
+    }
+    foreach msgid [array names S {id,[0-9]*}] {
+    	catch { set S($msgid) -3 }
+    }
+    if { [info exists S(+$sock)] } {
+	foreach name $S(+$sock) {
+	    set ix [lsearch -exact $S(+$name) $sock]
+	    set S(+$name) [lreplace $S(+$name) $ix $ix]
+
+	    catch { after cancel $S($name,$sock,after) }
+
+	    catch { array unset S($name,$sock,update) }
+	    catch { array unset S($name,$sock,lastup) }
+	    catch { array unset S($name,$sock,after)  }
+	}
+	catch { array unset S(+$sock) }
+    }
+}
+
+proc rx { exp str rep } {
+     regsub -all -- $exp $str $rep rx
+     return $rx
+}
+
+proc msg_srvproc { server name args body } {
+    msg_register $server $name
+
+    proc $name $args $body
+    set a {}
+    foreach arg $args { lappend a [lindex $arg 0] }
+
+    catch { if { [lindex $a end] eq "args" } { set a [join [lreplace $a end end "{*}args"]] }  }	; # This makes is work for 8.5+ and a nop for 8.4
+
+    proc $server.$name [concat s sock msgid cmd $args] [subst {
+        msg_ack \$sock \$msgid \[[concat $name [rx {([_a-zA-Z0-9]+)} $a {$\1}]]]
+    }]
+}
+
+proc msg_fakclient { server file } {
+	upvar #0 $server S
+
+    set fake [open $file r]
+
+    set S($fake) $file
+    set S($fake,tag) -
+    fconfigure $fake -buffering line
+    fileevent $fake readable "msg_handle $server $fake"
+}
+
+proc msg_srvproc_arglst {server sock msgid spargs procname} {
+	msg_debug SPArgs: $server $sock $msgid $procname
+	set arglst ""
+	set pname  ${server}.$procname
+
+	# if procname not defined, nak
+	if ![llength [info procs $pname]] {
+		msg_nak $sock $msgid "srvproc $procname not defined"
+		return
+	}
+
+	# get arguments, reconstruct default values
+	foreach arg [info args $pname] {
+		if [info default $pname $arg X] {
+			lappend arglst [list $arg $X]
+		} else {
+			lappend arglst $arg
+		}
+	}
+
+	# return complete (+ defaults) argument list
+	msg_ack $sock $msgid [list $arglst]
+}
+
+proc msg_cliproc { server procname {retdef false} {timeout ""} } {
+	msg_debug CliProc: $server $procname
+
+	# get arguments for this server-side proc
+	set args [msg_cmd $server "spargs $procname"]
+	regexp {^s sock msgid cmd (.*)$} $args -> args
+
+	# generate $<argname> for the local body
+	foreach arg $args {
+		set arg [lindex $arg 0]
+		lappend dargs "\$$arg"
+	}
+	set body [subst -nocommands {
+		return [msg_cmd $server "$procname $dargs" $timeout]
+	}]
+
+	# make/return the local (copy) procedure
+	set procdef [list proc $procname $args $body]
+
+	if $retdef {
+		return $procdef
+	} else {
+		uplevel $procdef
+	}
+}
+
+proc msg_cliproc_all { server } {
+	msg_debug CliProcAll: $server
+
+	set newprocs ""
+
+	# run through list of server defines
+	msg_list $server lst
+	foreach defn $lst {
+
+		# grab type and name of definition
+		set type [lindex $defn 0]
+		set name [lindex $defn 1]
+
+		# if it's not registered (a proc), skip
+		if ![string equal $type "registered"] \
+			continue
+
+		# grab and run a cliproc definition
+		lappend newprocs $name
+		uplevel [msg_cliproc $server $name true]
+	}
+
+	# return list of defined (copy) procedures
+	return $newprocs
+}
+
+namespace eval preprocess {
+#
+# PMAC States
+#
+
+defn func RawPosition { Axis } {								  \
+    (([${Axis}ActualCts  ] + [${Axis}BiasCts]) / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
+}
+
+defn func SetError { cName err } {
+    if ( [${cName}Error] = [Err_ALLOK] )
+	[${cName}Error]  = $err
+	[${cName}Check]  = 0
+	[${cName}Busy ]  = 0
+	[${cName}Done ]  = 1
+    endif
+}
+
+defn func ProgError {cNumber err} {
+    [SetError $cNumber $err]
+
+    DWELL 100
+
+    [ForceBrake $cNumber]
+    STOP
+}
+
+
+#
+# Brake Commands
+#
+defn func ReleaseBrake { cName } {
+    [${cName}BrakeTmp] = 0
+
+    [foreachCSMotor $cName {
+	[${Axis}BrakeSave] = [${Axis}Brake]
+
+	if ( [${Axis}Brake] = 0 )
+     	    [${cName}BrakeTmp]  = 1
+	    [${cName}BrakeTimer]=[${cName}BrakeTimeout]
+	    [${Axis}Brake]=1
+	endif
+    }]
+
+    if ( [${cName}BrakeTmp] = 1 )
+	DWELL 100
+    endif
+}
+
+defn func ForceBrake {cName} {
+    [foreachCSMotor $cName {
+	[${Axis}Brake] = 0; Set $Axis brake
+    }]
+}
+
+defn func SetBrake {cName} {
+    if ( [BrakeOverride] = 0 )	; Brake Override
+	[foreachCSMotor $cName {
+	    [${Axis}Brake] = [${Axis}BrakeSave]	; Set $Axis brake
+	}]
+    endif
+}
+
+defn func SingleMove {Axis Here} {
+    [${Axis}AxisLetter]($Here)
+}
+defn func MultiMove {cName} {
+    [join [foreachCSMotor $cName \
+	{[${Axis}AxisLetter]([${Axis}Desired])}
+    ]]
+}
+
+defn func ChekHome {Axis} {
+	if ([${Axis}Homed] = 0)	; Check Homed
+	    [ProgError [${Axis}Coord] [ErrNotHomed]]
+	endif
+}
+
+defn func ChekEStop {Axis} {
+	if ([EStop] = [EStopErrorState])
+	    [ProgError [${Axis}Coord] [ErrEStop]]
+	endif
+}
+
+defn func ChekServoPower {Axis} {
+	if ([ServoPower] = 0)	; ServoPower
+	    [ProgError [${Axis}Coord] [ErrServoPower]]
+	endif
+}
+
+defn func ChekEncodPower {Axis} {
+	if ([EncoderPower] = 0)	; Encoder Power
+	    [ProgError [${Axis}Coord] [ErrEncoderPower]]
+	endif
+}
+
+defn func ChekBrakePower {Axis} {
+	if ([BrakePower] = 0)	; Brake Power
+		[ProgError [${Axis}Coord] [ErrBrakePower]]
+	endif
+}
+
+defn func ChekDesired {Axis} {
+    if ([${Axis}HasLimits] = 1 or [${Axis}HasCamLimits] = 1)		; Has Limits
+	if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software PLimit
+	    if ([${Axis}Desired] > [${Axis}PLimPos])			; Plimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	endif
+	if ([${Axis}HomeToMLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software MLimit
+	    if ([${Axis}Desired] < [${Axis}MLimPos])			; MLimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	endif
+    endif
+}
+
+defn func ChekMotorTemp {Axis} {
+	; ... empty ChekMotorTemp ($Axis)
+}
+
+defn func SetupChecks { Axis } {
+	; ... empty SetupChecks ($Axis)
+}
+
+defn func ChekChecks { Axis } {
+    if ( [${Axis}SkipChecks] = 0 )	; Skip checks
+	[ChekEStop      $Axis]
+	[ChekServoPower $Axis]
+	[ChekEncodPower $Axis]
+	[ChekBrakePower $Axis]
+	[SetupChecks    $Axis]
+	[ChekMotorTemp  $Axis]
+    endif
+}
+
+#
+# Timer Commands
+#
+defn func WaitForCS { cName } {
+	while ( [${cName}InPosition] = 0 )
+		; do nothing
+	endwhile
+}
+
+defn func SetTimer { cName } {
+	[${cName}TimeoutTimer] = [${cName}Timeout] * [CYCLES_PER_MSEC] * 1000
+	[${cName}MoveStart]    = [${cName}TimeoutTimer]
+}
+
+defn func RecTimer { cName } {
+	[${cName}MoveTime] = ([${cName}MoveStart] - [${cName}TimeoutTimer]) / [CYCLES_PER_MSEC] ; move time diff. in msec
+}
+
+
+#
+# Miscellaneous
+#
+defn func DefineMotors { } {
+	[foreachMotor {
+		; motor definition for axis ${Axis}
+		&[${Axis}CNumber]
+		#[${Axis}Motor]->[${Axis}Scale][${Axis}AxisLetter]+0
+	}]
+}
+
+#
+# Home Commands
+#
+defn func Home { Axis } {
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] | DLR#020000
+	HOME[${Axis}Motor]
+	DWELL 50 ;# wait for poscap to settle :(
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+}
+
+defn func HomeZ { Axis } {
+	HOMEZ[${Axis}Motor]
+}
+
+defn func HomeTiming { Axis } {
+	[${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+	[${Axis}iHomeAccTime] = [${Axis}AccTime]
+	[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
+}
+
+defn func HomeInit { Axis } {
+	Lin Inc
+
+	[SetTimer [${Axis}Coord]]
+	[[${Axis}Coord]Error] = [Err_ALLOK]
+	[[${Axis}Coord]Check] = 1
+
+	[${Axis}Homed     ] = 0
+	[ChekChecks $Axis]
+
+	[HomeTiming  $Axis]
+
+	F([${Axis}FeedRate])
+	TA([${Axis}AccTime])
+	TS([${Axis}AccSCur])
+
+	[ReleaseBrake [${Axis}Coord]]
+
+}
+
+defn func HomeToLimit {Axis Limit} {
+    if ([${Axis}HasLimits] = 1 and [${Axis}HomeTo${Limit}Limit] = 1)	; Home to $Limit
+	[${Axis}${Limit}LimPos] = 0
+
+	if ([${Axis}${Limit}LimBit] = 1)
+	    [SingleMove $Axis "[${Axis}LimNudge] * [${Limit}LimitFlip] * -1"]
+	    [WaitForCS [${Axis}Coord]]
+
+	    if ([${Axis}${Limit}LimBit] = 1)
+		[ProgError [${Axis}Coord] [ErrLimitAtHome]]
+	    endif
+	endif
+
+	[${Axis}iHomeTrig] = [${Axis}${Limit}HomeLimTrig]
+	[${Axis}iHomeFlag] =        [${Limit}HomeLimFlag]
+
+	[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] * [${Axis}${Limit}LimitFlip] / 1000
+	[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters
+
+	[Home $Axis]
+
+	[${Axis}${Limit}LimPos] = [${Axis}PosCapture] / [${Axis}Scale]
+	[${Axis}LastLimPos]     = [${Axis}${Limit}LimPos]
+
+	if ( [${Axis}${Limit}LimitMove] != 0 ) 
+	    [SingleMove $Axis [${Axis}${Limit}LimitMove]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+    endif
+}
+
+defn prog Home {Axis} {
+	[HomeInit $Axis]
+
+	[: Limit [${Axis}HomeToLimits] {
+	    [HomeToLimit $Axis $Limit]
+	}]
+
+	if ( [${Axis}HomeOff] != 0 ) 
+	    [SingleMove $Axis [${Axis}HomeOff]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+
+	[HomeZ $Axis]
+
+	if ( [${Axis}HomeAfter] != 0 ) 
+	    [SingleMove $Axis [${Axis}HomeAfter]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+
+
+ 	if ( [${Axis}Scale] > 0 )
+	    [${Axis}PLimPos] = [${Axis}PLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
+	    [${Axis}MLimPos] = [${Axis}MLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
+	else
+	    [${Axis}PLimPos] = [${Axis}LastLimPos] - [${Axis}PLimPos]    - [${Axis}HomeOff]
+	    [${Axis}MLimPos] = [${Axis}LastLimPos] - [${Axis}MLimPos]    - [${Axis}HomeOff]
+	endif
+
+	[${Axis}Homed]      = 1
+	[${Axis}Desired]    = [${Axis}Actual]
+
+	[MoveDone [${Axis}Coord]]
+}
+
+defn func MoveInit { cName } {
+    [SetTimer   $cName]
+    [${cName}Error] = [Err_ALLOK]
+    [${cName}Check] = 1
+
+    [ReleaseBrake ${cName}]
+}
+
+defn func MoveInitAxis { Axis } {
+    if ([${Axis}HasLimits] = 1)
+	    [${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+    endif
+
+    [ChekHome      $Axis]
+    [ChekChecks    $Axis]
+    [${Axis}MoveChecks  ]
+}
+
+defn func MoveDone { cName } {
+    DWELL 0
+    [SetBrake $cName]
+
+    [${cName}Check] = 0
+    [${cName}Done ] = 1
+    [RecTimer   $cName]
+}
+
+proc MultiFrax { cName } {
+	variable fVar
+	variable taVar
+	variable tsVar
+
+	foreachCSMotor $cName {
+		[variable fVar  [${Axis}FeedRate]]
+		[variable taVar [${Axis}AccTime ]]
+		[variable tsVar [${Axis}AccSCur ]]
+	}
+
+	return "FRAX
+		F($fVar)
+		TA($taVar)
+		TS($tsVar)
+		"
+}
+
+defn func Frax { Axis } {
+    FRAX
+    F([${Axis}FeedRate])
+    TA([${Axis}AccTime])
+    TS([${Axis}AccSCur])
+}
+
+defn prog MoveAxis { Axis } {
+    [Frax       $Axis]
+    [SingleMove $Axis [${Axis}Desired]]
+    [WaitForCS  [${Axis}Coord]]
+
+    [MoveDone   [${Axis}Coord]]
+}
+defn prog MoveAxisAbs { Axis } {
+    lin abs
+
+    [foreachCSMotor [${Axis}Coord] {
+	[MoveInitAxis $Axis]
+        [ChekDesired   $Axis]
+    }]
+
+    [MoveInit [${Axis}Coord]]
+    call [MoveAxis${Axis}]
+}
+defn prog MoveAxisInc { Axis } {
+    lin inc
+
+    [foreachCSMotor [${Axis}Coord] {
+	[MoveInitAxis $Axis]
+    }]
+
+    [MoveInit [${Axis}Coord]]
+    call [MoveAxis${Axis}]
+}
+
+
+defn prog Move { cName } {
+    [MoveInit  $cName]
+
+    [MultiFrax $cName]
+    [MultiMove $cName]
+    [WaitForCS $cName]
+
+    [MoveDone  $cName]
+}
+
+defn prog MoveAbs { cName } {
+    lin abs
+
+    [foreachCSMotor $cName {
+	[MoveInitAxis $Axis]
+        [ChekDesired   $Axis]
+    }]
+
+    call [Move${cName}]
+}
+defn prog MoveInc { cName } {
+    lin inc
+
+    [foreachCSMotor $cName {
+	[MoveInitAxis $Axis]
+    }]
+
+    call [Move${cName}]
+}
+
+defn func PLCError { cName err } {
+    if ( [${cName}Error] = [Err_ALLOK] )
+	[${cName}Error] = $err
+	[${cName}Check] = 0
+	[${cName}Busy ] = 0
+	[${cName}Done ] = 1
+
+	[SetBrake $cName]
+    endif
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+# Set up PMAC State in DPRAM and start other PLCs.
+defn plc PLCInit { } {
+	disable plc 1..31
+
+	[set cmd ""
+	foreach plc $::PMAC_defn(plc) {
+	    if {[llength [info args ${plc}PLC]] == 1} {
+		foreach {X Y mName Z} $::AllMotors {
+			append cmd "ENABLE PLC [$plc$mName]	; $plc $mName\n"
+		}
+
+	    } elseif {[llength [info args ${plc}PLC]] == 2} {
+		foreach {cName cNumber} $::AllCoords {
+			append cmd "ENABLE PLC [$plc$cName]	; $plc $cName\n"
+		}
+
+	    } else {
+		append cmd "ENABLE PLC [$plc]	; $plc\n"
+	    }
+	}
+	set cmd]
+	
+	DISABLE PLC [PLCInit]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc Copy { } {
+    $::CopyPLCBody
+
+    [foreachMotor {
+	[${Axis}Actual] = [? [${Axis}IsRotary] { ( }] [RawPosition $Axis] [? [${Axis}IsRotary] { + 0.0005 ) % 360.000 }] ; $Axis
+    }]
+
+    [ClockIn_msec] = ([ServoClock] * [ServoInterTime]) / (1    * 8388608)
+    [ClockIn_sec ] = ([ServoClock] * [ServoInterTime]) / (1000 * 8388608)
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc Monitor { cName cNumber } {
+	ADDRESS &$cNumber
+
+	if ( [${cName}Running] = 1 and [${cName}Check] = 1 and [${cName}TimeoutTimer] < 0 )
+	    [PLCError $cName [ErrTimeout]]
+	endif
+
+	if ([join [foreachCSMotor $cName {
+		{[${Axis}Brake] = 1}
+	}] " or "]) 							; if there is an open brake
+	    if ([${cName}Running] = 1) 					; if program running, reset brake timeout
+		[${cName}BrakeTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
+	    else
+		if ( [${cName}BrakeOverride] = 0 and [${cName}BrakeTimer] < 1 ) ; if not overriden and braketimer out
+		    [foreachCSMotor $cName { ; for motor $mName
+			if ( [${Axis}Brake] = 1 ) 
+			    ADDRESS #$mNumber
+			    COMMAND "[${Axis}Brake] = 0"
+			    COMMAND "K"
+			endif
+		    }]
+
+		    [PLCError $cName [ErrBrakeTimeout]]
+		endif
+	    endif
+	endif
+
+	[foreachCSMotor $cName {
+	    if ( [${Axis}HasLimits] = 1 and [${Axis}PLimBit] = 1 and [${Axis}MLimBit] = 1 )
+		[${Axis}Homed] = 0
+		[PLCError $cName [ErrLimits]]
+	    endif
+	}]
+
+	if ( [${cName}Running] != 1 and [${cName}Check] = 1 )	; CS Check but not Running??
+	    [foreachCSMotor $cName {
+		if ([${Axis}StopLim] = 1 and [${Axis}HasTrigger] = 0)
+		    [PLCError $cName [ErrStopLim]]
+		endif
+		if ([${Axis}FolErr] = 1 ) 
+		    [PLCError $cName [ErrFolErr]]
+		endif
+		if ([${Axis}AmpFault] = 1 ) 
+		    [PLCError $cName [ErrAmpFault]]
+		endif
+		if ([${Axis}OLop] = 1 )
+		    [PLCError $cName [ErrOpenLoop]]
+		endif
+	    }]
+
+	    [PLCError $cName [ErrNotRunning]]
+	endif
+}
+
+
+defn plc BusyWatchdog { } {
+	; disable amp if CS program not running (CS not busy)
+	[foreachCoord {
+	if ( [${cName}Busy] = 0 and [${cName}Running] = 0 ) ; for CS $cName
+
+	    [foreachCSMotor $cName {
+		; kill if not open loop and not amp override for motor $mName
+		if ( [${Axis}OLop] = 0 and [AmpOverride] = 0)
+			ADDRESS #$mNumber
+			COMMAND "K"
+		endif
+	    }]
+	endif
+	}]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+append ::PreConfigBody ""
+
+defn func PreConfig { } {
+
+	[PMACCardNumber] = 0
+	[SerialPortMode] = 0
+	[CtlPanelDisabl] = 1
+	[IOHandshakeCtl] = 2
+	[CommIntegrity ] = 0
+	[PMACPLCsActive] = 0
+	[ErrorReporting] = 1
+	[ProgListingFrm] = 2
+
+	A
+	close
+	endgather
+	delete gather
+	define gather 6000
+	&1
+
+	[foreachCoord {
+		[${cName}PrgStepModeCtl] =  1
+		[${cName}BrakeTimeout]   = 30
+		[${cName}Error]          =  0
+	}]
+	[foreachMotor {
+		[${Axis}Brake      ] = 0
+		[${Axis}EncoderEnbl] = 1
+	}]
+
+	[subst $::PreConfigBody]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+append ::PostConfigBody ""
+
+defn func PostConfig { } {
+
+	[MoveCalculTime] = 0
+
+	[ServoPower  ] = 1
+	[EncoderPower] = 1
+
+	[PMACPLCsActive] = 3
+
+	DISABLE PLC 1..31
+	ENABLE PLC [PLCInit]
+
+	[subst $::PostConfigBody]
+}
+
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn func InitSequence {cName} {
+	[SeqCommand ]=[CommandEND]+1
+	[SeqArrayPtr]=[SeqArrayStart]
+}
+defn func NextSeqCommand {cName} {
+	[SeqCommand ]=Q([SeqArrayPtr])
+	[SeqArrayPtr]=[SeqArrayPtr]+1
+}
+defn func NextSeqArgument {cName} {
+	[SeqArgument]=Q([SeqArrayPtr])
+	[SeqArrayPtr]=[SeqArrayPtr]+1
+}
+defn func PrevSeqElement {cName} {
+	[SeqArrayPtr]=[SeqArrayPtr]-1
+}
+
+defn prog MoveSeq {cName cNumber} {
+	[MoveInit $cName]
+
+
+	[InitSequence $cName]
+
+	while ([SeqCommand] != [CommandEND])
+
+		[NextSeqCommand  $cName]
+		[NextSeqArgument $cName]
+
+		[foreach axTag {A B C U V W X Y Z} {
+			if [catch {$cNumber$axTag}] continue
+			append moveAx "
+
+		; case -- a move (motor $axTag) request
+		if ([SeqCommand] = [CommandMOVE$axTag])
+			[[$cNumber$axTag]Desired] = [SeqArgument]
+			[SingleMove [$cNumber$axTag] [[$cNumber$axTag]Desired]]
+		endif"
+		}
+		set moveAx]
+
+		; case -- a move (all) request
+		if ([SeqCommand] = [CommandMOVECS])
+			[foreachCSMotor $cName {
+				[${Axis}Desired] = [SeqArgument]
+				[NextSeqArgument $cName]
+			}]
+
+			[PrevSeqElement $cName]
+			[MultiMove $cNumber]
+		endif
+
+		; case -- a dwell request
+		if ([SeqCommand] = [CommandDWELL])
+			dwell([SeqArgument])
+		endif
+
+		; case -- change in feedrate
+		if ([SeqCommand] = [CommandFEEDRATE])
+			F([SeqArgument])
+		endif
+
+		; case -- change in scurve time
+		if ([SeqCommand] = [CommandSCURVE])
+			TS([SeqArgument])
+		endif
+
+		; case -- set the CS countdown timer
+		if ([SeqCommand] = [CommandSETTIMER])
+			[${cName}TimeoutTimer] = [SeqArgument] * [CYCLES_PER_MSEC]
+			[dbg8] = [ClockIn_msec]
+		endif
+
+		; case -- wait for the CS countdown timer
+		if ([SeqCommand] = [CommandWAITTIMER])
+			while ([${cName}TimeoutTimer] > 0)
+				; do nothing
+			endwhile
+
+			[PrevSeqElement $cName] ; takes no arguments
+			[dbg9] = [ClockIn_msec]
+		endif
+
+	endwhile
+
+	[WaitForCS $cName]
+	[MoveDone  $cName]
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn prog MoveTrigger {cName cNumber} {
+	[${cName}Error] = [Err_ALLOK]
+	[SetTimer   $cName]
+
+	[foreachCSMotor $cName {
+	    [TrigInit $Axis [Move${cName}]]
+	}]
+
+	[MultiFrax    $cName]
+	CALL [Gather]
+	[MultiTrigger $cName]
+	[WaitForCS    $cName]
+	[MoveDone     $cName]
+}
+
+defn prog Gather { } {
+
+	; Copy gather settings into i5000 vars.
+	; I know, I know -- this is kind of a hack.
+	[for {set n 5001} {$n <= 5048} {incr n} {
+		append gCmd "[iGather$n] = [mGather$n]\n"
+	}
+	set gCmd]
+
+	[iGatherMode  ] = 2
+	[iGatherPeriod] = 10
+	[iGatherMask1 ] = [mGatherMask1]
+	[iGatherMask2 ] = [mGatherMask2]
+
+	$::GatherProgBody
+
+	COMMAND"DELETE GATHER"
+	COMMAND"DEFINE GATHER [GatherSize]"
+	COMMAND"GATHER"
+
+	[GatherSlurp] = 1
+}
+#
+# PMAC Error codes.
+#
+
+newError Err_ALLOK         "OK" 0
+
+newError ErrNoTrigger      "move-trigger not found"
+newError ErrLimits         "limits triggered"
+newError ErrFolErr         "following error"
+newError ErrAmpFault       "amplifier fault"
+newError ErrRTError        "RTError"
+newError ErrStopLim        "position limit stop bit triggered"
+newError ErrLimitAtHome    "limit triggered at home position"
+newError ErrNotHomed       "motor not homed"
+newError ErrEStop          "emergency stop triggered"
+newError ErrBrakePower     "no power to brakes"
+newError ErrServoPower     "no power to servo"
+newError ErrEncoderPower   "no power to encoder"
+newError ErrOpenLoop       "running motor in open loop"
+
+newError Errg1CNotHomed    "g1CNotHomed"
+newError Errg1CNotOnFlag   "g1CNotOnFlag"
+newError Errg1TNotHomed    "g1TNotHomed"
+newError Errg1TNotCentered "g1TNotCentered"
+
+newError ErrTimeout        "Timeout"
+newError ErrBrakeTimeout   "brake timeout"
+newError ErrProgTimeout    "program timeout"
+newError ErrMoveRange      "requested movement out of range"
+newError ErrMotorIL        "motor interlock triggered"
+newError ErrBrakeIL        "brake interlock triggered"
+newError ErrHallIL         "hall interlock triggered"
+newError ErrEncoderIL      "encoder interlock triggered"
+
+newError ErrIndexToggled   "index switch toggled"
+
+newError ErrTimedOut       "program timed out"
+newError ErrNotRunning     "program not running"
+
+}
+
+set ::exit 0
+
+proc ::pmac::axes { setup definition } {
+	set ::preprocess::$setup $definition
+}
+
+proc ::pmac::compile { setup } {
+    set ::setup $setup
+
+    namespace eval ::$setup {}
+
+    set definition [set preprocess::[string toupper $setup]]
+
+    preprocess::config $setup $definition
+    preprocess::runlst $definition
+
+    preprocess::compile
+}
+
+proc ::pmac::axset { axis defs } {
+	set ::preprocess::$axis-setup $defs
+}
+proc ::pmac::axdef { axis defs } {
+	set ::preprocess::$axis-defs  $defs
+}
+
+proc ::pmac::program {} {
+    set pmacclr "close\nclose\nclose\n"
+
+    foreach cs { 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 } {
+	append pmacclr "&$cs\n"
+	foreach mo { 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 } {
+	    append pmacclr "#$mo->0\n"
+	}
+    }
+    foreach plc { 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 } {
+	append pmacclr "open plc $plc\nclear\nclose\n"
+    }
+    append pmacclr "close\n"
+
+    pmac:write $::PMAC $pmacclr
+    after 250
+    pmac:write $::PMAC $::PMAC_CODE
+    after 250
+}
+
+
+	proc ::updatename { setup cs axis tol args } {
+	    set act  [set ::${setup}::${cs}${axis}Actual]
+
+	    if { abs([set ::${setup}::${cs}${axis}NameLast] - $act) < $tol/2 } {
+		return
+	    }
+	    set ::${setup}::${cs}${axis}Name [::lookup $setup $cs$axis [::lookup-pos $setup $cs$axis $act $tol] R]
+	    set ::${setup}::${cs}${axis}NameLast $act
+	}
+
+	proc ::updatehmd { setup cs axis args } {
+	    set hmd [set ::${setup}::${cs}${axis}Homed]
+
+	    if { [set ::${setup}::${cs}${axis}HomedLast] eq $hmd } {
+		return
+	    }
+
+	    set homed 1
+	    foreach axis [preprocess::${cs}Axes] {
+		if { [set ::${setup}::${cs}${axis}Homed] eq {} || ![set ::${setup}::${cs}${axis}Homed] } {
+		    set homed 0
+		    break
+		}
+	    }
+
+	    set ::${setup}::${cs}Homed $homed
+	    set ::${setup}::${cs}${axis}HomedLast $hmd
+	}
+
+	proc ::updatepos { setup cs actual1 actual2 axes args } {
+	    try {
+		set $actual1 [format %.3f [set $actual1]]
+		set $actual2 [format %.3f [set $actual2]]
+
+		set xpos [set $actual1]
+		set ypos [set $actual2]
+
+		foreach { xpos ypos } [$::Transform($cs) apply inverse [list $xpos $ypos]] break
+
+		foreach $axes [list [format %.3f $xpos] [format %.3f $ypos]] break
+	    } on error message {
+		puts "update position $cs $message"
+	    }
+	}
+	proc ::formatpos { axis args } {
+	    set ${axis}Actual [format %.3f [set ${axis}Actual]]
+	    set ${axis}Pos    [set ${axis}Actual]
+	}
+
+	proc ::seterrmsg { setup cs status name indx op } {
+	    upvar $name value
+	    if { [set ::${setup}::${cs}LastError] == $value } {
+		return
+	    }
+
+	    try { set ::${setup}::${status} $::ErrorMap($value)
+		  set ::Error $::ErrorMap($value)
+	    } on error message {
+		  set ::${setup}::${status} $message
+		  set ::Error $message
+	    }
+
+	    set ::${setup}::${cs}LastError $value
+	}
+
+	proc ::tcl::mathfunc::mod360 { angle } {
+	    while { $angle >= 360 } { set angle [expr $angle - 360] }
+	    while { $angle <    0 } { set angle [expr $angle + 360] }
+
+	    return  $angle
+	}
+	proc ::circle-dir { start finis } {
+	    return [expr (mod360($start - $finis) >= mod360($finis - $start)) * 2 - 1]
+	}
+
+
+
+proc ::pmac::start  { option setup server pmac } {
+    switch $option {
+	-sim {
+	    pmac::sim-post $setup
+	}
+    }
+}
+
+proc ::pmac::server { option setup server pmac } {
+    pmac::compile $setup
+
+    switch $option {
+	-sim {
+	    pmac::simulate $setup
+	}
+    }
+    switch $option {
+	-vars	{ 
+	    foreach { name value } [array get ::PMAC_VARS] {
+		    puts "[format %-25s $name]	[join $value]"
+	    }
+	    exit
+	 }
+	-code 	{ puts $::PMAC_CODE; exit }
+	-sim     -
+	-save    -
+	-reset   -
+	-server  -
+	-program {
+	    puts -nonewline "Connecting..."
+	    flush stdout
+	    set start [clock seconds]
+	    set ::PMAC [pmac:connect $pmac]
+	    pmac:flush $::PMAC
+	    puts "Connected in [expr [clock seconds] - $start]"
+	    set ::PMAC_DEBUG 1
+	 }
+	default {
+	    puts stderr "
+	    [file tail $::argv0] \[option]
+		    -vars		- print PMAC variable definitions
+		    -code		- print PMAC code
+		    -program		- program PMAC
+		    -save		- save program PMAC
+		    -save		- save current program to PMAC NVRAM
+		    -sim		- run simulator
+		    -server		- run server
+	    "
+	    exit
+	}
+    }
+
+    switch $option {
+	-program {
+	    after 1000
+	    pmac::program
+	    exit
+	}
+	-save	 {
+	    try { pmac:command $::PMAC "save"
+	    } on error message {
+		puts $message
+	    }
+	    exit
+	}
+	-reset {
+	    try { pmac:sendline $::PMAC "$$$"
+	    } on error message {
+		puts $message
+	    }
+	    exit
+	}
+    }
+
+    set PSERV $server
+
+    puts "Mapping [string length $::PMAC_SCAN] vars"
+
+
+    foreach { name } [array names ::PMAC_VARS] {
+	set place [lindex $::PMAC_VARS($name) 0]
+
+	set bits {}
+	if { [info exists ::PMAC_BITS($name)] } {
+		set bits $::PMAC_BITS($name)
+	}
+
+	msg_publish $PSERV $name ::${setup}::$name \
+			"::pmac::setvalue ::${setup}::$name $place [list $bits]"
+	set ::${setup}::${name}Prev -9999
+    }
+
+
+    msg_srvproc $PSERV pmac { args } { pmac:command $::PMAC $args }
+
+
+#
+# For each axis there is a registered msg command: "$CS$Axis"
+#
+# When called by the client this chain is followed:
+#
+# $PSERV.$CS$Axis
+#    $CS$Axis-proc
+#	$CS$Axis-check
+#	    the default looks up position names as a check.
+#
+#	cs-try
+#	    $CS$Axis $desired
+#	        pmac::move ...
+#	    
+#	
+# The server can redefine the $CS$Axis-check and $CS$Axis procs
+# as needed.  A very similar chain is followed for the coordinate
+# system level move.
+#
+#
+
+	foreach { cName Axes } [set ::preprocess::[string toupper $setup]] {
+	    set cNumber [preprocess::${cName}CSNumber]
+	    set ::${cName}Handler {}
+	    set ::${setup}::${cName}LastDone 0
+	    trace variable ::${setup}::${cName}Done w "::pmac::cs-handle-done $setup $cName"
+
+	    set AxisLook   {}
+	    set AxisNames  {}
+	    set AxisArgs   {}
+	    set CSAxArgs   {}
+
+	    set ::${setup}::${cName}Homed 0
+	    msg_publish $PSERV ${cName}Homed ::${setup}::${cName}Homed
+
+	    foreach { Axis Motor } $Axes {
+		lappend AxisNames $Axis 
+		append  AxisLook "set $Axis \[::lookup $setup $cName$Axis \$$Axis]\n"
+		append  AxisArgs "\$$Axis "
+		append  CSAxArgs "$cName$Axis \$$Axis "
+
+		msg_srvcoro $PSERV [list $cName$Axis $cName$Axis-proc] { desired args } [subst {
+		    if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
+
+		    ::pmac::cs-try $setup $cName { ::$cName$Axis \$desired wait {*}\$args }
+		}]
+		proc ::$cName$Axis [list desired { wait wait } [list type [::preprocess::${cName}${Axis}MoveType]]] [subst {
+		    if { \$desired eq "home" } {
+			pmac::home $setup $cName $Axis
+		    } else {
+			set desired \[::lookup $setup $cName$Axis \$desired]
+
+			if { \$type eq "" } { set type [::preprocess::${cName}${Axis}MoveType] }
+
+			set type \[string totitle \$type]
+
+			pmac::move $setup $cName MoveAxis\${type}${cName}${Axis} $cName$Axis \$desired
+		    }
+		    if { \$wait eq "wait" } {
+			::pmac::cs-while-not-done $setup $cName
+		    }
+		}]
+		proc ::$cName$Axis-check [list $Axis [list type [::preprocess::${cName}${Axis}MoveType]]] [subst {
+		    try {
+			if { \$$Axis eq "home" } {
+			    return 1
+			}
+			set $Axis \[::lookup $setup $cName$Axis \$$Axis]
+
+			switch \$type {
+			    inc -
+			    Inc {
+				if { !\$$Axis } {
+				    puts "$Axis : null move to \$$Axis requested"
+				    return 0
+				}
+			    }
+			    default {
+				if { abs(\$::${setup}::${cName}${Axis}Actual - \$$Axis) < \$::${setup}::${cName}${Axis}Tol } {
+				    puts "$Axis : null move to \$$Axis requested"
+				    return 0
+				}
+			    }
+			}
+			return 1
+		    } on error message {
+			puts "Check : $cName$Axis \$message : \$$Axis"
+			error \$message
+		    }
+		}]
+
+		::lookupTable $setup $cName$Axis
+
+		set ::${setup}::${cName}${Axis}Pos          0.0
+
+		set ::${setup}::${cName}${Axis}PosLast     -99999
+		set ::${setup}::${cName}${Axis}NameLast    -99999
+		set ::${setup}::${cName}${Axis}HomedLast   -1
+
+		msg_publish $PSERV ${cName}${Axis}Pos   ::${setup}::${cName}${Axis}Pos 
+
+		if { [llength [preprocess::${cName}Axes]] == 2 && [preprocess::${cName}Trans] } {
+		    set axes [preprocess::${cName}Axes]
+		    set axi1 ::${setup}::${cName}[lindex $axes 0]
+		    set axi2 ::${setup}::${cName}[lindex $axes 1]
+		    trace variable ::${setup}::${cName}${Axis}Actual w "updatepos  ${setup} ${cName} ${axi1}Actual ${axi2}Actual { ${axi1}Pos ${axi2}Pos }"
+		} else {
+		    trace variable ::${setup}::${cName}${Axis}Actual w "formatpos  ::${setup}::${cName}${Axis}"
+		}
+		trace variable ::${setup}::${cName}${Axis}Homed  w "updatehmd  ${setup} ${cName} ${Axis}"
+		if { [llength [lookup-list $setup $cName$Axis name]] } {
+		    trace variable ::${setup}::${cName}${Axis}Actual w "updatename ${setup} ${cName} ${Axis} 0.1"
+		}
+
+		set i 0
+		set ::${setup}::${cName}${Axis}Names {}
+		set Names {}
+
+		::pmac::updatenames $setup $cName $Axis file
+
+		foreach name [lookup-list $setup $cName$Axis name X] pos [lookup-list $setup $cName$Axis pos X] {
+		    incr i
+		    set name [::lookup $setup $cName$Axis $name R 1]
+
+		    msg_publish $PSERV ${cName}${Axis}Name$i ::${setup}::${cName}${Axis}Name${i}
+		    set ::${setup}::${cName}${Axis}Name${i} $name
+		    lappend Names $name
+
+		    msg_publish $PSERV ${cName}${Axis}Pos$i  ::${setup}::${cName}${Axis}Pos${i} 	\
+				"::pmac::setvalue ::${setup}::${cName}${Axis}Pos${i} &${cNumber}Q${i} {}"
+		    set ::${setup}::${cName}${Axis}Pos${i}  $pos
+		}
+
+		set ::${setup}::${cName}${Axis}NName $i
+		set ::${setup}::${cName}${Axis}Names $Names
+
+		msg_publish $PSERV ${cName}${Axis}NName ::${setup}::${cName}${Axis}NName 		\
+			    "::pmac::setvalue ::${setup}::${cName}${Axis}NName &${cNumber}Q0 {}"
+
+		msg_publish $PSERV ${cName}${Axis}Name  ::${setup}::${cName}${Axis}Name 
+
+		lookupTable-check $setup $cName $Axis
+
+		msg_publish $PSERV ${cName}${Axis}Names ::${setup}::${cName}${Axis}Names
+	    }
+
+
+
+	    if { [llength [preprocess::${cName}Axes]] == 1 } {
+		set i 0
+		set j 0
+		foreach name [lookup-list $setup $cName$Axis name X] pos [lookup-list $setup $cName$Axis pos X] {
+		    incr j
+		    if { [string index $name 0] eq "." } { continue }
+
+		    incr i
+
+		    msg_publish $PSERV ${cName}Name$i ::${setup}::${cName}${Axis}Name${j}
+		    msg_publish $PSERV ${cName}Pos$i  ::${setup}::${cName}${Axis}Pos${j} 
+		}
+		set ::${setup}::${cName}NName $i
+
+		msg_publish $PSERV ${cName}Names ::${setup}::${cName}Names
+		msg_publish $PSERV ${cName}NName ::${setup}::${cName}NName 
+		msg_publish $PSERV ${cName}Name  ::${setup}::${cName}${Axis}Name 
+		msg_publish $PSERV ${cName}Pos   ::${setup}::${cName}${Axis}Actual 
+
+		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
+		    if { !\[$cName$Axis-check $AxisArgs {*}\$args] } { return }
+
+		    ::pmac::cs-try $setup $cName { ::$cName$Axis $AxisArgs wait {*}\$args }
+		}]
+	    } else {
+		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
+		    if { !\[$cName-check $AxisArgs {*}\$args] } { return }
+
+		    ::pmac::cs-try $setup $cName { ::$cName $AxisArgs wait {*}\$args }
+		}]
+
+		if { [llength [preprocess::${cName}Axes]] == 2 && [preprocess::${cName}Trans] } {
+		    set ::Starbases($cName) [snitStarbase %AUTO% -file $::env(MMTIETC)/$setup/$cName.transform]
+		    set ::Transform($cName) [math::transform %AUTO%]
+
+		    $::Transform($cName) from snitStarbase $::Starbases($cName)
+
+		    set ax0 [lindex $AxisNames 0]
+		    set ax1 [lindex $AxisNames 1]
+
+		    set transform [subst -nocommands {
+			if { [\$::Starbases($cName) update] } {
+			      \$::Transform($cName) from snitStarbase \$::Starbases($cName)
+			}
+
+			if { \$type eq {Inc} } {
+			    set $ax0 [expr \$::${setup}::${cName}${ax0}Pos + \$$ax0]
+			    set $ax1 [expr \$::${setup}::${cName}${ax1}Pos + \$$ax1]
+			}
+			foreach [list $ax0 $ax1] [\$::Transform($cName) apply to [list \$$ax0 \$$ax1]] {}
+
+			set type Abs
+		    }]
+
+		} else {
+		    set transform {}
+		}
+
+		proc ::$cName "$AxisNames { wait wait } { type Abs } " [subst {
+		    $AxisLook
+
+		    $transform
+
+		    if { \$type eq "" } { set type Abs }
+
+		    set type [string totitle \$type]
+
+		    pmac::move $setup $cName Move\${type}${cName} $CSAxArgs
+
+		    if { \$wait eq "wait" } {
+			::pmac::cs-while-not-done $setup $cName
+		    }
+		}]
+
+		proc ::$cName-check "$AxisNames { type Abs }" [subst {
+		    $AxisLook
+
+		    if { \$type eq "" } { set type Abs }
+		    switch \$type {
+			inc -
+			Inc {}
+			default {
+			    set null 1
+			    foreach Axis { $AxisNames } {
+				upvar ::${setup}::${cName}\${Axis}Pos Pos
+				upvar ::${setup}::${cName}\${Axis}Tol Tol
+
+				if { abs(\$Pos - \[set \$Axis]) >= \$Tol } {
+				    set null 0
+				}
+			    }
+			    if { \$null } {
+				puts "$cName : null move to $CSAxArgs requested"
+				return 0
+			    }
+			}
+		    }
+
+		    return 1
+		}]
+	    }
+
+	    msg_publish $PSERV ${cName}MoveType ${setup}::${cName}MoveType
+	    msg_publish $PSERV ${cName}ErrMsg   ${setup}::${cName}ErrMsg
+
+	    set ::${setup}::${cName}LastError -100
+	    trace variable ::${setup}::${cName}Error w "::seterrmsg $setup $cName ${cName}ErrMsg"
+	}
+
+	    msg_srvproc $PSERV abort { cs } [subst {
+		pmac::abort \$cs
+
+		set ::${setup}::\${cs}Busy   0
+		set ::${setup}::\${cs}Done   1
+
+		return {}
+	    }]
+	    msg_srvproc $PSERV csclear { cs } [subst {
+		catch { rename \[set ::\${cs}Handler] {} }
+		set ::\${cs}Handler {}
+
+		set ::${setup}::\${cs}Busy   0
+		set ::${setup}::\${cs}Done   1
+
+		return {}
+	    }]
+
+	    ::pmac::update $setup $::PMAC_LIST $::PMAC_SCAN 250
+
+	    msg_publish $PSERV Error      ::Error
+	    msg_publish $PSERV pmac-debug ::PMAC_DEBUG
+
+	    msg_srvproc $PSERV live { op name } {
+puts "live $op $name"
+		switch $op {
+		 1 -
+		 add { puts "live add $name"
+
+		    if { [set n [lsearch $::LIVE $name]] <= -1 } {
+			lappend ::LIVE $name
+		    }
+		 }
+		 0 -
+		 del { puts "live del $name"
+
+		    if { [set n [lsearch $::LIVE $name]] >  -1 } {
+			set ::LIVE [lreplace $::LIVE $n $n]
+		    }
+		 }
+		}
+	    }
+
+	    msg_srvproc $PSERV unmap {Var} {
+
+		if {[catch {set value [preprocess::$Var]}]
+		&&  [catch {set value [set         $Var]}]} {
+			set value "Error: $Var not defined."
+		}
+
+		return $value
+	    }
+
+
+	    set ::LIVE {}
+	    proc ::live-run { setup } {
+                set n     20
+                set first 0
+
+		pmac::allowset 0
+                while { $first < [llength $::LIVE] } {
+                        set names [lrange $::LIVE $first [expr $first + $n-1]]
+
+                    set vars {}
+                    set pmac {}
+                    foreach { name } $names {
+                        lappend vars ::${setup}::$name
+                        lappend pmac [preprocess::$name]
+                    }
+                    foreach $vars [pmac:command $::PMAC $pmac] {}
+		    incr first $n
+		}
+
+		pmac::allowset 1
+		after 750 ::live-run $setup
+	    }
+
+	    ::live-run $setup
+}
+
+
+lappend auto_path /data/mmti/src/pmacIO/lib
+
+set ::env(PMACIO)   192.168.1.125
+#set ::env(PMACBINO) localhost:8020
+
+pmac::axes BINO {
+	filter      { ElevAxis  17 ArmAxis 18 }
+	mask        { ElevAxis   9 ArmAxis 22 }
+
+	grating1Tilt { Axis   1 } grating1Arm  { Axis   2 }
+	grating2Tilt { Axis  13 } grating2Arm  { Axis  14 }
+
+
+	wfs	     { X 10 Y 11 } wfsF	       { ocus 12 }
+	guide1	     { X  7 }      guide1F     { ocus  8 }
+	guide2	     { X 19 }      guide2F     { ocus 20 }
+	guideS	     { X 23 }	   guideSF     { ocus 24 }
+
+	shutter1     { Upper  3 Lower  4 }
+	shutter2     { Upper 15 Lower 16 }
+}
+
+::pmac::acc24 1 base 0x78200
+::pmac::acc24 2 base 0x78300
+::pmac::acc24 3 base 0x79200
+::pmac::acc24 4 base 0x79300
+::pmac::acc24 5 base 0x7A200
+::pmac::acc24 6 base 0x7A300
+
+::pmac::acc11 1 base 0x78C00
+
+
+::pmac::globvar {
+	MPtr	Acc11IO_1		pmac	Y 0x78C07 0  0  8
+	MPtr	Acc11IO_1o1		pmac	Y 0x78C07 0  8  8
+
+	DPVar    grating1AllPinsAreIn    map    int
+
+	# Flags
+	#
+
+	# Input
+	#
+	MPtr    grating1slot1PinALocked   	pmac    acc11 1 in   0
+	MPtr    grating1slot1PinAUnLocked  	pmac    acc11 1 in   1
+	MPtr    grating1slot1PinBLocked    	pmac    acc11 1 in   2
+	MPtr    grating1slot1PinBUnLocked  	pmac    acc11 1 in   3
+
+	MPtr    grating1slot2PinALocked    	pmac    acc11 1 in   4
+	MPtr    grating1slot2PinAUnLocked  	pmac    acc11 1 in   5
+	MPtr    grating1slot2PinBLocked    	pmac    acc11 1 in   6
+	MPtr    grating1slot2PinBUnLocked  	pmac    acc11 1 in   7
+
+	MPtr    grating1slot3PinALocked    	pmac    acc11 1 in   8
+	MPtr    grating1slot3PinAUnLocked  	pmac    acc11 1 in   9
+	MPtr    grating1slot3PinBLocked		pmac    acc11 1 in  10
+	MPtr    grating1slot3PinBUnLocked	pmac    acc11 1 in  11
+
+	MPtr    grating1slot4PinALocked    	pmac    acc11 1 in  12
+	MPtr    grating1slot4PinAUnLocked   	pmac    acc11 1 in  13
+	MPtr    grating1slot4PinBLocked     	pmac    acc11 1 in  14
+	MPtr    grating1slot4PinBUnLocked   	pmac    acc11 1 in  15
+
+	MPtr	grating1tiltLocked	   	pmac    acc11 1 in  16
+	MPtr	grating1tiltUnLocked	    	pmac    acc11 1 in  17
+
+	MPtr    grating2slot1PinALocked    	pmac    acc11 1 in  18
+	MPtr    grating2slot1PinAUnLocked   	pmac    acc11 1 in  19
+	MPtr    grating2slot1PinBLocked     	pmac    acc11 1 in  20
+	MPtr    grating2slot1PinBUnLocked  	pmac    acc11 1 in  21
+
+	MPtr    grating2slot2PinALocked     	pmac    acc11 1 in  22
+	MPtr    grating2slot2PinAUnLocked   	pmac    acc11 1 in  23
+	MPtr    grating2slot2PinBLocked     	pmac    acc11 1 in  24
+	MPtr    grating2slot2PinBUnLocked   	pmac    acc11 1 in  25
+
+	MPtr    grating2slot3PinALocked     	pmac    acc11 1 in  26
+	MPtr    grating2slot3PinAUnLocked   	pmac    acc11 1 in  27
+	MPtr    grating2slot3PinBLocked     	pmac    acc11 1 in  28
+	MPtr    grating2slot3PinBUnLocked   	pmac    acc11 1 in  29
+
+	MPtr    grating2slot4PinALocked     	pmac    acc11 1 in  30
+	MPtr    grating2slot4PinAUnLocked   	pmac    acc11 1 in  31
+	MPtr    grating2slot4PinBLocked     	pmac    acc11 1 in  32
+	MPtr    grating2slot4PinBUnLocked   	pmac    acc11 1 in  33
+
+	MPtr	grating2tiltLocked	    	pmac    acc11 1 in  34
+	MPtr	grating2tiltUnLocked	    	pmac    acc11 1 in  35
+
+	MPtr	grating1slot1Frame	    	pmac	acc11 1 in  36
+	MPtr	grating1slot2Frame	    	pmac	acc11 1 in  37
+	MPtr	grating1slot3Frame	    	pmac	acc11 1 in  38
+	MPtr	grating1slot4Frame	    	pmac	acc11 1 in  39
+	MPtr	grating1FramePresent	    	pmac	acc11 1 in  40
+
+	MPtr	grating2slot1Frame	    	pmac	acc11 1 in  41
+	MPtr	grating2slot2Frame	    	pmac	acc11 1 in  42
+	MPtr	grating2slot3Frame	    	pmac	acc11 1 in  43
+	MPtr	grating2slot4Frame	    	pmac	acc11 1 in  44
+	MPtr	grating2FramePresent	    	pmac	acc11 1 in  45
+	
+	MPtr    maskPinsALocked			pmac   	acc11 1 in  50
+	MPtr    maskPinsAUnLocked         	pmac   	acc11 1 in  51
+	MPtr    maskPinsBLocked           	pmac  	acc11 1 in  52
+	MPtr    maskPinsBUnLocked         	pmac 	acc11 1 in  53
+	MPtr	maskFramePresent	  	pmac	acc11 1 in  54
+	MPtr	maskFrameDeployed	  	pmac	acc11 1 in  55
+
+	MPtr    filterPinsLocked		pmac   	acc11 1 in  57
+	MPtr    filterPinsUnLocked         	pmac   	acc11 1 in  58
+	MPtr	filterFramePresent	  	pmac	acc11 1 in  59
+	MPtr	filterFrameDeployed	  	pmac	acc11 1 in  60
+	
+	MPtr	EStop			        copy    acc11 1 in  63
+
+
+	# Output
+	#
+	MPtr    grating1slot1PinsLock        	pmac    acc11 1 out  0
+	MPtr    grating1slot1PinsUnLock      	pmac    acc11 1 out  1
+	MPtr    grating1slot2PinsLock        	pmac    acc11 1 out  2
+	MPtr    grating1slot2PinsUnLock      	pmac    acc11 1 out  3
+	MPtr    grating1slot3PinsLock        	pmac    acc11 1 out  4
+	MPtr    grating1slot3PinsUnLock      	pmac    acc11 1 out  5
+	MPtr    grating1slot4PinsLock        	pmac    acc11 1 out  6
+	MPtr    grating1slot4PinsUnLock      	pmac    acc11 1 out  7
+
+	MPtr    grating1BrakeOn             	pmac    acc11 1 out  8
+	MPtr    grating1BrakeOff           	pmac    acc11 1 out  9
+
+	MPtr    grating2slot1PinsLock        	pmac    acc11 1 out 10
+	MPtr    grating2slot1PinsUnLock      	pmac    acc11 1 out 11
+	MPtr    grating2slot2PinsLock        	pmac    acc11 1 out 12
+	MPtr    grating2slot2PinsUnLock      	pmac    acc11 1 out 13
+	MPtr    grating2slot3PinsLock        	pmac    acc11 1 out 14
+	MPtr    grating2slot3PinsUnLock      	pmac    acc11 1 out 15
+	MPtr    grating2slot4PinsLock        	pmac    acc11 1 out 16
+	MPtr    grating2slot4PinsUnLock      	pmac    acc11 1 out 17
+
+	MPtr    grating2BrakeOn             	pmac    acc11 1 out 18
+	MPtr    grating2BrakeOff           	pmac    acc11 1 out 19
+
+	MPtr    maskPinsLock             	pmac    acc11 1 out 20
+	MPtr    maskPinsUnLock            	pmac    acc11 1 out 21
+
+	MPtr    filterPinsLock             	pmac    acc11 1 out 22
+	MPtr    filterPinsUnLock            	pmac    acc11 1 out 23
+
+	MPtr	EncReset			pmac	acc11 1 out 24
+	MPtr	AmpReset			pmac	acc11 1 out 26
+	MPtr	OverEStop			pmac	acc11 1 out 27
+
+
+	# Acc24 Inputs
+	#
+	MPtr	grating1ArmAxisLoad		pmac	acc24 1 1 user
+	MPtr	grating1ArmAxisEngage		pmac	acc24 1 1 home
+	MPtr	grating1Insert			pmac	acc24 1 2 user
+	MPtr	grating1Clear			pmac	acc24 1 2 home
+	MPtr	shutter1UpperBrakeStatus	pmac	acc24 1 3 user
+	MPtr	grating1TiltAxisBrakeStatus	pmac	acc24 1 3 home
+	MPtr	shutter1LowerBrakeStatus	pmac	acc24 1 4 user
+	MPtr	grating1ArmAxisBrakeStatus	pmac	acc24 1 4 home
+
+	MPtr	guider1XBrakeStatus		pmac	acc24 2 1 user
+
+	MPtr	maskArmAxisLoad			pmac	acc24 3 1 user
+	MPtr	maskArmAxisEngage		pmac	acc24 3 1 home
+
+	MPtr	wfsXBrakeStatus			pmac	acc24 3 2 user
+	MPtr	wfsYBrakeStatus			pmac	acc24 3 3 user
+	MPtr	maskElevAxisBrakeStatus		pmac	acc24 3 4 user
+	
+	MPtr	grating2ArmAxisLoad		pmac	acc24 4 1 user
+	MPtr	grating2ArmAxisEngage		pmac	acc24 4 1 home
+	MPtr	grating2ArmAxisInsert		pmac	acc24 4 2 user
+	MPtr	grating2ArmAxisClear		pmac	acc24 4 2 home
+	MPtr	shutter2UpperBrakeStatus	pmac	acc24 4 3 user
+	MPtr	grating2TiltAxisBrakeStatus	pmac	acc24 4 3 home
+	MPtr	shutter2LowerBrakeStatus	pmac	acc24 4 4 user
+	MPtr	grating2ArmAxisBrakeStatus	pmac	acc24 4 4 home
+
+	MPtr	filterArmAxisLoad		pmac	acc24 5 1 user
+	MPtr	filterArmAxisEngage		pmac	acc24 5 1 home
+	MPtr	filterArmAxisInsert		pmac	acc24 5 2 user
+	MPtr	filterArmAxisClear		pmac	acc24 5 2 home
+	MPtr	guider2XBrakeStatus		pmac	acc24 5 3 user
+	MPtr	filterElevBrakeStatus		pmac	acc24 5 4 user
+
+	MPtr	filterArmBrakeStatus		pmac	acc24 6 1 user
+
+	MPtr	maskArmAxisLoad			pmac	acc24 6 2 user
+	MPtr	maskArmAxisClear		pmac	acc24 6 2 home
+
+	MPtr	guiderSXBrakeStatus		pmac	acc24 6 3 user
+	MPtr	maskArmBrakeStatus		pmac	acc24 6 4 home
+	
+
+	# Brake Setup Registers
+	#
+	MPtr	    wfsXPWM			pmac	Y 0x78301 0  8 16
+	MPtr	    wfsYPWM			pmac	Y 0x78302 0  8 16
+	MPtr	    guide1XPWM			pmac	Y 0x78303 0  8 16
+	MPtr	    guide2XPWM			pmac	Y 0x78304 0  8 16
+	MPtr	    guideSXPWM			pmac	Y 0x78305 0  8 16
+	MPtr	    filterArmPWM		pmac	Y 0x78306 0  8 16
+	MPtr	    filterElevPWM		pmac	Y 0x78307 0  8 16
+	MPtr	    maskArmPWM			pmac	Y 0x78308 0  8 16
+	MPtr	    maskElevPWM			pmac	Y 0x78309 0  8 16
+	MPtr	 grating1ArmPWM			pmac	Y 0x78210 0  8 16
+	MPtr	 grating1TiltPWM		pmac	Y 0x78211 0  8 16
+	MPtr	 grating2ArmPWM			pmac	Y 0x78212 0  8 16
+	MPtr	 grating2TiltPWM		pmac	Y 0x78213 0  8 16
+
+
+	# Brake Control
+	#
+	MPtr	grating1TiltBrake	 	pmac    acc24 1 1 dir
+	MPtr	grating1ArmBrake	 	pmac    acc24 1 2 dir
+	MPtr	shutter1UpperBrake	 	pmac    acc24 1 3 dir
+	MPtr	shutter1LowerBrake	 	pmac    acc24 1 4 dir
+	MPtr	guider1XBrake	 	 	pmac    acc24 2 3 dir
+	MPtr	maskElevAxisBrake	 	pmac    acc24 3 1 dir
+	MPtr	wfsXBrake	 	 	pmac    acc24 3 2 dir
+	MPtr	wfsYBrake	 	 	pmac    acc24 3 3 dir
+	MPtr	grating2TiltBrake	 	pmac    acc24 4 1 dir
+	MPtr	grating2ArmBrake	 	pmac    acc24 4 2 dir
+	MPtr	shutter2UpperBrake	 	pmac    acc24 4 3 dir
+	MPtr	shutter2LowerBrake	 	pmac    acc24 4 4 dir
+	MPtr	filterElevAxisBrake	 	pmac    acc24 5 1 dir
+	MPtr	filterArmAxisBrake	 	pmac    acc24 5 2 dir
+	MPtr	guider2XBrake	 	 	pmac    acc24 5 3 dir
+	MPtr	maskArmAxisBrake	 	pmac    acc24 6 2 dir
+	MPtr	guiderSXBrake	 	 	pmac    acc24 6 3 dir
+
+
+	# Combined Bits
+	#
+	DPVar   grating1slot1PinsAreLocked   	map    	int
+	DPVar   grating1slot1PinsAreUnLocked 	map    	int
+	DPVar   grating1slot2PinsAreLocked   	map    	int
+	DPVar   grating1slot2PinsAreUnLocked 	map    	int
+	DPVar   grating1slot3PinsAreLocked   	map    	int
+	DPVar   grating1slot3PinsAreUnLocked 	map    	int
+	DPVar   grating1slot4PinsAreLocked   	map    	int
+	DPVar   grating1slot4PinsAreUnLocked   	map    	int
+
+	DPVar   grating2slot1PinsAreLocked   	map    	int
+	DPVar   grating2slot1PinsAreUnLocked 	map    	int
+	DPVar   grating2slot2PinsAreLocked   	map    	int
+	DPVar   grating2slot2PinsAreUnLocked 	map    	int
+	DPVar   grating2slot3PinsAreLocked   	map    	int
+	DPVar   grating2slot3PinsAreUnLocked 	map    	int
+	DPVar   grating2slot4PinsAreLocked   	map    	int
+	DPVar   grating2slot4PinsAreUnLocked   	map    	int
+	
+	DPVar   grating1AllPinsAreLocked       	map    	int
+	DPVar   grating2AllPinsAreLocked       	map    	int
+
+	DPVar   filterPinsAreUnLocked       	map	int
+	DPVar   filterPinsAreLocked        	map	int
+
+	DPVar   maskPinsAreUnLocked      	map	int
+	DPVar   maskPinsAreLocked		map	int
+}
+
+
+namespace eval bino {}
+
+set    ::bino::maskArmAxisLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
+set   ::bino::maskElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set  ::bino::filterArmAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
+set ::bino::filterElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set  ::bino::grating1ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
+set ::bino::grating1TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set ::bino::shutter1UpperLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter1LowerLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set  ::bino::grating2ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
+set ::bino::grating2TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set ::bino::shutter2UpperLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter2LowerLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set ::bino::guide1XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::guide2XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::guideSXLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set ::bino::guide1FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::guide2FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::guideSFocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+set ::bino::wfsXLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::wfsYLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::wfsFocusLimits(Names)         { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+
+proc ::bino::sim-setall { g name indx op } {
+    set ::bino::grating${g}AllPinsAreLocked [expr			\
+		  [set ::bino::grating${g}slot1PinsAreLocked] *  1	\
+		+ [set ::bino::grating${g}slot2PinsAreLocked] *  4	\
+		+ [set ::bino::grating${g}slot3PinsAreLocked] * 16	\
+		+ [set ::bino::grating${g}slot4PinsAreLocked] * 64]
+}
+
+proc ::bino::sim-setpin { slot type name indx op } {
+    set ${slot}PinsAre$type [expr [set ${slot}PinA$type] + [set ${slot}PinB$type] * 2]
+}
+
+proc ::bino::sim-setlock { slot pins name indx op } {
+	upvar #0 ${slot}PinsLock	  lock
+	upvar #0 ${slot}PinsUnLock	unlock
+
+    if { $unlock ne {} && $unlock } {
+	foreach pin $pins {
+	    after 100 "set ${slot}Pin${pin}Locked   0"
+	    after 500 "set ${slot}Pin${pin}UnLocked 1"
+	}
+
+    } else {
+	foreach pin $pins {
+	    after 100 "set ${slot}Pin${pin}UnLocked 0"
+	    after 500 "set ${slot}Pin${pin}Locked   1"
+	}
+    }
+}
+
+proc setexpr { var expr args } {
+    set ::bino::$var [expr $expr]
+}
+
+proc grating-track-frame { g args } {
+    upvar ::bino::grating${g}ArmAxisName  aname 
+    upvar ::bino::grating${g}TiltAxisName tname 
+
+    switch $tname {
+     slot1 { set ::bino::grating${g}slot1Frame [expr { $aname eq "select" }] }
+     slot2 { set ::bino::grating${g}slot2Frame [expr { $aname eq "select" }] }
+     slot3 { set ::bino::grating${g}slot3Frame [expr { $aname eq "select" }] }
+     slot4 { set ::bino::grating${g}slot4Frame [expr { $aname eq "select" }] }
+    }
+}
+
+proc ::bino::sim-post {} {
+    foreach changer { grating1 grating2 } {
+	set current [set ::bino::$changer]
+
+	foreach slot { 1 2 3 4 } {
+	    set ::bino::${changer}slot${slot}Frame [expr { $current ne "slot$slot" }]
+	}
+
+	set ::bino::${changer}TiltAxisActual [lookup bino ${changer}TiltAxis $current]
+	trace variable ::bino::${changer}ArmAxisName w "grating-track-frame 1"
+    }
+}
+
+proc ::bino::sim-setup {} {
+    foreach g { 1 2 } {
+	foreach s { 1 2 3 4 } {
+	    foreach { l value } { Locked 1 UnLocked 0 } {
+
+		set ::bino::grating${g}slot${s}PinA$l $value
+		set ::bino::grating${g}slot${s}PinB$l $value
+
+		trace variable ::bino::grating${g}slot${s}PinA$l w "::bino::sim-setpin ::bino::grating${g}slot${s} $l"
+		trace variable ::bino::grating${g}slot${s}PinB$l w "::bino::sim-setpin ::bino::grating${g}slot${s} $l"
+	    }
+
+	    set ::bino::grating${g}slot${s}PinsAreLocked 0
+
+	    trace variable ::bino::grating${g}slot${s}PinsUnLock    w "::bino::sim-setlock ::bino::grating${g}slot${s} { A B }"
+	    trace variable ::bino::grating${g}slot${s}PinsAreLocked w "::bino::sim-setall $g"
+
+	    set ::bino::grating${g}slot${s}PinsLock   1
+	    set ::bino::grating${g}slot${s}PinsUnLock 0
+	    set ::bino::grating${g}slot${s}Frame      0
+	}
+    }
+
+    trace variable ::bino::maskPinsUnLock w "::bino::sim-setlock ::bino::mask { A B }"
+    foreach { l value } { Locked 1 UnLocked 0 } {
+	set ::bino::maskPinA$l $value
+	set ::bino::maskPinB$l $value
+	trace variable ::bino::maskPinA$l w "::bino::sim-setpin ::bino::mask $l"
+	trace variable ::bino::maskPinB$l w "::bino::sim-setpin ::bino::mask $l"
+    }
+
+    set ::bino::maskPinsLock     1
+    set ::bino::maskPinsUnlock   0
+
+
+    trace variable ::bino::filterPinsUnLock w "::bino::sim-setlock ::bino::filter sAre"
+
+    set ::bino::filterPinsLock   1
+    set ::bino::filterPinsUnlock 0
+
+    trace variable ::bino::maskArmAxisActual     w "setexpr   maskFramePresent   {     \$::bino::maskArmAxisActual <= 0 }"
+    trace variable ::bino::fitlerArmAxisActual   w "setexpr filterFramePresent   {   \$::bino::fitlerArmAxisActual <= 0 }"
+    trace variable ::bino::grating1ArmAxisActual w "setexpr grating1FramePresent { \$::bino::grating1ArmAxisActual <= 0 }"
+    trace variable ::bino::grating2ArmAxisActual w "setexpr grating2FramePresent { \$::bino::grating2ArmAxisActual <= 0 }"
+
+}
+
+proc ::bino::sim-setfid { setup axis name indx op } {
+	upvar $name value
+
+	set curr [set ::${setup}::${axis}Limits(Curr)]
+
+	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value]]] } {
+	    if { $curr ne {} } {
+		set ::${setup}::${axis}$curr 0
+		set ::${setup}::${axis}Limits(Curr) {}
+	    }
+	} else {
+	    if { $curr ne $fid } {
+		if { $curr ne {} } {
+		    set ::${setup}::${axis}$curr 0
+		}
+		set ::${setup}::${axis}$fid 1
+		set ::${setup}::${axis}Limits(Curr) $fid
+	    }
+	}
+}
+
+proc ::bino::sim-setup-axis { setup cs axis } {
+    if { [info exists ::${setup}::${cs}${axis}Limits(Names)] } {
+	trace variable ::${setup}::${cs}${axis}Actual w "::bino::sim-setfid ::${setup} ${cs}$axis"
+
+	set list {}
+	foreach { name pos } [set ::${setup}::${cs}${axis}Limits(Names)] {
+	    lappend list [list $name $pos]
+
+	    set ::${setup}::${cs}${axis}$name 0
+	}
+	set ::${setup}::${cs}${axis}Limits(Names) [lsort -index 1 -real $list]
+	set ::${setup}::${cs}${axis}Limits(Curr) {}
+
+	foreach bit $list {
+	    set ::${setup}::${cs}${axis}$bit 0
+	}
+    }
+}
+
+proc ::bino::sim-update {} {}
+
+namespace eval preprocess {
+
+proc defaultVars {a} {
+	var ${a}MHomeLimTrig 2
+	var ${a}PHomeLimTrig 2
+	var ${a}UHomeLimTrig 2
+	var ${a}HHomeLimTrig 2
+	var ${a}HomeAgainst  0
+	var ${a}HomeFlagTrig 1
+	var ${a}IsRotary     0
+	var ${a}HasBrake     1
+
+	var ${a}PLimitFlip   1
+	var ${a}MLimitFlip  -1
+
+	var ${a}HomeToLimits "P M H"
+
+	var ${a}MoveType     Abs
+
+	return ""
+}
+
+pmac::axset default {
+	iFlagMode   =	DLR#1
+
+	; motor settings
+	iMotorActive =       1
+	Homed        =       0
+
+	HomeAfter    =       0
+	HomeOff      =       0
+
+	HomeToPLimit =       1
+	HomeToMLimit =       1
+	HomeToHLimit =       1
+
+	LimNudge     =       5
+	Tol          =       0.005
+	HasLimits    =       1
+	LimitFlip    =       1
+
+	iErrDecel    =    1024
+	iMaxVel      =      64
+	iMaxAcc      =      50
+
+	iIntegMode   =       1
+	iDeadFactor  =       0
+	iDeadSize    =    4096
+	iBigStepLim  =   41943
+	iInPosCounts =      30
+	iHoldDecel   =    6578
+
+        ULimitFlip   1
+        HLimitFlip   1
+
+        MLimitMove   0
+        PLimitMove   0
+        ULimitMove   0
+        HLimitMove   0
+}
+
+pmac::axdef filterElevAxis {
+    var filterElevAxisScale 36000
+
+    var filterElevAxisHomeToLimits "P M"
+    var filterElevAxisIsRotary        0
+}
+
+pmac::axset filterElevAxis {
+	Brake       ->  Y:%DLR%78304,23
+	AmpEnbl	    ->  X:%DLR%78305,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78300
+	iDACOut     =	DLR#78302
+	iPosFeedback=	DLR#3505
+	iVelFeedback=	DLR#3505
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   = 120000
+	iDerivGain  =   1000
+	iVelFeed    =   1000
+	iIntegGain  =  20000
+	iIntegLim   = 819400
+
+	AccTime     =   1000
+	AccSCur     =    250
+	FeedRate    =     10
+
+	HomeOff     =      2
+	HomeAfter    =     2
+	HomeSpeed   =      5
+	FlagSpeed   =      0
+	LimNudge    =      5
+	LimBuffer   =      0
+}
+
+pmac::axdef filterArmAxis {
+    var filterArmAxisScale    1333.33333333333333
+
+    var filterArmAxisHLimitFlip   -1
+    var filterArmAxisMLimitMove   10
+    var filterArmAxisHomeToLimits "M H"
+}
+
+pmac::axset filterArmAxis {
+	Brake       ->  Y:%DLR%7830C,23
+	AmpEnbl	    ->  X:%DLR%7830D,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78308
+	iDACOut     =	DLR#7830A
+	iPosFeedback=	DLR#3506
+	iVelFeedback=	DLR#3506
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   =  60000
+	iDerivGain  =   2000
+	iVelFeed    =   2000
+	iIntegGain  =  40000
+	iIntegLim   = 819400
+
+	AccTime     =    100
+	AccSCur     =     20
+	FeedRate    =    150
+
+	HomeOff     =      0
+	HomeAfter     =    6
+	HomeSpeed   =     25
+	FlagSpeed   =     25
+	LimNudge    =     10
+}
+
+pmac::axdef maskElevAxis {
+    var maskElevAxisScale 36000
+
+    var maskElevAxisHomeToLimits "P M"
+    var maskElevAxisIsRotary        0
+}
+
+pmac::axset maskElevAxis {
+	Brake       ->  Y:%DLR%78304,23
+	AmpEnbl	    ->  X:%DLR%78305,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78300
+	iDACOut     =	DLR#78302
+	iPosFeedback=	DLR#3505
+	iVelFeedback=	DLR#3505
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   = 120000
+	iDerivGain  =   1000
+	iVelFeed    =   1000
+	iIntegGain  =  20000
+	iIntegLim   = 819400
+
+	AccTime     =   1000
+	AccSCur     =    250
+	FeedRate    =     10
+
+	HomeOff     =      2
+	HomeAfter    =     2
+	HomeSpeed   =      5
+	FlagSpeed   =      0
+	LimNudge    =      5
+	LimBuffer   =      0
+}
+pmac::axdef maskArmAxis {
+    var maskArmAxisScale    1333.33333333333333
+
+    var maskArmAxisHLimitFlip   -1
+    var maskArmAxisMLimitMove   10
+    var maskArmAxisHomeToLimits "M H"
+}
+
+pmac::axset maskArmAxis {
+	Brake       ->  Y:%DLR%7830C,23
+	AmpEnbl	    ->  X:%DLR%7830D,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78308
+	iDACOut     =	DLR#7830A
+	iPosFeedback=	DLR#3506
+	iVelFeedback=	DLR#3506
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   =  60000
+	iDerivGain  =   2000
+	iVelFeed    =   2000
+	iIntegGain  =  40000
+	iIntegLim   = 819400
+
+	AccTime     =    100
+	AccSCur     =     20
+	FeedRate    =    150
+
+	HomeOff     =      0
+	HomeAfter     =    6
+	HomeSpeed   =     25
+	FlagSpeed   =     25
+	LimNudge    =     10
+}
+
+#var gratingTiltAxisScale [format %.3f [expr 5.714285 * 1000]]
+
+pmac::axdef grating1TiltAxis {
+    var grating1TiltAxisScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset grating1TiltAxis {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+pmac::axdef grating1ArmAxis {
+    var grating1ArmAxisScale    [expr 32786 * 1.66666666667]
+}
+
+pmac::axset grating1ArmAxis {
+	Brake       ->  [::pmac::acc24 1 1 dir]
+	AmpEnbl	    ->  X:%DLR%78215,14
+
+	iMotorActive=	   1
+	iFlagAddr   =	%DLR%78210
+	iDACOut     =	%DLR%78212
+
+	iPosFeedback=	%DLR%3503
+	iVelFeedback=	%DLR%3503
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   8000
+	iFolWarning =   8000
+	iDeadFactor =      0
+	iInPosBand  =   2000
+
+	iPropGain   =  32000
+	iDerivGain  =    200
+	iVelFeed    =    200
+	iIntegGain  =  10000
+	iIntegLim   = 419400
+
+	AccTime     =    500
+	AccSCur     =     50
+	FeedRate    =     20
+
+	HomeOff     =    295
+	HomeSpeed   =     10
+	LimNudge    =      1
+	HomeToPLimit=	   0
+	HomeToMLimit=	   1
+}
+
+#var gratingTiltAxisScale [format %.3f [expr 5.714285 * 1000]]
+
+pmac::axdef grating2TiltAxis {
+    var grating2TiltAxisScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset grating2TiltAxis {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef grating2ArmAxis {
+    var grating2ArmAxisScale    [expr 32786 * 1.66666666667]
+}
+
+pmac::axset grating2ArmAxis {
+	Brake       ->  Y:%DLR%78214,23
+	AmpEnbl	    ->  X:%DLR%78215,14
+
+	iMotorActive=	   1
+	iFlagAddr   =	%DLR%78210
+	iDACOut     =	%DLR%78212
+
+	iPosFeedback=	%DLR%3503
+	iVelFeedback=	%DLR%3503
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   8000
+	iFolWarning =   8000
+	iDeadFactor =      0
+	iInPosBand  =   2000
+
+	iPropGain   =  32000
+	iDerivGain  =    200
+	iVelFeed    =    200
+	iIntegGain  =  10000
+	iIntegLim   = 419400
+
+	AccTime     =    500
+	AccSCur     =     50
+	FeedRate    =     20
+
+	HomeOff     =    295
+	HomeSpeed   =     10
+	LimNudge    =      1
+	HomeToPLimit=	   0
+	HomeToMLimit=	   1
+}
+
+pmac::axdef wfsX {
+    var wfsXScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset wfsX {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef wfsY {
+    var wfsYScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset wfsY {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef wfsFocus {
+    var wfsFocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset wfsFocus {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef guide1X {
+    var guide1XScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset guide1X {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef guide1Focus {
+    var guide1FocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset guide1Focus {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef guide2X {
+    var guide2XScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset guide2X {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+
+pmac::axdef guide2Focus {
+    var guide2FocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset guide2Focus {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef guideSX {
+    var guideSXScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset guideSX {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef guideSFocus {
+    var guideSFocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+pmac::axset guideSFocus {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef shutter1Upper {
+    var shutter1UpperScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter1Upper {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef shutter1Lower {
+    var shutter1LowerScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter1Lower {
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef shutter2Upper {
+    var shutter2UpperScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter2Upper {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+pmac::axdef shutter2Lower {
+    var shutter2LowerScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter2Lower {
+        Brake       ->  Y:DLR#78204,23
+        AmpEnbl     ->  X:DLR#78205,14
+	
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78200
+	iDACOut     =	DLR#78202
+	iPosFeedback=	DLR#3501
+	iVelFeedback=	DLR#3501
+
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iFolWarning =   32000
+	iDeadFactor =       0
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+	iIntegLim   =  819400
+
+	iJogSpeed   =      50
+
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+	HomeToPLimit= 	    1
+	HomeToMLimit= 	    1
+}
+
+
+defn plc BinoInit {} {
+	[grating1slot1PinsLock]  = 1
+	[grating1slot2PinsLock]  = 1
+	[grating1slot3PinsLock]  = 1
+	[grating1slot4PinsLock]  = 1
+	[grating1slot1PinsUnLock] = 1
+	[grating1slot2PinsUnLock] = 1
+	[grating1slot3PinsUnLock] = 1
+	[grating1slot4PinsUnLock] = 1
+
+	[grating2slot1PinsLock]  = 1
+	[grating2slot2PinsLock]  = 1
+	[grating2slot3PinsLock]  = 1
+	[grating2slot4PinsLock]  = 1
+	[grating2slot1PinsUnLock] = 1
+	[grating2slot2PinsUnLock] = 1
+	[grating2slot3PinsUnLock] = 1
+	[grating2slot4PinsUnLock] = 1
+
+	[grating1ArmPWM]       = 1
+	[grating1TiltPWM]      = 1
+
+	[grating2ArmPWM]       = 1
+	[grating2TiltPWM]      = 1
+
+	[maskArmPWM]          = 1
+	[maskElevPWM]         = 1
+
+	[filterElevPWM]       = 1
+	[filterArmPWM]        = 1
+
+	[guide1XPWM]		= 1
+	[guide2XPWM]		= 1
+	[guideSXPWM]		= 1
+
+	Acc11IO_1	      = %DLR%0F
+	Acc11IO_1o1	      = %DLR%0F
+
+	disable plc [BinoInit]
+}
+
+defn plc Bits {} {
+	[grating1slot1PinsAreLocked  ] = [grating1slot1PinALocked  ] + [grating1slot1PinBLocked  ] * 2
+	[grating1slot2PinsAreLocked  ] = [grating1slot2PinALocked  ] + [grating1slot2PinBLocked  ] * 2
+	[grating1slot3PinsAreLocked  ] = [grating1slot3PinALocked  ] + [grating1slot3PinBLocked  ] * 2
+	[grating1slot4PinsAreLocked  ] = [grating1slot4PinALocked  ] + [grating1slot4PinBLocked  ] * 2
+
+	[grating1slot1PinsAreUnLocked] = [grating1slot1PinAUnLocked] + [grating1slot1PinBUnLocked] * 2
+	[grating1slot2PinsAreUnLocked] = [grating1slot2PinAUnLocked] + [grating1slot2PinBUnLocked] * 2
+	[grating1slot3PinsAreUnLocked] = [grating1slot3PinAUnLocked] + [grating1slot3PinBUnLocked] * 2
+	[grating1slot4PinsAreUnLocked] = [grating1slot4PinAUnLocked] + [grating1slot4PinBUnLocked] * 2
+
+	[grating1AllPinsAreLocked    ] = [grating1slot1PinsAreLocked]      \
+				       + [grating1slot2PinsAreLocked] *  4 \
+				       + [grating1slot3PinsAreLocked] * 16 \
+				       + [grating1slot4PinsAreLocked] * 64
+
+
+	[grating2slot1PinsAreLocked  ] = [grating2slot1PinALocked  ] + [grating2slot1PinBLocked  ] * 2
+	[grating2slot2PinsAreLocked  ] = [grating2slot2PinALocked  ] + [grating2slot2PinBLocked  ] * 2
+	[grating2slot3PinsAreLocked  ] = [grating2slot3PinALocked  ] + [grating2slot3PinBLocked  ] * 2
+	[grating2slot4PinsAreLocked  ] = [grating2slot4PinALocked  ] + [grating2slot4PinBLocked  ] * 2
+
+	[grating2slot1PinsAreUnLocked] = [grating2slot1PinAUnLocked] + [grating2slot1PinBUnLocked] * 2
+	[grating2slot2PinsAreUnLocked] = [grating2slot2PinAUnLocked] + [grating2slot2PinBUnLocked] * 2
+	[grating2slot3PinsAreUnLocked] = [grating2slot3PinAUnLocked] + [grating2slot3PinBUnLocked] * 2
+	[grating1slot4PinsAreUnLocked] = [grating2slot4PinAUnLocked] + [grating2slot4PinBUnLocked] * 2
+
+	[grating2AllPinsAreLocked    ] = [grating2slot1PinsAreLocked]      \
+				       + [grating2slot2PinsAreLocked] *  4 \
+				       + [grating2slot3PinsAreLocked] *  8 \
+				       + [grating2slot4PinsAreLocked] * 16
+}
+}
+
+
+ proc shim:shift { name } {
+    if { [info commands ${name}_shimmed] ne {} } { shim:shift ${name}_shimmed }
+    rename $name ${name}_shimmed
+ }
+
+ proc shim { name args body } {
+    shim:shift $name 
+    proc   $name $args $body
+ }
+
+ proc shim:next { name args } {
+    set level -1
+    try {
+	set name [regsub ^:: $name {}]
+
+	while { ![regexp "^${name}(_shimmed)*$" [set shim [regsub ^:: [lindex [info level $level] 0] {}]]] } { incr level -1 }
+    } on error message {
+        set level -1
+	catch {
+	    while { ![regexp "^${name}(_shimmed)*" [lindex [info level $level] 0]] } {
+		incr level -1
+	    }
+	}
+	set shim $name
+    }
+
+    ${shim}_shimmed {*}$args
+ }
+
+
+#
+# Environment
+#
+if { $::env(HOST) eq "chomp" } {
+    set pmac pmacbino
+} else {
+    set pmac pmacmmirs
+}
+
+  msg_server PMACBINO
+  pmac::server  [lindex $argv 0] bino PMACBINO $pmac
+
+
+	lappend ::auto_path /data/mmti/src/pmac/bino
+
+	package require changer 1.0
+
+	# Mask changer assembly
+	#
+	changer :bino::mask-changer	bino mask /data/mmti/src/pmac/bino/mask.state		\
+		-axes 	 { maskArmAxis maskElevAxis }						\
+		-subpins   { null { {} 3 } }
+
+
+	# Filter changer assembly
+	#
+	changer ::bino::filter-changer	bino filter /data/mmti/src/pmac/bino/filter.state	\
+		-axes 	 { filterArmAxis filterElevAxis }
+
+
+	# Grating changer assembly
+	#
+	changer ::bino::grating1-changer bino grating1 /data/mmti/src/pmac/bino/grating1.state	\
+		-axes 	 { grating1ArmAxis grating1TiltAxis }					\
+		-subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
+		-hold 1
+
+	changer ::bino::grating2-changer bino grating2 /data/mmti/src/pmac/bino/grating2.state	\
+		-axes 	 { grating2ArmAxis grating2TiltAxis }					\
+		-subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
+		-hold 1
+
+
+	msg_srvcoro PMACBINO mask-changer     { args } { ::bino::mask-changer	  {*}$args }
+	msg_srvcoro PMACBINO filter-changer   { args } { ::bino::filter-changer	  {*}$args }
+	msg_srvcoro PMACBINO grating1-changer { args } { ::bino::grating1-changer {*}$args }
+	msg_srvcoro PMACBINO grating2-changer { args } { ::bino::grating2-changer {*}$args }
+
+	msg_publish PMACBINO  grating1	::bino::grating1
+	msg_publish PMACBINO  grating2	::bino::grating2
+	msg_publish PMACBINO  mask	::bino::mask
+
+ 	pmac:command $::PMAC "i7210=7"
+ 	pmac:command $::PMAC "i7216=3"
+ 	pmac:command $::PMAC "i7220=0"
+
+ 	pmac:command $::PMAC "i7310=7"
+ 	pmac:command $::PMAC "i7320=3"
+	
+	pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
+
+	set ::bino::maskArmBrakeTimeout		30
+	set ::bino::maskElevBrakeTimeout	30
+	set ::bino::grating1ArmBrakeTimeout	30
+	set ::bino::grating1TiltBrakeTimeout	30
+	set ::bino::grating2ArmBrakeTimeout	30
+	set ::bino::grating2TiltBrakeTimeout	30
+
+	rename grating1ArmAxis  	     _grating1ArmAxis
+	rename grating1TiltAxis 	     _grating1TiltAxis
+
+	proc grating1ArmAxis-check { where args } {
+	    set enga $::bino::grating1ArmAxisEngage
+	    set tilt $::bino::grating1TiltAxisHomed
+
+	    switch { $where } {
+		home {
+		    if { $enga } {
+			if { !$tilt } {
+			    error "Engaged flag is set cannot home arm"
+			} else {
+			    grating1Tilt empty
+			}
+		    }
+		}
+		default {
+		    set slot [::bino::grating1-changer current]
+		    switch $slot {
+			empty   {
+			    set pins 0
+			    set frame $::bino::grating1FramePresent]
+			    if { $frame } {
+				error "Cannot move arm to empty with frame on turntable"
+			    }
+			}
+			default {
+			    if { $::bino::grating1ArmAxisEngage] 		\
+			     && ( $args eq "hold" || $args eq "select" ) } {
+				set pins 0
+			    } else {
+				if { [catch { set pins [set ::bino::grating1${slot}PinsAreLocked] }] } {
+				    error "Cannot move arm when not at a slot"
+				}
+			    }
+			    set frame [getVar grating1FramePresent]
+			    set slotx [getVar grating1${slot}Frame]
+
+			    if { $frame && $slotx } {
+				error "Cannot move arm if frame on turntable and frame in current slot"
+			    }
+			}
+		    }
+		    if { $pins } {
+			error "Cannot move arm if pins for [grating-changer current] are not out"
+		    }
+		}
+	    }
+	    _grating1ArmAxis-check  $where {*}$args
+	}
+
+	proc grating1TiltAxis-check { where args } {
+	    set actual $::bino::grating1ArmAxisActual
+	    set status $::bino::grating1ArmAxisName]
+
+	    switch { $status } {
+		operate -
+		select  {
+		}
+		default {
+		    error "grating1 Arm not in the operate or select position"
+		}
+	    }
+
+	    set arm  $::bino::grating1ArmAxisHomed
+	    if { !$enga && !$arm } {
+		error "grating1Arm not homed?"
+	    }
+
+	    set enga $::bino::grating1ArmAxisEngage
+	    set load $::bino::grating1ArmAxisLoad
+
+	    if { !$load && ! $enga } {
+		error "grating arm load or engage fiducial must be set"
+	    }
+
+	    
+	    if { $::bino::grating1AllPinsAreLocked } {
+		error "all grating 1 pins must in inserted to move tilt : $::bino::grating1AllPinsAreLocked"
+	    }
+
+	    _grating1TiltAxis-check  $where {*}$args
+	}
+
+	proc grating1ArmAxis  { where } { _grating1ArmAxis $where }
+	proc grating1TiltAxis { where } {
+	    _grating1TiltAxis $where
+
+	    switch $where {
+		home {
+		    set frame $::bino::grating1FramePresent
+
+		    if { !$frame } { 
+		        ::bino::grating-changer current empty
+		    }
+		}
+	    }
+	}
+
+	rename mask         	     {}
+	rename maskArmAxis  	     _maskArmAxis
+	rename maskElevAxis 	     _maskElevAxis
+
+	rename mask-check            {}
+	rename maskArmAxis-check     _maskArmAxis-check
+	rename maskElevAxis-check    _maskElevAxis-check
+
+	proc ::mask          { args  } { error "cannot move mask axes together" }
+	proc ::mask-check    { args  } { error "cannot move mask axes together" }
+
+
+	proc maskArmAxis-check { where args } {
+	    if { $::bino::maskPinsAreLocked || !$::bino::maskPinsAreUnLocked } {
+		error "cannot move mask arm when pins are locked"
+	    }
+
+	    _maskArmAxis-check  $where {*}$args
+	}
+
+	proc maskArmAxis { where args } {
+	    _maskArmAxis	$where {*}$args
+
+	    switch $where {
+		home {
+		    set ::bino::maskArmAxisPLimPos 427
+		}
+	    }
+	}
+
+	proc maskElevAxis-check { where args } {
+	    if { !$::bino::maskPinsAreLocked || $::bino::maskPinsAreUnLocked } {
+		error "cannot move mask elevator when pins are unlocked"
+	    }
+
+	    _maskElevAxis-check  $where {*}$args
+	}
+
+	proc maskElevAxis { where args } {
+	    _maskElevAxis  $where {*}$args
+	}
+	
+pmac::start  [lindex $argv 0] bino PMACBINO $pmac
+msg_allow  PMACBINO *
+msg_up     PMACBINO
+
+vwait forever
+

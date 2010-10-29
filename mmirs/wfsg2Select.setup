@@ -1,0 +1,40 @@
+pmac::axdef wfsg2Select {
+    # Scale = (32 ustep/step) (200 step/rev) (1/6 rev/mm) (1/200 mm/count) (6.25/1 gear) (mystery factor) = (200 ustep/count)
+    var wfsg2SelectScale 200
+
+    var wfsg2SelectWFS    25.0
+    var wfsg2SelectGUIDE -16.0
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset wfsg2Select {
+
+	Brake -> Y:%DLR%78C04,6
+
+	iPropGain     = 10000
+	iDerivGain    =    50
+	iVelFeed      =    50
+	iIntegGain    =  2500
+	iIntegMode    =     1
+	iFolError     =  3200
+	iFolWarning   =  3200
+	iInPosBand    =    64
+
+	iHomeAccTime  = 100
+	iHomeAccSCur  =  50
+	iErrDecel     =  50
+
+	FlagSpeed     =   2
+	HomeSpeed     =   5
+	FeedRate      =   5
+
+	HasLimits     =    1
+	HomeToMLimit  =    1
+	HomeToPLimit  =    1
+	HomeToHLimit  =    1
+	LimBuffer     =    0.2
+	LimNudge      =   10
+	AccTime       = 1000
+	AccSCur       =    0
+}

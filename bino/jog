@@ -1,0 +1,29 @@
+
+#!/bin/sh
+#
+
+export BINO=.:1234
+
+
+msgset BINO ErrorFlag 1
+
+msgset BINO AmpOverride 1
+msgset BINO BrakeOverride 1
+
+case $1 in
+    1)
+	msgset BINO gratingTiltAxisAmpEnbl 1
+	msgset BINO gratingTiltAxisBrake   1	;;
+    3)
+	msgset BINO gratingArmAxisAmpEnbl 1
+	msgset BINO gratingArmAxisBrake 1	;;
+    *) echo "Huh?"; exit 		;;
+esac
+
+    msgcmd BINO command "#$1p"
+
+if [ "$2" != "" ] ; then
+    msgcmd BINO command "#$1j/j$2"
+fi
+
+

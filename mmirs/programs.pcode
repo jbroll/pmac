@@ -1,0 +1,534 @@
+defn func MultiTrigger {cName} {
+	[join [foreachCSMotor $cName \
+		{[${Axis}AxisLetter]([${Axis}TriggerDesired])^([${Axis}TriggerPostMv])}
+	]]
+
+	DWELL 50 ;# wait for poscap to settle :(
+}
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn nocmd HomeCamRel {Axis} {
+
+    [${Axis}HomeChecks]
+    [HomeInit $Axis]
+
+    ;
+    ; setup trigger move parameters
+    ;
+    LINEAR ABS
+
+    [${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+    [${Axis}iHomeAccTime] = [${Axis}AccTime]
+    [${Axis}iHomeAccSCur] = [${Axis}AccSCur]
+
+    [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+    [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+
+    ; move by desired travel (all other logic higher level)
+    [SingleMove $Axis [${Axis}Desired]]
+    [WaitForCS [${Axis}Coord]]
+
+    ; zero (if we've made it here we are homed)
+    PSET [${Axis}AxisLetter](0)
+
+    [MoveDone  [${Axis}Coord]]
+}
+
+defn prog Homewfsg1Focus { } [HomeCamRel wfsg1Focus]
+defn prog Homewfsg2Focus { } [HomeCamRel wfsg2Focus]
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn nocmd HomeCamAbs {Axis Register} {
+
+    [${Axis}HomeChecks]
+    [HomeInit $Axis]
+
+    PSET [${Axis}AxisLetter]([$Register])
+
+    [${Axis}Homed]      = 1
+    [MoveDone  [${Axis}Coord]]
+}
+
+defn prog HomefocusCam { } [HomeCamAbs focusCam LVDTmm]
+
+defn nocmd MoveCamAbs {Axis Register} {
+
+    [MoveInit [${Axis}Coord]]
+
+    ; move focus to within LVDT pos threshold - 2009.03.18 DLC
+    while (ABS( [$Register] - [${Axis}Desired] ) > [${Axis}Tol])
+        [SingleMove $Axis [${Axis}Desired]]
+        dwell 2500
+        PSET [${Axis}AxisLetter]([$Register])
+    endwhile
+
+    ;
+    ; POST
+    ;
+    [WaitForCS [${Axis}Coord]]
+    [MoveDone  [${Axis}Coord]]
+}
+
+defn prog Movefocus { } [MoveCamAbs focusCam LVDTmm]
+
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn func MoveDetent {Axis} {
+    [dbg8] = 130
+    ; if within flag, move out
+    ;
+    if ([${Axis}DetentFlag] = 1)
+        LINEAR ABS
+        FRAX([${Axis}AxisLetter])
+
+        F([${Axis}DetentSpeed])
+        TA([${Axis}AccTime])
+        TS([${Axis}AccSCur])
+
+        [SingleMove $Axis "[${Axis}Actual] + ([${Axis}DetentWidth] * [${Axis}DetentDir])"]
+    endif
+
+    ;
+    ; setup trigger move parameters and run to the next detent
+    ;
+    RAPID ABS
+    FRAX([${Axis}AxisLetter])
+
+    [${Axis}iTriggerSpdS] = 0
+    [${Axis}iHomeFlag   ] = [${Axis}DetentCapFlag]
+
+    [${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+    [${Axis}iHomeAccTime] = [${Axis}AccTime]
+    [${Axis}iHomeAccSCur] = [${Axis}TriggerSCur]
+
+    [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+    [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+
+    [${Axis}iHomeTrig     ] = [${Axis}DetentEntTrig]
+    [${Axis}TriggerDesired] = [${Axis}Actual] + ([${Axis}DetentMax] * [${Axis}DetentDir])
+
+    [${Axis}TriggerPostMv ] = 1.0 * [${Axis}DetentWidth] * [${Axis}DetentDir]
+    [MultiTrigger [${Axis}Coord]]
+
+    ; error if we've traveled max without hitting a detent
+    ;  -- same as if we are not currently in a detent
+    DWELL 0
+    if (ABS( [${Axis}Actual] - [${Axis}TriggerDesired] ) < [${Axis}DetentWidth])
+        [ProgError [${Axis}Coord] [ErrNoTrigger]]
+    endif
+
+    ;
+    ; calibrate the wheel based on this detent (if requested)
+    ;
+    [${Axis}iJogSpeed     ] = [${Axis}Scale] * [${Axis}DetentSpeed] / 1000
+    [${Axis}iHomeSpeed    ] = [${Axis}Scale] * [${Axis}DetentSpeed] / 1000
+
+[dbg6] = [${Axis}DetentCalib]
+
+    if ([${Axis}DetentCalib] = 1)
+    [dbg7] = 151
+        [${Axis}iHomeTrig     ] = [${Axis}DetentEntTrig]
+        [${Axis}TriggerDesired] = [${Axis}Actual] - (1.5 * [${Axis}DetentWidth] * [${Axis}DetentDir])
+        [${Axis}TriggerPostMv ] = -0.1 * [${Axis}DetentTol] * [${Axis}DetentDir]
+        [MultiTrigger [${Axis}Coord]]
+        [${Axis}DetentAwayLimA] = [RawPosition $Axis] - [${Axis}TriggerPostMv]
+
+        [${Axis}iHomeTrig     ] = [${Axis}DetentExtTrig]
+        [${Axis}TriggerDesired] = [${Axis}Actual] - ([${Axis}DetentWidth] * [${Axis}DetentDir])
+        [${Axis}TriggerPostMv ] = -0.5 * [${Axis}DetentWidth] * [${Axis}DetentDir]
+        [MultiTrigger [${Axis}Coord]]
+        [${Axis}DetentNearLimA] = [RawPosition $Axis] - [${Axis}TriggerPostMv]
+
+        [${Axis}iHomeTrig     ] = [${Axis}DetentEntTrig]
+        [${Axis}TriggerDesired] = [${Axis}Actual] + ([${Axis}DetentWidth] * [${Axis}DetentDir])
+        [${Axis}TriggerPostMv ] = 0.1 * [${Axis}DetentTol] * [${Axis}DetentDir]
+        [MultiTrigger [${Axis}Coord]]
+        [${Axis}DetentNearLimB] = [RawPosition $Axis] - [${Axis}TriggerPostMv]
+
+        [${Axis}iHomeTrig     ] = [${Axis}DetentExtTrig]
+        [${Axis}TriggerDesired] = [${Axis}Actual] + ([${Axis}DetentWidth] * [${Axis}DetentDir])
+        [${Axis}TriggerPostMv ] = 0.5 * [${Axis}DetentWidth] * [${Axis}DetentDir]
+        [MultiTrigger [${Axis}Coord]]
+        [${Axis}DetentAwayLimB] = [RawPosition $Axis] - [${Axis}TriggerPostMv]
+
+        [${Axis}DetentTolA] = ABS( [${Axis}DetentAwayLimA] - [${Axis}DetentNearLimA] )
+        [${Axis}DetentTolB] = ABS( [${Axis}DetentAwayLimB] - [${Axis}DetentNearLimB] )
+        [${Axis}DetentTol ] = ([${Axis}DetentTolA] + [${Axis}DetentTolB]) / 2.0
+    [dbg7] = 152
+    else
+    [dbg7] = 170
+    endif
+
+    ;
+    ; settle back slowly to within the detent (if requested)
+    ;
+    if ([${Axis}DetentSettle] = 1)
+
+        [${Axis}iHomeTrig     ] = [${Axis}DetentEntTrig]
+        [${Axis}TriggerDesired] = [${Axis}Actual] - ([${Axis}DetentWidth] * [${Axis}DetentDir])
+        [${Axis}TriggerPostMv ] =  -0.5 * [${Axis}DetentTol] * [${Axis}DetentDir]
+        [MultiTrigger [${Axis}Coord]]
+        [${Axis}DetentCenter  ] = [${Axis}Actual]
+    endif
+}
+
+newError ErrLostDetents "lost detent positions, please check motor direction"
+
+defn nocmd MoveDetentWheel {Axis} {	; MoveAxisDet $Axis
+    LINEAR ABS
+
+    [MoveInit [${Axis}Coord]]
+
+    CALL [Gather]
+
+    if ([${Axis}MvDetents] > 0)
+	[${Axis}DetentDir] = 1
+    else
+	[${Axis}DetentDir] = -1
+	[${Axis}MvDetents] = ABS( [${Axis}MvDetents] )
+    endif
+
+    [${Axis}DetentSettle] = 0
+
+    while ([${Axis}MvDetents] > 1)
+	[MoveDetent $Axis]
+	[${Axis}MvDetents] = [${Axis}MvDetents] - 1
+	DWELL 0
+    endwhile
+
+    [${Axis}DetentSettle] = 1
+    [MoveDetent $Axis]
+
+    ; apply step-loss correction
+    DWELL 0
+    if ((([${Axis}Actual] - [${Axis}Desired]) % 360.0) < 3.00 \
+    or  (([${Axis}Actual] - [${Axis}Desired]) % 360.0) > 357.00)
+	PSET [${Axis}AxisLetter]([${Axis}Desired])
+    else
+	[ProgError [${Axis}Coord] [ErrLostDetents]]
+    endif
+
+    ;
+    ; POST
+    ;
+    [WaitForCS  [${Axis}Coord]]
+    [MoveDone   [${Axis}Coord]]
+}
+
+
+defn prog MoveAxisDetdekkerWheel  { } [MoveDetentWheel dekkerWheel ]
+defn prog MoveAxisDetmosWheel     { } [MoveDetentWheel mosWheel    ]
+defn prog MoveAxisDetfilter1Wheel { } [MoveDetentWheel filter1Wheel]
+defn prog MoveAxisDetfilter2Wheel { } [MoveDetentWheel filter2Wheel]
+defn prog MoveAxisDetgrismWheel   { } [MoveDetentWheel grismWheel  ]
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+defn nocmd HomeDetentWheel {Axis} {
+
+    ;
+    ; PRE
+    ;
+    [${Axis}HomeChecks]
+    [HomeInit $Axis]
+    [${Axis}Homed]      = 0
+    if ([IndexBypass] = [Home${Axis}])
+        [IndexBypass] = 0
+    endif
+
+    Linear Inc
+
+    ; upload the speed and offset
+    ;[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] / 1000
+    ;[${Axis}iHomeOffset] = [${Axis}Scale] * 16
+
+    [${Axis}DetentDir   ] = 1
+    [${Axis}DetentCalib ] = 1
+    [${Axis}DetentSettle] = 0
+    [MoveDetent    $Axis]
+    [${Axis}DetentCalib ] = 0
+
+    [${Axis}DetentStart ] = [RawPosition ${Axis}]
+    [${Axis}DetentCurPos] = [RawPosition ${Axis}]
+
+    ; while we haven't found the home detents, move along
+    [${Axis}DetentHomeStp] = 1
+    while ([${Axis}DetentHomeStp] = 1)
+
+        ; move to the next detent
+        [${Axis}DetentPrePos] = [RawPosition ${Axis}]
+        [MoveDetent    $Axis]
+        [${Axis}DetentCurPos] = [RawPosition  ${Axis}]
+
+        ; consider homed if detent difference equals home width
+        if (ABS( ([${Axis}DetentCurPos] - [${Axis}DetentPrePos]) - [${Axis}DetentHomeWid] ) < ([${Axis}DetentTol] * 2))
+            [${Axis}DetentHomeStp] = 0
+        else
+            if ([${Axis}DetentCurPos] - [${Axis}DetentStart] > 400.0)
+                [${Axis}DetentHomeStp] = 0
+                [ProgError [${Axis}Coord] [ErrNotHomed]]
+            endif
+        endif
+    endwhile
+
+    ; now do a settle-detent move (backwards) for accuracy
+    [${Axis}DetentDir   ] = -1
+    [${Axis}DetentSettle] = 1
+    [MoveDetent    $Axis]
+    DWELL 100
+
+    [HomeZ $Axis]
+
+    ;
+    ; POST
+    ;
+    Q100 = 0
+
+    [${Axis}Homed]      = 1
+    [${Axis}Desired]    = [${Axis}Actual]
+    [MoveDone  [${Axis}Coord]]
+}
+
+defn prog HomedekkerWheel  { } [HomeDetentWheel dekkerWheel ]
+defn prog HomemosWheel     { } [HomeDetentWheel mosWheel    ]
+defn prog Homefilter1Wheel { } [HomeDetentWheel filter1Wheel]
+defn prog Homefilter2Wheel { } [HomeDetentWheel filter2Wheel]
+defn prog HomegrismWheel   { } [HomeDetentWheel grismWheel  ]
+
+
+# - - - - - - - - - - - - - - - - - - - - - - #
+newError ErrBadTrigger "redundant triggers disagree, refusing to move"
+newError ErrOutOfBound "requested position out of safe bounds, refusing to move"
+newError ErrGValveEnbl "gate valve disabled, check mos-camera interlock"
+
+newError ErrClosing    "must be in open position to close"
+newError ErrNotDown    "expected to see baffle down : switch broken?"
+newError ErrNotUp      "baffle not up cannot close"
+newError ErrBaffHome   "baffle sticky during home : DO NOT REPEAT"
+
+
+defn func ChekTriggersAgree {Axis} {
+
+    DWELL 20
+
+    ; check that the triggers agree
+    ;
+    if ( [${Axis}TriggerFlagP] != [${Axis}TriggerFlagH] )
+        [ProgError [${Axis}Coord] [ErrBadTrigger]]
+    endif
+}
+
+defn nocmd HomeDoubleFlags {Axis} {
+
+    ;
+    ; PRE
+    ;
+    [${Axis}HomeChecks]
+    [HomeInit $Axis]
+
+    ; zero if we're at a minus flag
+    ;
+    if ([${Axis}TriggerFlagM] = 1 )
+        [HomeZ $Axis]
+    endif
+
+    ; max if we're at compression
+    ;
+    if ([GVCompressFlag] = 1)
+        PSET [${Axis}AxisLetter]([${Axis}TriggerMax])
+    endif
+
+    ; home to plim,ulim,compress(hlim) if neither + or - flags
+    ; coordinate gatevalve direction with interlock
+    ;
+    [ILockGVClosing] = 1
+
+    if ( [${Axis}TriggerFlagM] = 0	\
+     and [GVCompressFlag] = 0 )
+	if ([${Axis}TriggerFlagP] = 0)
+	    [${Axis}LimitFlip   ] = 1
+	    [HomeToLimit $Axis P]
+	endif
+	if ([GVCompressFlag] = 0)
+	    [${Axis}LimitFlip   ] = -1
+	    [HomeToLimit $Axis H]
+	endif
+
+	PSET [${Axis}AxisLetter]([${Axis}TriggerMax])
+    endif
+
+    [${Axis}MLimPos] = -1
+    [${Axis}PLimPos] = [${Axis}TriggerMax]
+    [ChekTriggersAgree $Axis]
+
+    ;
+    ; POST
+    ;
+    [ILockGVClosing] = 0
+
+    [${Axis}Homed]      = 1
+    [MoveDone  [${Axis}Coord]]
+}
+
+defn prog HomegateValve { } [HomeDoubleFlags gateValve]
+
+#TODO:
+#    if ([ILockGVEnbld] = 0 and [${Axis}Coord] = [gateValveCoord] and [${Axis}Desired] != 1)
+#        [ProgError [${Axis}Coord] [ErrGValveEnbl]]
+#    endif
+
+# M H U P
+# 1 0 ? 0 - Normal open position - U unstable.
+# 0 0 1 0 - Baffle switchworks check @ 1mm.
+# 0 0 0 0 - Baffle up at > 5mm.
+# 0 1 0 1 - Gate closed, limit and pressure switch on.
+#
+defn nocmd MoveDoubleRedundantFlags {Axis} {
+    Lin Abs
+    [MoveInit [${Axis}Coord]]
+    [ChekTriggersAgree $Axis]
+
+    [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+    [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+
+    ; coordinate gatevalve direction with interlock
+    ;
+    if ([${Axis}Desired] > [${Axis}Actual])
+	[ILockGVClosing] = 1
+    else
+	[ILockGVClosing] = 0
+    endif
+
+    ; Moving in the closing direction from a posiiton other than "open"`
+    ; is bad unless BaffleOrerride.
+    ;
+    if ( [${Axis}Actual] < [${Axis}Desired] )
+	if ( [${Axis}TriggerFlagM] = 0 and [BaffleOverride] = 0 )
+	    [ProgError [${Axis}Coord] [ErrClosing]]
+	endif
+    endif
+
+    ; Moving from open (or near open) past the Baffle 
+    ; requires a check to see if the switch works.
+    ;
+    if ( [${Axis}Actual]  < 1.0			\
+     and [${Axis}Desired] > [BafflePos]		\
+     and [BaffleOverride] = 0 )
+	[SingleMove $Axis 1.0]
+    endif
+
+    if ( [${Axis}Actual]  < [BafflePos]-0.5	\
+     and [${Axis}Desired] > [BafflePos]    	\
+     and [BaffleOverride] = 0 )
+	if ( [${Axis}TriggerFlagU] = 0 )
+	    [ProgError [${Axis}Coord] [ErrNotDown]]
+	endif
+    endif
+
+    ; Moving past the baffle requires a stop at BafflePos
+    ;
+    if ( [${Axis}Actual]  < [BafflePos]		\
+     and [${Axis}Desired] > [BafflePos]		\
+     and [BaffleOverride] = 0 )
+	[SingleMove $Axis [BafflePos]]
+	Dwell 1000
+    endif
+
+    ; Moving to a position greater than BafflePos requires FlagU
+    ;
+    if ( [${Axis}Desired] > [BafflePos]		\
+     and [BaffleOverride] = 0 )
+	p9 = [${Axis}TriggerFlagU]
+	if ( [${Axis}TriggerFlagU] = 1 )
+	    [ProgError [${Axis}Coord] [ErrNotUp]]
+	endif
+    endif
+	
+
+    p3 = [${Axis}Desired]
+
+    if ( [${Axis}Actual]  < [${Axis}TriggerNear]	\
+     and [${Axis}Desired] > [${Axis}TriggerNear] ) 
+	p3 = [${Axis}TriggerNear]
+    endif
+    if ( [${Axis}Actual]  > ([${Axis}TriggerMax] - [${Axis}TriggerNear])	\
+     and [${Axis}Desired] < ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
+	p3 = ([${Axis}TriggerMax] - [${Axis}TriggerNear])
+    endif
+
+    ; Moves to and within the middle can be fast
+    ; NB: funky pmac comparisons!
+    ;
+    if ( p3 !> [${Axis}TriggerNear]				\
+     and p3 !< ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
+        [SingleMove $Axis p3]
+    endif
+	
+    ; Not Arrived?
+    ;
+    if ( [${Axis}Desired] > [${Axis}TriggerNear]		\
+      or [${Axis}Desired] < ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
+
+	; Desired == 0 or Desired == 165 means special open of close move.
+	;
+	if ( [${Axis}Desired] = 0 or [${Axis}Desired] = [${Axis}TriggerMax] )
+	    RAPID ABS
+
+	    [${Axis}TriggerMove] = 1
+	    [${Axis}iFlagMode  ] = [${Axis}iFlagMode] | DLR#020000
+
+	    if ( [${Axis}Desired] = 0 ) 
+		; move to open
+		;
+		[${Axis}TriggerDesired] = -1
+		[${Axis}TriggerPostMv ] = -1
+
+		if ( [${Axis}TriggerFlagM] = 0 )
+		     [${Axis}iHomeFlag] = [MHomeLimFlag]
+		     [MultiTrigger [${Axis}Coord]]
+		endif
+        	PSET [${Axis}AxisLetter](0)
+	    else
+		; Move to CLOSE
+		;
+		[${Axis}TriggerDesired] = [${Axis}TriggerMax] + 2
+		[${Axis}TriggerPostMv ] = ABS([${Axis}TriggerPostMv])
+
+		if ([${Axis}TriggerFlagP] = 0)
+		    [${Axis}iHomeFlag] = [PHomeLimFlag]
+		    [MultiTrigger [${Axis}Coord]]
+		endif
+
+		if ([GVCompressFlag] = 0)
+		    [${Axis}iHomeFlag] = [CompressFlagBit]
+		    [MultiTrigger [${Axis}Coord]]
+		endif
+
+		if ( [GVCompressFlag] = 1 and [${Axis}TriggerFlagP] = 1 ) 
+		    PSET [${Axis}AxisLetter]([${Axis}TriggerMax])
+		endif
+	    endif
+	else
+	    ; Move around in the end zone at end zone speed.
+	    ;
+	    F([${Axis}HomeSpeed])
+	    [SingleMove $Axis [${Axis}Desired]]
+	endif
+    endif
+
+
+    [${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+    [ChekTriggersAgree $Axis]
+
+    ; coordinate gatevalve direction with interlock
+    ;
+    [ILockGVClosing] = 0
+
+    ;
+    ; POST
+    ;
+    [WaitForCS  [${Axis}Coord]]
+    [MoveDone   [${Axis}Coord]]
+}
+
+defn prog MoveAxisDblgateValve { } [MoveDoubleRedundantFlags gateValve]
+

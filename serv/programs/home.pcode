@@ -1,0 +1,104 @@
+#
+# Home Commands
+#
+defn func Home { Axis } {
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] | DLR#020000
+	HOME[${Axis}Motor]
+	DWELL 50 ;# wait for poscap to settle :(
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+}
+
+defn func HomeZ { Axis } {
+	HOMEZ[${Axis}Motor]
+}
+
+defn func HomeTiming { Axis } {
+	[${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
+	[${Axis}iHomeAccTime] = [${Axis}AccTime]
+	[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
+}
+
+defn func HomeInit { Axis } {
+	Lin Inc
+
+	[SetTimer [${Axis}Coord]]
+	[[${Axis}Coord]Error] = [Err_ALLOK]
+	[[${Axis}Coord]Check] = 1
+
+	[${Axis}Homed     ] = 0
+	[ChekChecks $Axis]
+
+	[HomeTiming  $Axis]
+
+	F([${Axis}FeedRate])
+	TA([${Axis}AccTime])
+	TS([${Axis}AccSCur])
+
+	[ReleaseBrake [${Axis}Coord]]
+
+}
+
+defn func HomeToLimit {Axis Limit} {
+    if ([${Axis}HasLimits] = 1 and [${Axis}HomeTo${Limit}Limit] = 1)	; Home to $Limit
+	[${Axis}${Limit}LimPos] = 0
+
+	if ([${Axis}${Limit}LimBit] = 1)
+	    [SingleMove $Axis "[${Axis}LimNudge] * [${Limit}LimitFlip] * -1"]
+	    [WaitForCS [${Axis}Coord]]
+
+	    if ([${Axis}${Limit}LimBit] = 1)
+		[ProgError [${Axis}Coord] [ErrLimitAtHome]]
+	    endif
+	endif
+
+	[${Axis}iHomeTrig] = [${Axis}${Limit}HomeLimTrig]
+	[${Axis}iHomeFlag] =        [${Limit}HomeLimFlag]
+
+	[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] * [${Axis}${Limit}LimitFlip] / 1000
+	[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters
+
+	[Home $Axis]
+
+	[${Axis}${Limit}LimPos] = [${Axis}PosCapture] / [${Axis}Scale]
+	[${Axis}LastLimPos]     = [${Axis}${Limit}LimPos]
+
+	if ( [${Axis}${Limit}LimitMove] != 0 ) 
+	    [SingleMove $Axis [${Axis}${Limit}LimitMove]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+    endif
+}
+
+defn prog Home {Axis} {
+	[HomeInit $Axis]
+
+	[: Limit [${Axis}HomeToLimits] {
+	    [HomeToLimit $Axis $Limit]
+	}]
+
+	if ( [${Axis}HomeOff] != 0 ) 
+	    [SingleMove $Axis [${Axis}HomeOff]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+
+	[HomeZ $Axis]
+
+	if ( [${Axis}HomeAfter] != 0 ) 
+	    [SingleMove $Axis [${Axis}HomeAfter]]
+	    [WaitForCS [${Axis}Coord]]
+	endif
+
+
+ 	if ( [${Axis}Scale] > 0 )
+	    [${Axis}PLimPos] = [${Axis}PLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
+	    [${Axis}MLimPos] = [${Axis}MLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
+	else
+	    [${Axis}PLimPos] = [${Axis}LastLimPos] - [${Axis}PLimPos]    - [${Axis}HomeOff]
+	    [${Axis}MLimPos] = [${Axis}LastLimPos] - [${Axis}MLimPos]    - [${Axis}HomeOff]
+	endif
+
+	[${Axis}Homed]      = 1
+	[${Axis}Desired]    = [${Axis}Actual]
+
+	[MoveDone [${Axis}Coord]]
+}

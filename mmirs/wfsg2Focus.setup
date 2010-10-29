@@ -1,0 +1,35 @@
+pmac::axdef wfsg2Focus {
+    # Scale = (32 ustep/step) (200 step/rev) (1/6 rev/mm) (1/200 mm/count) (6.25/1 gear) (mystery factor) = (200 ustep/count)
+    var wfsg2FocusScale     200
+    var wfsg1FocusTravelMAX   3
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset wfsg2Focus {
+
+	Brake -> Y:%DLR%78C04,7
+
+	iPropGain     = 20000
+	iDerivGain    =    50
+	iVelFeed      =    50
+	iIntegGain    =  2500
+	iIntegMode    =     1
+	iFolError     =   800
+	iInPosBand    =    32
+	iFlagMode     = %DLR%420001
+
+	iHomeAccTime  = 100
+	iHomeAccSCur  =  50
+	iErrDecel     =  50
+
+	HasCamLimits  =  1
+	PLimPos       =  1.2
+	MLimPos       = -1.2
+
+	TriggerWidth  =  400
+	TriggerSpeed  =    0.5
+	FeedRate      =    0.5
+	AccTime       = 1000
+	AccSCur       =    0
+}

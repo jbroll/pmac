@@ -1,0 +1,69 @@
+pmac::axdef filter1Wheel {
+    var filter1WheelScale   17920
+    var filter1WheelIsRotary    1
+    var filter1WheelHasBrake    0
+    var filter1WheelRedundantFlags {
+	    {DetentFlag DetentFlag2}
+    }
+}
+
+;# units are in  deg  or  deg/sec
+
+pmac::axset filter1Wheel {
+
+	iFolError     = 2000
+	iFolWarning   = 1000
+	iPSoftLimit   =    0
+	iMSoftLimit   =    0
+	iErrDecel     =    0.5
+	iMaxVel       =   50
+	iMaxAcc       =    0.5
+
+	iHomeMaxAcc   = 0.5
+	iHomeAccTime  = 100
+	iHomeAccSCur  =  50
+	iJogSpeed     =   5
+	iHomeSpeed    =   1
+        iFlagMode     = %DLR%420001
+	iFlagAddr     = %DLR%%AXIS_LIMADDR%
+	iHomeOffset   =   0
+	iRolloverRng  = 360 * [filter1WheelScale]
+	iInPosBand    = 160
+
+	iPropGain     = 100000
+	iDerivGain    =      0
+	iVelFeed      =      0
+	iIntegGain    =  10000
+	iIntegMode    =      1
+
+	iIntegLim     = 4194304
+	iDeadFactor   =       0
+	iDeadSize     =      16
+	iPWMScale     =    6527
+	iBigStepLim   = 4194304
+
+	iInPosCounts  =  0
+	iJogCalcTime  = 10
+	iHoldDecel    =  0
+	iTriggerType  =  0
+
+	SkipChecks    = 1
+
+	AccTime       = 100
+	AccSCur       =  50
+	FeedRate      =   8
+	TriggerSpeed  =   8
+	LimNudge      =  10
+
+	DetentSpeed   =  0.5
+	DetentWidth   =  3
+	DetentMax     = 65
+	DetentBcklsh  =  0
+	DetentHomeWid =  5.0
+	DetentTol     =  0.5 ;# detent bucket of 0.5 deg
+	DetentEntTrig =  2
+	DetentExtTrig = 10
+	DetentCapFlag = [MHomeLimFlag]
+	DetentFlag   -> X:%DLR%%AXIS_LIMADDR%,18,1
+	DetentFlag2  -> X:%DLR%%AXIS_LIMADDR%,16,1
+}

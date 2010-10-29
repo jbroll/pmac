@@ -1,0 +1,81 @@
+pmac::axdef gateValve {
+    var gateValveScale     2525.0
+
+    var gateValveHEATERSRV TEMPMMIRS
+    var gateValveHEATERTgt 280
+    var gateValveHEATEROff 75
+
+    var gateValveRedundantFlags {
+	    {TriggerFlagH TriggerFlagM}
+	    {TriggerFlagU TriggerFlagP}
+    }
+}
+
+;# units are in  mm  or  mm/sec
+
+pmac::axset gateValve {
+
+	iFolError     = 0
+	iFolWarning   = 0
+	iPSoftLimit   = 0
+	iMSoftLimit   = 0
+	iErrDecel     = 0.5
+	iMaxVel       = 200
+	iMaxAcc       = 0.5
+
+	iHomeMaxAcc   = 0.5
+	iHomeAccTime  = 0
+	iHomeAccSCur  = 10
+	iJogSpeed     = 5
+	iHomeSpeed    = 1
+        iFlagMode     = %DLR%420001
+	iFlagAddr     = %DLR%%AXIS_LIMADDR%
+	iHomeOffset   = 0
+	iRolloverRng  = 0
+	iInPosBand    = 16
+
+	iPropGain     = 5000
+	iDerivGain    = 1000
+	iVelFeed      = 1000
+	iIntegGain    = 5000
+	iIntegMode    = 1
+
+	iIntegLim     = 4194304
+	iDeadFactor   = 0
+	iDeadSize     = 16
+	iPWMScale     = 6527
+	iBigStepLim   = 4194304
+
+	iInPosCounts  = 0
+	iJogCalcTime  = 10
+	iHoldDecel    = 0
+	iTriggerType  = 0
+
+	SkipChecks    = 1
+	HasLimits     = 1
+	HomeToMLimit  = 0
+	HomeToPLimit  = 1
+	HomeToHLimit  = 1
+	HomeToULimit  = 1
+	HomeSpeed     = 0.25
+	FlagSpeed     = 0.25
+	TriggerSpeed  = 0.25
+	LimNudge      = 0
+	AccTime       = 0
+	AccSCur       = 20
+	FeedRate      = 0.9
+
+	HasTrigger    = 1
+	TriggerDir    = 1
+	TriggerNear   = 162
+	TriggerMax    = 165
+	TriggerSCur   = 10
+	TriggerType   = 2
+	TriggerPostMv = 0.041
+	TriggerFNear  = [MHomeLimFlag]
+	TriggerFAway  = [PHomeLimFlag]
+	TriggerFlagH -> X:%DLR%%AXIS_LIMADDR%,16,1
+	TriggerFlagP -> X:%DLR%%AXIS_LIMADDR%,17,1
+	TriggerFlagM -> X:%DLR%%AXIS_LIMADDR%,18,1
+	TriggerFlagU -> X:%DLR%%AXIS_LIMADDR%,19,1
+}

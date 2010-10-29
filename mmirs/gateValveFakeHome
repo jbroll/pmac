@@ -1,0 +1,7 @@
+#!/bin/sh
+#
+
+  msgset PMACMMIRS gateValveMLimPos -1
+  msgset PMACMMIRS gateValvePLimPos  165
+
+  msgset PMACMMIRS gateValveHomed 1

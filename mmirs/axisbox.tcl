@@ -43,16 +43,17 @@ proc axiscol { server cs axis tag } {
 	= ${axis}Name >>                       		 - - -
 	= ${axis}Pos >>                        		 - - -
 	= ${axis}Actual >>                     		 - - -
-	@ ::${axis}pl "  +  " @ ::${axis}hl "  h  " @ ::${axis}ul "  u  " @ ::${axis}ml "  -  "
+	@ ::${axis}pl " + " @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - "
 	= ${axis}MotorTemp >> - -                   -
 	! ::${axis}brk  "Held" -command "brake ${axis}Brake"   - - -
 	! ::${axis}home "Home" -command "home $axis" - - -
 	! "Stop" -command "stop $cs" - - -
 					      
-	ttk::combobox ::L$axis      -width 10 -justify right - -  ! Go -command "go  $server $axis"
-	row { -sticky news = Abs$axis  -width 12 -justify right ! Abs  -command "abs $server $axis" -width 3 } - - - 
-	row { -sticky news = Inc$axis  -width 12 -justify right ! Inc  -command "inc $server $axis" -width 3 } - - - 
+	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis"
+	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs  -command "abs $server $axis" -width 2 } - - - 
+	row { -sticky news = Inc$axis  -width 10 -justify right ! Inc  -command "inc $server $axis" -width 2 } - - - 
 	= ${cs}Status  - - - 
+	row { [: bit $::StatusBits name { + - M O V S A F In } { @ ::_$axis$bit $name }] } - - - 
     }
 }
 proc axisbox { server assembly args } {
@@ -64,7 +65,7 @@ proc axisbox { server assembly args } {
     set ::${assembly}BrakeOverride 0
 
     set reply [subst {
-    	. -entry.width 5 -sticky news
+    	. -entry.width 3 -sticky news
 
 	& @ Axis   		  -
 	& @ Name 		  -
@@ -79,7 +80,8 @@ proc axisbox { server assembly args } {
 	& @ {}			  -
 	& @ {}			  -
 	& @ {}			  -
-	& @ Status: -
+	& @ Status: 		  -
+	& x         		  x
     }]
     foreach { cs axes } $args {
 	set reply [paste $reply [axiscol $server $cs {*}$axes]]

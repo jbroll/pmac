@@ -1,0 +1,5 @@
+
+export PATH=/home/john/bin:$PATH
+export HOST=`hostname`
+export PMACMEGA=.:2345
+

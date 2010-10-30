@@ -1,4 +1,0 @@
-#!/bin/sh
-#
-#export MSGDEBUG=1
-  msgcmd PMACMMIRS "command $*"

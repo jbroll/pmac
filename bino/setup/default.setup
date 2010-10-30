@@ -4,8 +4,7 @@ proc defaultVars {a} {
 	var ${a}PHomeLimTrig 2
 	var ${a}UHomeLimTrig 2
 	var ${a}HHomeLimTrig 2
-	var ${a}HomeAgainst  0
-	var ${a}HomeFlagTrig 1
+
 	var ${a}IsRotary     0
 	var ${a}HasBrake     1
 
@@ -22,7 +21,6 @@ proc defaultVars {a} {
 pmac::axset default {
 	iFlagMode   =	DLR#1
 
-	; motor settings
 	iMotorActive =       1
 	Homed        =       0
 

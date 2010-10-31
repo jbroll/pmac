@@ -46,8 +46,8 @@ defn nocmd HomeH {Axis} {
 	[MoveDone [${Axis}Coord]]
 }
 
-defn prog HomefwheelT { } [HomeH fwheelT]
-defn prog HomefwheelB { } [HomeH fwheelB]
+defn prog HometopWheel { } [HomeH topWheel]
+defn prog HomebotWheel { } [HomeH botWheel]
 
 # - - - - - - - - - - - - - - - - - - - - - - #
 defn func xSetupChecks {Axis ProgramNum} {

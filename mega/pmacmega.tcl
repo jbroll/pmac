@@ -22,7 +22,7 @@ if { $::env(HOST) eq "chomp" } {
   msg_server PMACMEGA
   pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
-  wheelpair mega PMACMEGA fwheelT fwheelB
+  wheelpair mega PMACMEGA filter { top bot }
 
 #wheelpair command
 

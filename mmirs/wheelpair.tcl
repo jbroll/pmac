@@ -9,7 +9,7 @@
 	set ::${setup}::${wheel}Name $x
     }
 
-    proc ::updatebusy { wheel wheels args } {
+    proc ::updatebusy { setup wheel wheels args } {
 	foreach { w1 w2 } $wheels break
 
 	if { [set ::${setup}::${w1}Busy] || [set ::${setup}::${w2}Busy] } {
@@ -19,7 +19,7 @@
 	}
     }
 
-    proc ::updatehome { wheel wheels args } {
+    proc ::updatehome { setup wheel wheels args } {
 	foreach { w1 w2 } $wheels break
 
 	if { [set ::${setup}::${w1}Homed] && [set ::${setup}::${w2}Homed] } {
@@ -53,9 +53,9 @@ proc wheelpair { setup server name wheels } {
 	    }
 
 	    lappend list {*}$List
-	    trace variable ::${setup}::${wheel}WheelName w "::updatepair $name [list $wheels]"
-	    trace variable ::${setup}::${wheel}Busy      w "::updatebusy $name [list $wheels]"
-	    trace variable ::${setup}::${wheel}Homed     w "::updatehome $name [list $wheels]"
+	    trace variable ::${setup}::${wheel}WheelName w "::updatepair $setup $name [list $wheels]"
+	    trace variable ::${setup}::${wheel}Busy      w "::updatebusy $setup $name [list $wheels]"
+	    trace variable ::${setup}::${wheel}Homed     w "::updatehome $setup $name [list $wheels]"
 	}
 	set list [lsort -index 0 -uniq $list]
 
@@ -71,10 +71,10 @@ proc wheelpair { setup server name wheels } {
 	    foreach { value variable } $item break
 
 	    incr i
-	    msg_publish $serverPMACMMIRS ${name}Name$i $variable
+	    msg_publish $server ${name}Name$i $variable
 	}
 
-	updatepair $name $wheels
-	updatebusy $name $wheels
-	updatehome $name $wheels
+	updatepair $setup $name $wheels
+	updatebusy $setup $name $wheels
+	updatehome $setup $name $wheels
     }

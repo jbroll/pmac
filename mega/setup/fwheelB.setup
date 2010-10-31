@@ -1,10 +1,9 @@
-var fwheelBScale          10000.0
-var fwheelBIsRotary           1
+pmac::axdef fwheelB {
+    var fwheelBScale          10000.0
+    var fwheelBIsRotary           1
+}
 
-#	AmpEnbl     -> DLR#78C03,3,1
-#	EncoderEnbl -> DLR#78C04,3,1
-
-axset fwheelB {
+pmac::axset fwheelB {
 
 	iFlagMode    = DLR#20001
 
@@ -37,11 +36,8 @@ axset fwheelB {
 
 	HomeSpeed    =      5
 	HomeOff      =    -50.829
-	HomeDir      =      1
 	HomeToPLimit =      0
 	HomeToMLimit =      0
-	HomeToFlags  =      0
-	Heidenhain   =      1
 	AccTime      =   1000
 	AccSCur      =    450
 	FeedRate     =     80

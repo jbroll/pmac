@@ -1,9 +1,8 @@
-var wfsMScale 409.6
+pmac::axdef wfsM {
+    var wfsMScale 409.6
+}
 
-#	AmpEnbl     -> DLR#78C03,0,1
-#	EncoderEnbl -> DLR#78C04,0,1
-
-axset wfsM {
+pmac::axset wfsM {
 
 	iInPosBand   =      80
 

@@ -22,8 +22,8 @@ if { $::env(HOST) eq "chomp" } {
   pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
 
-  pmac::start  [lindex $argv 0] bino PMACBINO $pmac
-  msg_allow  PMACBINO *
-  msg_up     PMACBINO
+  pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
+  msg_allow  PMACMEGA *
+  msg_up     PMACMEGA
 
   vwait forever

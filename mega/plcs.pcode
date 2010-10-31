@@ -1,42 +1,44 @@
 
 # - - - - - - - - - - - - - - - - - - - - - - #
-defn plc IndexButtons { } {
 
-	[foreachMotor {
+defn plc  IndexButtons { } {
+    IndexButton fwheelT
+    IndexButton fwheelB
+}
 
-		; watch for index request, send move command
-		; if (has index) and (index switch) and (index button) and (not busy) -- for axis $Axis
-		if ([${Axis}HasIndex] = 1 and [IndexToggle] = 1 and [${Axis}IndexButton] = 1 and [CSBusy[${Axis}Coord]] = 0)
+defn func IndexButton  { Axis } {
+    if ([${Axis}HasIndex]    = 1	\
+    and [IndexToggle]        = 1	\
+    and [${Axis}IndexButton] = 1	\
+    and [[${Axis}Coord]Busy] = 0 )
 
-			; tainted = true, moving = true, busy=true, bypass = move$Axis
-			[IndicesTainted      ] = 1
-			[CSBusy[${Axis}Coord]] = 1
-			[IndicesBypass       ] = [MoveAll${cName}]
-			[${Axis}IndexFRBackup] = [${Axis}FeedRate]
-			[${Axis}FeedRate     ] = [${Axis}IndexFRate]
+	    [IndicesTainted      ] = 1
+	    [[${Axis}Coord]Busy]   = 1
+	    [IndicesBypass       ] = [MoveAll${cName}]
+	    [${Axis}IndexFRBackup] = [${Axis}FeedRate]
+	    [${Axis}FeedRate     ] = [${Axis}IndexFRate]
 
-			; if not at index, move back difference. else, move index
-			if ([${Axis}Desired] % [${Axis}IndexMove] != [${Axis}IndexOffset])
-				[${Axis}Desired] = [${Axis}Desired] - ([${Axis}Desired] % [${Axis}IndexMove] - [${Axis}IndexOffset])
-			else
-				[${Axis}Desired] = [${Axis}Desired] + [${Axis}IndexMove]
-			endif
+	    ; if not at index, move back difference. else, move index
+	    if ([${Axis}Desired] % [${Axis}IndexMove] != [${Axis}IndexOffset])
+		    [${Axis}Desired] = [${Axis}Desired] - ([${Axis}Desired] % [${Axis}IndexMove] - [${Axis}IndexOffset])
+	    else
+		    [${Axis}Desired] = [${Axis}Desired] + [${Axis}IndexMove]
+	    endif
 
-			; address, kill, abort, move
-			ADDRESS &$cNumber
-			COMMAND^K
-			COMMAND "A"
-			COMMAND "B[MoveAll${cName}]R"
+	    ; address, kill, abort, move
+	    ADDRESS &$cNumber
+	    COMMAND^K
+	    COMMAND "A"
+	    COMMAND "B[MoveAll${cName}]R"
 
-			; when the program is done, remove bypass, reset FeedRate
-			while ([CSBusy[${Axis}Coord]] = 1)
-				; wait
-			endwhile
+	    ; when the program is done, remove bypass, reset FeedRate
+	    while ([[${Axis}Coord]Done] = 0)
+		    ; wait
+	    endwhile
 
-			[IndicesBypass  ] = 0
-			[${Axis}FeedRate] = [${Axis}IndexFRBackup]
-		endif
-	}]
+	    [IndicesBypass  ] = 0
+	    [${Axis}FeedRate] = [${Axis}IndexFRBackup]
+    endif
 }
 
 # - - - - - - - - - - - - - - - - - - - - - - #
@@ -69,8 +71,8 @@ defn plc Shutter_OpenShort { } {
 			[MoveInit $Axis [MoveAll${cName}]]
 		}]
 
-		[MultiFrax  [shutterCSNumber]]
-		[SetCSTimer [shutterCSNumber]]
+		[MultiFrax shutter]
+		[SetTimer  shutter]
 
 		; Timing for jog moves similar to MoveTiming.
 		[foreachCSMotor [shutterCSNumber] {
@@ -80,14 +82,13 @@ defn plc Shutter_OpenShort { } {
 			[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
 		}]
 
-		; Coordinate the shutter blades with timer.
-		[CSCountdownTimer[shutterCSNumber]] = [OpenShortTimer] * [CYCLES_PER_MSEC]
+		[OpenShortTimer] = [OpenShortTime] * [CYCLES_PER_MSEC]
 
 		[shutterLJogDistanceReg] = [shutterLOpenShortPos] * [shutterLScale]
 		ADDRESS #[shutterLMotor]
 		[OpenShort_WaitCMD "J=*"]
 
-		while ([CSCountdownTimer[shutterCSNumber]] > 0)
+		while ([OpenShortTimer] > 0)
 			; do nothing
 		endwhile
 	
@@ -96,14 +97,12 @@ defn plc Shutter_OpenShort { } {
 		[OpenShort_WaitCMD "J=*"]
 
 		; Post-move code from MoveAll.
-		[WaitForCS  [shutterCSNumber]]
-		[RecCSTimer [shutterCSNumber]]
+		[WaitForCS shutter]
+		[RecTimer  shutter]
 
-		[foreachCSMotor [shutterCSNumber] {
-			[MoveDone $Axis]
-		}]
+		[MoveDone shutter]
 
-		[CSBusy[shutterCSNumber]] = 0
+		[shutterBusy] = 0
 
 	}] {;removed for PLC ctl;\1\2\3}]
 }

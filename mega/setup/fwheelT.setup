@@ -1,11 +1,10 @@
-var fwheelTScale          10000.0
-var fwheelTIsRotary           1
 
-#	AmpEnbl     -> DLR#78C03,2,1
-#	EncoderEnbl -> DLR#78C04,2,1
+pmac::axdef fwheelT {
+    var fwheelTScale          10000.0
+    var fwheelTIsRotary           1
+}
 
-axset fwheelT {
-
+pmac::axset fwheelT {
 	iFlagMode    = DLR#20001
 
 	iFolError    =  35000
@@ -35,13 +34,8 @@ axset fwheelT {
 
 	HomeSpeed    =      5
 	HomeOff      =      0.434
-	HomeDir      =      1
 	HomeToPLimit =      0
 	HomeToMLimit =      0
-	HomeToFlags  =      0
-	Heidenhain   =      1
-	AccTime      =   1000
-	AccSCur      =    450
-	FeedRate     =     80
-	IndexFRate   =     40
+	AccTime      =	 1000 AccSCur	   =	450 FeedRate	 =     80
+	IndexFRate   =	   40
 }

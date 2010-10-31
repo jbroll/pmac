@@ -283,49 +283,6 @@ set ::PMACGlobalVariables {
 	}
 
 
-	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-#	# Analog-to-Digital Signal Board Variables
-#	global AtoDMap AtoDList AtoDScale
-#	array set AtoDScale_tmp {}
-#	set AtoDList ""
-#
-#	if [info exists AtoDMap] {
-#		foreach {addr vars} [array get AtoDMap] {
-#			foreach var $vars {
-#
-#				if [regexp spare $var] continue
-#
-#				DPVar   AtoD_$var       map     int
-#
-#				lappend AtoDList AtoD_$var
-#				set AtoDScale_tmp([string toupper $var]) 1.0
-#			}
-#		}
-#	}
-#
-#	if [file readable AtoDScale.tab] {
-#		starbase_init ADS
-#		starbase_read ADS AtoDScale.tab
-#
-#		starbase_foreachcol ADS {
-#			set AtoDScale_tmp([starbase_colname ADS $col]) \
-#				[starbase_get ADS 1 $col]
-#		}
-#	}
-#	set AtoDScale [array get AtoDScale_tmp]
-#
-	MVar    AtoD_Switch1    pmac    [requestMVar]   Y:DLR#78C05,0,4
-	MVar    AtoD_Switch2    pmac    [requestMVar]   Y:DLR#78D05,0,4
-
-	MVar    AtoD_Input1     pmac    [requestMVar]   Y:DLR#78E00,8,16,U
-	MVar    AtoD_Input2     pmac    [requestMVar]   Y:DLR#78E01,8,16,U
-	MVar    AtoD_Input3     pmac    [requestMVar]   Y:DLR#78E02,8,16,U
-	MVar    AtoD_Input4     pmac    [requestMVar]   Y:DLR#78E03,8,16,U
-
-	PVar    AtoD_sleeptime  pmac
-	PVar    AtoD_waketime   pmac
-	var     AtoD_muxdelay   100
-
 
 	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
 	# Miscellaneous

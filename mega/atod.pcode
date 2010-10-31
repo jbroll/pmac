@@ -1,0 +1,30 @@
+
+defn plc AtoDReadout { } {
+
+        [set cmd ""
+        foreach {addr vars} [array get ::AtoDMap] {
+                append cmd "
+                ; MUX to $addr
+                [AtoD_Switch1] = $addr
+                [AtoD_Switch2] = $addr
+                "
+
+                append cmd "
+                ; while clock is less than waketime, watch for rollover
+                [AtoD_sleeptime] = [ClockIn_msec  ]
+                [AtoD_waketime ] = [AtoD_sleeptime] + [AtoD_muxdelay]
+                while ([ClockIn_msec] < [AtoD_waketime] and [ClockIn_msec] !< [AtoD_sleeptime])
+                        ; wait
+                endwhile
+                "
+
+                set i 0
+                foreach var $vars {
+                        incr i
+                        if [regexp spare $var] continue
+                        append cmd "[AtoD_$var] = [AtoD_Input$i]\n"
+                }
+        }
+        set cmd]
+}
+

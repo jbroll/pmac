@@ -7,6 +7,7 @@ source $top/mega/mega.conf
 source $top/mega/mega-sim.tcl
 source $top/mega/mega-sources.tcl
 
+source $top/mmirs/wheelpair.tcl
 source $top/mmirs/shim.tcl
 
 #
@@ -21,6 +22,9 @@ if { $::env(HOST) eq "chomp" } {
   msg_server PMACMEGA
   pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
+  wheelpair mega PMACMEGA fwheelT fwheelB
+
+#wheelpair command
 
   pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
   msg_allow  PMACMEGA *

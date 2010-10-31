@@ -6,7 +6,7 @@ pmacmmirs : mmirs-sources.tcl FORCE
 	chmod +x pmacmmirs
 
 mmirs-sources.tcl : FORCE
-	../serv/pmac-sources mmirs.conf . > mmirs-sources.tcl
+	../serv/pmac-sources mmirs.conf setup > mmirs-sources.tcl
 
 mmx: mmx.tcl
 	./xinc mmx.tcl > mmx

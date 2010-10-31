@@ -57,10 +57,6 @@ pmac::axset default {
     iMaxVel      =      64
     iMaxAcc      =      50
 
-    iPropGain    =  200000
-    iDerivGain   =    1500
-    iVelFeed     =    1500
-    iIntegGain   =    1500
     iIntegMode   =       1
     iIntegLim    =   41943
     iDeadFactor  =       0

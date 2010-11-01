@@ -1,0 +1,43 @@
+
+pmac::axdef topWheel {
+    var topWheelScale          10000.0
+    var topWheelIsRotary           1
+}
+
+pmac::axset topWheel {
+	iFlagMode    = DLR#20001
+
+	iFolError    =  35000
+	iFolWarning  =  25000
+	iPSoftLimit  =      0
+	iMSoftLimit  =      0
+	iErrDecel    =      1.2
+	iMaxVel      =    384
+	iMaxAcc      =      0.5
+
+	iRolloverRng = 3600000
+	iInPosBand   =      50
+
+	iPropGain    =  22000
+	iDerivGain   =   2000
+	iVelFeed     =   2000
+	iIntegGain   =  36000
+	iIntegLim    = 119400
+	iDeadSize    =    128
+	iBigStepLim  = 419400
+	iJogCalcTime =      1
+
+	HasLimits    =      0
+	HasIndex     =      1
+	IndexOffset  =      0
+	IndexMove    =     72
+
+	HomeSpeed    =      5
+	HomeOff      =      0.434
+	HomeToPLimit =      0
+	HomeToMLimit =      0
+	AccTime      =	 1000
+	AccSCur	     =	  450
+	FeedRate     =     80
+	IndexFRate   =	   40
+}

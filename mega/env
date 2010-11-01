@@ -2,4 +2,8 @@
 export PATH=/home/john/bin:$PATH
 export HOST=`hostname`
 export PMACMEGA=.:2345
+export PMACBINO=.:2346
+export PMACMMIRS=.:2347
+
+export POWSMMIRS=.:1232
 

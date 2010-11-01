@@ -77,8 +77,8 @@ layout -in . -subst {
 
 	    & @ {}
 	    [axisbox PMACMEGA Camera			\
-			    top     {    fwheelT T }	\
-			    bottom  {    fwheelB B }	\
+			    top     {   topWheel T }	\
+			    bottom  {   botWheel B }	\
 			    large   {   shutterL L }	\
 			    small   { shutterS   S }]
 	}
@@ -189,8 +189,8 @@ proc stop { cs   } { msg_cmd PMACMEGA "abort $cs" 2000 }
 proc home { axis } { msg_cmd PMACMEGA "$axis home" 120000 }
 
 
-cordsub PMACMEGA fwheel	 T
-cordsub PMACMEGA fwheel	 B
+cordsub PMACMEGA top	 Wheel
+cordsub PMACMEGA bot	 Wheel
 cordsub PMACMEGA shutter L
 cordsub PMACMEGA shutter S
 

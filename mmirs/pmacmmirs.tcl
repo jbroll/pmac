@@ -218,112 +218,6 @@ if { $::env(HOST) eq "chomp" } {
 	}
     }
 
-    msg_srvcoro PMACMMIRS mosdek { where } {
-	switch -regexp $where {
-	 {.*,.*} {
-	    set mospos [lindex [split $where ,] 0]
-	    set dekpos [lindex [split $where ,] 1]
-	 }
-	 home {
-	    set mospos home
-	    set dekpos home
-	 }
-	 dark {
-	    set mospos open
-	    set dekpos dark
-	 }
-	 openmos {
-	    set mospos open
-	    set dekpos  mos
-	 }
-	 open -
-	 image {
-	    set mospos open
-	    set dekpos open
-	 }
-	 default {
-	    switch -regexp $where {
-	     {^[1-9]+pixel$}   -
-	     {^slit[1-9]$}     { set dekpos long }
-	     {^[1-9]+pixel-*}  {
-		foreach { where dekpos } [split $where -] { break }
-	     }
-	     default        { set dekpos mos }
-	    }
-
-	    lookup mmirs mosWheel $where
-	    set mospos $where
-	 }
-	}
-
-	set movemos    [mosWheel-check $mospos]
-	set movedek [dekkerWheel-check $dekpos]
-
-	if { !$movemos && !$movedek } {
-	    return
-	}
-
-	set cs {}
-	if { $movemos } { lappend cs mos    }
-	if { $movedek } { lappend cs dekker }
-
-	::pmac::cs-try mmirs $cs {
-	    if { $movemos } {    ::mosWheel $mospos NoWait }
-	    if { $movedek } { ::dekkerWheel $dekpos NoWait }
-
-	    ::pmac::cs-while-not-done mmirs mos dekker
-	}
-    }
-
-    msg_srvcoro PMACMMIRS filter { where } {
-	switch -regexp $where {
-	 {.*,.*} {
-	    set f1pos [lindex [split $where ,] 0]
-	    set f2pos [lindex [split $where ,] 1]
-	 }
-	 home {
-	    set f1pos home
-	    set f2pos home
-	} 
-	open {
-	    set f1pos open
-	    set f2pos open
-	} 
-	default {
-	    if { [lookup-check mmirs filter1Wheel $where] } {
-		set f1pos $where
-		set f2pos open
-	    } elseif { [lookup-check mmirs filter2Wheel $where] } {
-		set f1pos open
-		set f2pos $where
-	    } else {
-		error "Position '$where' not defined for 'filter'."
-	    }
-	 }
-	}
-
-	set movef1 [filter1Wheel-check $f1pos]
-	set movef2 [filter2Wheel-check $f2pos]
-
-	if { !$movef1 && !$movef2 } {
-	    return
-	}
-
-	set cs {}
-	if { $movef1 } { lappend cs filter1 }
-	if { $movef2 } { lappend cs filter2 }
-
-	if { !$movef1 && !$movef2 } {
-	    return
-	}
-
-	::pmac::cs-try mmirs $cs {
-	    if { $movef1 } { ::filter1Wheel $f1pos NoWait }
-	    if { $movef2 } { ::filter2Wheel $f2pos NoWait }
-
-	    ::pmac::cs-while-not-done mmirs filter1 filter2
-	}
-    }
 
     # Backwards compatible interface just calls entries in the standard msg interface.
     #
@@ -402,8 +296,34 @@ if { 0 } {
 	pmac:command $::PMAC "&[preprocess::wfsg${which}FocusCNumber][preprocess::wfsg${which}FocusAxisLetter]=0.0"
     }
 
-    wheelpair mmirs PMACMMIRS mosdek { mos     dekker  } 
     wheelpair mmirs PMACMMIRS filter { filter1 filter2 }
+    wheelpair mmirs PMACMMIRS mosdek { mos     dekker  } {
+	 dark {
+	    set pos1 open
+	    set pos2 dark
+	 }
+	 openmos {
+	    set pos1 open
+	    set pos2  mos
+	 }
+	 image {
+	    set pos1 open
+	    set pos2 open
+	 }
+	 default {
+	    switch -regexp $where {
+	     {^[1-9]+pixel$}   -
+	     {^slit[1-9]$}     { set pos2 long }
+	     {^[1-9]+pixel-*}  {
+		foreach { where pos2 } [split $where -] { break }
+	     }
+	     default        { set pos2 mos }
+	    }
+
+	    lookup mmirs mosWheel $where
+	    set pos1 $where
+	 }
+    }
 
     foreach name { Homed Pos Name } {
 	msg_publish PMACMMIRS gatevalve$name ::mmirs::gateValve$name

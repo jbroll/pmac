@@ -1,6 +1,5 @@
 NAME	WHEEL
 ----	-----
-open	open
 2pixel	slit1
 4pixel	slit2
 6pixel	slit3
@@ -8,4 +7,3 @@ open	open
 12pixel	slit5
 5pixel	slit6
 3pixel	slit7
-home	home

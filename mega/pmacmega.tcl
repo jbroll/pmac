@@ -19,18 +19,16 @@ if { $::env(HOST) eq "chomp" } {
     set pmac pmacmega
 }
 
-  msg_server PMACMEGA
+    msg_server PMACMEGA
 
 
-  pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
+    pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
-  wheelpair mega PMACMEGA filter { top bot }
+    wheelpair mega PMACMEGA filter { top bot }
 
 
-#wheelpair command
+    pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
+    msg_allow  PMACMEGA *
+    msg_up     PMACMEGA
 
-  pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
-  msg_allow  PMACMEGA *
-  msg_up     PMACMEGA
-
-  vwait forever
+    vwait forever

@@ -7,14 +7,15 @@ proc ::lookupTable { setup axis { Init 0 } { glob * } } {
     foreach table [glob -nocomplain $::env(MMTIETC)/$setup/${axis}_$glob.tab] {
 	set base 0
 
-	if { [file tail $table] eq "${axis}_ref.tab" } {
+	starbase_read T $table
+
+	set reply {}
+	if { [file tail $table] eq "${axis}_ref.tab" || ![catch { starbase_hdrget T Base } reply] } {
 	    set base 1
 	    set hasbase 1
 	}
 
-puts "Read $table $base"
-
-	starbase_read T $table
+puts "Read $table :base? $base"
 
 	lappend ::${setup}::${axis}(Timestamps) $table [file mtime $table]
 

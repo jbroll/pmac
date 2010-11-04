@@ -1,9 +1,20 @@
 
+export runlib=/data/mmti/src/ccdacq/lib/runlib
+
 export PATH=/home/john/bin:$PATH
 export HOST=`hostname`
+
 export PMACMEGA=.:2345
+export TOPSERV=$PMACMEGA
+export WAVESERV=$PMACMEGA
+
 export PMACBINO=.:2346
 export PMACMMIRS=.:2347
 
 export POWSMMIRS=.:1232
+export DETECTOR=.:4556
+export MAGMBCR=.:4545
+
+export INSTID=1
+export Location=mag
 

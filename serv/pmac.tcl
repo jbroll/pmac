@@ -161,6 +161,7 @@ namespace eval pmac {
 	    set ::${setup}::${cs}Busy	 1
 
 	    set ::${cs}Handler [info coroutine]
+	    set ::[set ::${cs}Handler] {}
 
 	    foreach { axis motor } [preprocess::${cs}Motors] {
 		set ::${setup}::${cs}${axis}AmpEnbl 1
@@ -235,8 +236,8 @@ namespace eval pmac {
 
 	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]
 
-	if { [info coroutine] eq {} && [info commands [set ::${cName}Handler]] ne {} } {
-	    after idle [set ::${cName}Handler]
+	if { [info coroutine] eq {} && [info commands [set ::${cName}Handler]] ne {} && [set ::[set ::${cName}Handler]] eq {} } {
+	    set ::[set ::${cName}Handler] [after idle "set ::[set ::${cName}Handler] {}; [set ::${cName}Handler]"]
 	}
     }
 

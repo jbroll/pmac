@@ -76,17 +76,24 @@ layout -in . -subst {
 	    . -entry.width 5
 
 	    & @ {}
+	    & @ {} - - - - - - - - - - - - @ exptime - = exptime >> - -
+	    & @ {} - - - - - - - - - - - - @ "State L" - = statel >> - -
+	    & @ {} - - - - - - - - - - - - @ "State S" - = states >> - -
+	    & @ {} - - - - - - - - - - - - -           - @ ::wgv gvalid >> - -
 	    [axisbox PMACMEGA Camera			\
-			    top     {   topWheel T }	\
-			    bottom  {   botWheel B }	\
-			    large   {   shutterL L }	\
-			    small   { shutterS   S }]
+			    top     { topWheel T }	\
+			    bottom  { botWheel B }	\
+			    large   { shutterL L }	\
+			    small   { shutterS S }]
 	}
 
 	page "WFS" {
 	    . -sticky news
 	    . -entry.width 5
 
+	    & @ {}
+	    & @ {} - - - - @ kstatus - - = k            >> -
+	    & @ {} - - ! ::khm khome - - ! sky - ! led -
 	    & @ {}
 	    [axisbox PMACMEGA "WFS" 			\
 			    wfs     {   wfsM M }	\
@@ -103,23 +110,6 @@ layout -in . -subst {
 	    & @ 7: = dbg7
 	    & @ 8: = dbg8
 	    & @ 9: = dbg9
-	}
-	page "Motor Status" {
-		-sticky news
-		-label.anchor w
-
-
-	    & x     [: axis {	mos dekker grism filter1 filter2 gate pickoff
-				wfs1X wfs1Y wfs1S wfs1F
-				wfs2X wfs2Y wfs2S wfs2F } { @ $axis   }]
-	    [: bit $::StatusBits {
-		& @ $bit << [: axis { mosWheel dekkerWheel grismWheel
-					     filter1Wheel filter2Wheel
-					     gateValve pickoffStage focusCam
-					     wfsg1X wfsg1Y wfsg1Select wfsg1Focus 
-					     wfsg2X wfsg2Y wfsg2Select wfsg2Focus 
-				 } { @ ::_$axis$bit {   } }]
-	    }]
 	}
     }
 
@@ -172,6 +162,12 @@ bind $::cmd <KeyPress-Return> {
 
     msg_subscribe PMACMEGA ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMEGA ServoClock2	  ServoClock2	{}	.1
+    msg_subscribe PMACMEGA exptime	  exptime	{}	.1
+    msg_subscribe PMACMEGA statel	  statel	{}	.1
+    msg_subscribe PMACMEGA states	  states	{}	.1
+    msg_subscribe PMACMEGA gvalid	  gvalid	{ limit gvalid ::wgv { red green } {} }	.1
+
+
 
     msg_subscribe PMACMEGA dbg0		  dbg0		{}	.1
     msg_subscribe PMACMEGA dbg1		  dbg1		{}	.1
@@ -184,15 +180,25 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMEGA dbg8		  dbg8		{}	.1
     msg_subscribe PMACMEGA dbg9		  dbg9		{}	.1
 
+    msg_subscribe PMACMEGA k k
+    msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
 
-proc stop { cs   } { msg_cmd PMACMEGA "abort $cs" 2000 }
-proc home { axis } { msg_cmd PMACMEGA "$axis home" 120000 }
+
+proc  stop { cs   } { msg_cmd PMACMEGA "abort $cs" 2000	 	}
+proc  home { axis } { msg_cmd PMACMEGA "$axis home" 120000	}
+
+proc  khome { }     { msg_cmd PMACMEGA "kmove home" 120000	}
+proc  sky   { }     { msg_cmd PMACMEGA "kmove sky"   90000	}
+proc  led   { }     { msg_cmd PMACMEGA "kmove led"   90000	}
 
 
 cordsub PMACMEGA top	 Wheel
 cordsub PMACMEGA bot	 Wheel
 cordsub PMACMEGA shutter L
 cordsub PMACMEGA shutter S
+
+cordsub PMACMEGA wfs M
+cordsub PMACMEGA wfs F
 
 
 

@@ -123,8 +123,24 @@ proc ::pmac::simulate { setup } {
 	    set ::${setup}::${cs}${axis}Homed  	1
 	    set ::${setup}::${cs}Done   	1
 	}
+
+	proc ::pmac::sim-move-done { setup cs } {
+	    foreach axis [preprocess::${cs}Axes] {
+		upvar ::${setup}::${cs}${axis}InPos     	InPos
+
+		if { !$InPos } { return }
+	    }
+
+	    set ::${setup}::${cs}Done 1
+	}
+
 	proc ::pmac::sim-move { setup cs type args } {
-	    set ::${setup}::${cs}SimCallBack "set ::${setup}::${cs}Done   1"
+	    set ::${setup}::${cs}SimCallBack "::pmac::sim-move-done $setup $cs"
+	    ::pmac::sim-move-begin $setup $cs $type {*}$args
+	}
+
+	proc ::pmac::sim-move-nc { setup cs type args } {
+	    set ::${setup}::${cs}SimCallBack ""
 	    ::pmac::sim-move-begin $setup $cs $type {*}$args
 	}
 
@@ -136,8 +152,8 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}FeedRate	FeedRate
 		    upvar ::${setup}::${cs}${axis}Commanded     Commanded
 
-		    upvar ::${setup}::${cs}${axis}VelZero   VelZero
-		    upvar ::${setup}::${cs}${axis}InPos     InPos
+		    upvar ::${setup}::${cs}${axis}VelZero   	VelZero
+		    upvar ::${setup}::${cs}${axis}InPos     	InPos
 
 		if { $type eq "Inc" } {
 		    set Target [expr $Commanded + $Desired]
@@ -183,7 +199,8 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}InPos          InPos
 
 	    if { $Enable } {
-		if { abs($Actual - $Target) <= abs($inc) } {
+		if { abs($Actual - $Target) <= abs($inc) 
+		 || ( $rotary && ( int(abs($Actual - $Target))%360 <= abs($inc))) } {
 		    set Actual $Target
 
 		    set VelZero 1
@@ -221,7 +238,15 @@ proc ::pmac::simulate { setup } {
 
 	    if { $AllowSet } {
 		switch $op {
-		 w { #puts "$name $addr=[set $name]" } 
+		 w { 
+		    set str "$addr=[set $name]"
+
+		    puts "$name $str"
+		    if { [info exists ::pmac::programs($str)] } {
+			puts "===> $str = $::pmac::programs($str)"
+			{*}$::pmac::programs($str)
+		    }
+		 } 
 		}
 	    }
 	}

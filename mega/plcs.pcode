@@ -1,10 +1,13 @@
 
-# - - - - - - - - - - - - - - - - - - - - - - #
+defn plc exopsuretime { } {
+	[exptime] = ([exptimer] + 8388607) / 1000 / [CYCLES_PER_MSEC]
+}
 
-defn plc  IndexButtons { } {
+defn plc IndexButtons { } {
     IndexButton fwheelT
     IndexButton fwheelB
 }
+
 
 defn func IndexButton  { Axis } {
     if ([${Axis}HasIndex]    = 1	\
@@ -82,17 +85,17 @@ defn plc Shutter_OpenShort { } {
 			[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
 		}]
 
-		[OpenShortTimer] = [OpenShortTime] * [CYCLES_PER_MSEC]
+		I68 = 16
 
-		[shutterLJogDistanceReg] = [shutterLOpenShortPos] * [shutterLScale]
+		[shutterLJogDistanceReg] = [shutterLDesired] * [shutterLScale]
 		ADDRESS #[shutterLMotor]
 		[OpenShort_WaitCMD "J=*"]
 
-		while ([OpenShortTimer] > 0)
+		while ([exptimer] > -8388607)
 			; do nothing
 		endwhile
 	
-		[shutterSJogDistanceReg] = [shutterSOpenShortPos] * [shutterSScale]
+		[shutterSJogDistanceReg] = [shutterSDesired] * [shutterSScale]
 		ADDRESS #[shutterSMotor]
 		[OpenShort_WaitCMD "J=*"]
 

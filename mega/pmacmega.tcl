@@ -7,12 +7,9 @@ source $top/mega/mega.conf
 source $top/mega/mega-sim.tcl
 source $top/mega/mega-sources.tcl
 
-source $top/mmirs/wheelpair.tcl
-source $top/mmirs/shim.tcl
+set instid $::env(INSTID)
+set loc    $::env(Location)
 
-#
-# Environment
-#
 if { $::env(HOST) eq "chomp" } {
     set pmac pmacbino
 } else {
@@ -20,11 +17,34 @@ if { $::env(HOST) eq "chomp" } {
 }
 
     msg_server PMACMEGA
+    msg_client MAGMBCR
 
 
     pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
-    wheelpair mega PMACMEGA filter { top bot }
+    source wfs.tcl
+    source clock.tcl
+    source filter.tcl
+    source shutter.tcl
+
+    foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { shutter shutter top bot wfs wfs } axis { L S Wheel Wheel M F } { 
+	set Letter [string toupper $letter]
+
+	msg_publish PMACMEGA busy$busy    ::mega::${cs}Busy
+	msg_publish PMACMEGA $letter      ::mega::${cs}${axis}Actual
+	msg_publish PMACMEGA homed$letter ::mega::${cs}${axis}Homed
+
+	msg_register PMACMEGA ${letter}home
+	msg_register PMACMEGA ${letter}move
+
+	proc ::PMACMEGA.${letter}home { server sock msgid cmd args } [subst {
+	    return \[::PMACMEGA.${cs}${axis}  \$server \$sock \$msgid \$cmd home]
+	}]
+
+	proc ::PMACMEGA.${letter}move { server sock msgid cmd args } [subst {
+	    return \[::PMACMEGA.${cs}${axis}  \$server \$sock \$msgid \$cmd {*}\$args]
+	}]
+    }
 
 
     pmac::start   [lindex $argv 0] mega PMACMEGA $pmac

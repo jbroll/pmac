@@ -49,25 +49,21 @@ defn nocmd HomeH {Axis} {
 defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
-# - - - - - - - - - - - - - - - - - - - - - - #
-defn func xSetupChecks {Axis ProgramNum} {
-	if ([MotorIL_1] = [LOW] or [MotorIL_2] = [LOW])
-		[ProgError [${Axis}Coord] [ErrMotorIL]]
-	endif
+defn prog MoveTimershutter { } {
+    while ( [exptimer] > -8388608 ) 
+	; wait
+    endwhile
 
-	if ([BrakeIL_1] = [LOW] or [BrakeIL_2] = [LOW])
-		[ProgError [${Axis}Coord] [ErrBrakeIL]]
-	endif
-
-	if ([HallIL_1] = [LOW] or [HallIL_2] = [LOW])
-		[ProgError [${Axis}Coord] [ErrHallIL]]
-	endif
-
-	if ([EncoderIL_1] = [LOW] or [EncoderIL_2] = [LOW])
-		[ProgError [${Axis}Coord] [ErrEncoderIL]]
-	endif
-
-	if ([IndexToggle] = 1 and [IndicesBypass] != $ProgramNum)
-		[ProgError [${Axis}Coord] [ErrIndexToggled]]
-	endif
+    call [MoveAbsshutter]
 }
+
+defn prog MovePauseshutter { } {
+    I68=15
+    call [MoveAbsshutter]
+}
+
+defn prog MoveContinueshutter { } {
+    I68=16
+    call [MoveAbsshutter]
+}
+

@@ -30,7 +30,6 @@ pmac::axset botWheel {
 	iJogCalcTime  =      1
 
 	HasLimits    =      0
-	HasIndex     =      1
 	IndexOffset  =      0
 	IndexMove    =     72
 

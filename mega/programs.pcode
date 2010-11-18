@@ -49,21 +49,37 @@ defn nocmd HomeH {Axis} {
 defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
-defn prog MoveTimershutter { } {
-    while ( [exptimer] > -8388608 ) 
-	; wait
-    endwhile
 
-    call [MoveAbsshutter]
+defn prog MoveAxisTimerstartsmallBlade {} {
+    i68 = 15
+    [shutterMode] = 16
+
+    call [smallBladeAxisMove]
+}
+defn prog MoveAxisTimerstopsmallBlade {} {
+    [shutterMode] = 15
+
+    call [smallBladeAxisMove]
 }
 
-defn prog MovePauseshutter { } {
-    I68=15
-    call [MoveAbsshutter]
+
+defn func smallBladeAxisPreMove {} {
+    i68           = [shutterMode]
+    [shutterSync] = 0
 }
 
-defn prog MoveContinueshutter { } {
-    I68=16
-    call [MoveAbsshutter]
+defn prog MoveAxisTimerwaitlargeBlade {} {
+    [shutterWait] = 1
+
+    call [largeBladeAxisMove]
+}
+
+defn func largeBladeAxisPreMove {} { 
+    while ( [shutterSync] == 1 ) wait
+
+    if ( [shutterWait] = 1 )
+	while ( [exptimer] !=  -8388608 ) wait
+	[shutterWait]  = 0
+    endif
 }
 

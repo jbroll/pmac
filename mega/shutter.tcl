@@ -25,9 +25,9 @@
     starbase_read Shutter $env(runlib)/megacamshut_$loc.tab
     shutter-write
 
-    foreach blade { L S  } letter { t s }  {
-	trace variable ::mega::shutter${blade}Name   w "shutter-state  $blade $letter"
-	trace variable ::mega::shutter${blade}Actual w "shutter-gvalid $blade $letter"
+    foreach blade { large small  } letter { t s }  {
+	trace variable ::mega::${blade}BladeName   w "shutter-state  small $letter"
+	trace variable ::mega::${blade}BladeActual w "shutter-gvalid large $letter"
     }
 
     set ::mega::statel -1
@@ -62,15 +62,15 @@
 	set state $value
 
 	switch $blade {
-	 L {
-	    if { [lookup mega shutterL $::mega::shutterSName] == [lookup mega shutterL $::mega::shutterLName] } {
-		set state $::mega::shutterSName
+	 large {
+	    if { [lookup mega largeBlade $::mega::smallBladeName] == [lookup mega largeBlade $::mega::largeBladeName] } {
+		set state $::mega::smallBladeName
 	    }
 	 }
-	 S { shutter-state L l value {} w }
+	 small { shutter-state large l value {} w }
 	}
 
-	if { ![set ::mega::shutter${blade}Homed] } {
+	if { ![set ::mega::${blade}BladeHomed] } {
 	    set ::mega::state$letter $::State(init)
 	} else {
 	    set ::mega::state$letter $::State($state)
@@ -78,61 +78,70 @@
     }
 
     proc shutter-gvalid { blade letter name indx op } {
-	set ::mega::gvalid [expr { $::mega::shutterLActual <= $::LGuide && $::mega::shutterSActual >= $::SGuide }] 
+	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::LGuide && $::mega::smallBladeActual >= $::SGuide }] 
     }
 
     proc chk-state { op args } {
 	switch $op {
 	 at {
-	    if { $::mega::shutterSName ne $args 
-	     && [lookup mega shutterS $::mega::shutterSName] != [lookup mega shutterS $args] } {
-		error "expecting S state is ==  $args ([lookup mega shutterS $args])"
+	    if { $::mega::smallBladeName ne $args 
+	     && [lookup mega smallBlade $::mega::smallBladeName] != [lookup mega smallBlade $args] } {
+		error "expecting S state is ==  $args ([lookup mega smallBlade $args])"
 	    }
-	    if { $::mega::shutterLName ne $args 
-	     && [lookup mega shutterL $::mega::shutterLName] != [lookup mega shutterL $args] } {
-		error "expecting L state is ==  $args ([lookup mega shutterL $args])"
+	    if { $::mega::largeBladeName ne $args 
+	     && [lookup mega largeBlade $::mega::largeBladeName] != [lookup mega largeBlade $args] } {
+		error "expecting L state is ==  $args ([lookup mega largeBlade $args])"
 	    }
 	 }
 	 ni {
 	    foreach state $args {
-		if { $::mega::shutterSName eq $state 
-		 || [lookup mega shutterS $::mega::shutterSName] == [lookup mega shutterS $state] } {
-		    error "expecting S state is !=  $state ([lookup mega shutterS $state])"
+		if { $::mega::smallBladeName eq $state 
+		 || [lookup mega smallBlade $::mega::shutterSName] == [lookup mega smallBlade $state] } {
+		    error "expecting S state is !=  $state ([lookup mega smallBlade $state])"
 		}
-		if { $::mega::shutterLName eq $state 
-		 || [lookup mega shutterL $::mega::shutterLName] == [lookup mega shutterL $state] } {
-		    error "expecting L state is !=  $state ([lookup mega shutterL $state])"
+		if { $::mega::largeBladeName eq $state 
+		 || [lookup mega largeBlade $::mega::largeBladeName] == [lookup mega largeBlade $state] } {
+		    error "expecting L state is !=  $state ([lookup mega largeBlade $state])"
 		}
 	    }
 	 }
 	}
     }
 
-    proc shutter-guide/cover { args } {
+    proc shutter { S sMode L lMode } {
+	set ::mega::shutterSync 1		; # Force a small/large move sync
+
+						; # Call the large blade first
+	::largeBlade $L nowait {*}$lMode	; # so it is waiting at Sync
+	::smallBlade $S nowait {*}$sMode
+
+	::pmac::cs-while-not-done mega small large
+    }
+    proc shutter-guide/cover {} {
 	if { $::mega::guide } {
-	    shutter guide guide {*}$args
+	    shutter guide {} guide {}
 	} else {
-	    shutter cover cover {*}$args
+	    shutter cover {} cover {}
+	}
+    }
+
+    msg_srvcoro PMACMEGA { shutter shutter-proc } { small { large {} } args } {
+	if { $large eq {} } { set large $small }
+
+	::pmac::cs-try mega { large small } {
+	    shutter $small {} $large {}
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_open_short { exptime } {
 	chk-state at close
 
-	::pmac::cs-try mega shutter {
-	    shutter reset science2
-
+	::pmac::cs-try mega { small large } {
 	    clk_change $exptime
-	    set ::mega::shutterLDesired [lookup mega shutterL science2]
-	    set ::mega::shutterSDesired [lookup mega shutterS close]
 
-	    set ::mega::shutterDone 0
+	    shutter science2  TimerStart reset TimerWait
 
-	    ::pmac:command $::PMAC "RESUME PLC [preprocess::Shutter_OpenShort]" true
-
-	    ::pmac::cs-while-not-done mega shutter
-
-	    shutter close2 close2
+	    shutter close2 {}         close2   {}
 	    shutter-guide/cover
 	}
     }
@@ -140,70 +149,71 @@
     msg_srvcoro PMACMEGA shutter_open_long { exptime } {
 	chk-state at close
 
-	::pmac::cs-try mega shutter {
+	::pmac::cs-try mega { large small } {
 	    clk_change $exptime
 
-	    shutter science science wait Continue
+	    shutter science TimerStart science {}
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_auto_close {} {
-	::pmac::cs-try mega shutter {
-	    shutter science  close wait Timer
-	    shutter close2   close2
+	::pmac::cs-try mega { large small } {
+	    shutter close  TimerStart science  TimerWait
+	    shutter close2   {}         close2 {}
 
 	    shutter-guide/cover
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_reset {} {
-	::pmac::cs-try mega shutter {
-	    shutter reset reset
+	::pmac::cs-try mega { large small } {
+	    shutter reset TimerStop    reset {}
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_pause {} {
 	chk-state at science 
 
-	::pmac::cs-try mega shutter {
-	    shutter close close wait Pause
+	::pmac::cs-try mega { large small } {
+	    shutter close TimerStop close {}
 
 	    shutter-guide/cover
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_continue {} {
-	::pmac::cs-try mega shutter {
-	    shutter reset   reset
-	    shutter science science wait Continue
+	::pmac::cs-try mega { large small } {
+	    shutter reset   {}         reset   {}
+	    shutter science TimerStart science {}
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_dark { exptime } {
 	chk-state at close
 
-	::pmac::cs-try mega shutter {
+	::pmac::cs-try mega { large small } {
 	    clk_change $exptime
 
-	    shutter-guide/cover wait Continue
+	    shutter-guide/cover
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_dark_cont {} {
 	chk-state ni guide
 
-	::pmac::cs-try mega shutter {
-	    shutter-guide/cover wait Continue
+	::pmac::cs-try mega { large small } {
+	    clk_continue
+	    shutter-guide/cover
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_guide_short { exptime } {
 	chk-state at science
 
-	::pmac::cs-try mega shutter {
-	    shutter guide guide
+	::pmac::cs-try mega { large small } {
+	    shutter guide {} guide {}
 	    after $exptime
-	    shutter reset reset
+	    shutter reset {} reset {}
 	}
     }
 
@@ -214,13 +224,13 @@
     msg_srvcoro PMACMEGA shutter_guide { exptime } {
 	chk-state ni science close guide
 
-	::pmac::cs-try mega shutter {
-	    shutter guide guide
+	::pmac::cs-try mega { large small } {
+	    shutter guide {} guide {}
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_cover { } {
-	::pmac::cs-try mega shutter {
-	    shutter cover cover
+	::pmac::cs-try mega { large small }  {
+	    shutter cover {} cover {}
 	}
     }

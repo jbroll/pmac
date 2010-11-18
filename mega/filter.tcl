@@ -3,8 +3,8 @@ source $top/mmirs/wheelpair.tcl
 
     wheelpair mega PMACMEGA filter { top bot }
 
-    msg_publish PMACMEGA tfltnname ::mega::topName
-    msg_publish PMACMEGA bfltnname ::mega::botName
+    msg_publish PMACMEGA tfltnname [msg_published PMACMEGA topName]
+    msg_publish PMACMEGA bfltnname [msg_published PMACMEGA botName]
 
     starbase_read Filters $env(runlib)/filterdb.tab
 

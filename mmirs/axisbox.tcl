@@ -4,9 +4,10 @@ proc go { server axis args } {
 	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
     }
 }
-proc inc { server axis args } {
+proc inc { server axis dir args } {
     if { [string trim [set ::Inc$axis]] ne {} } {
-	msg_cmd $server "$axis [set ::Inc$axis] Inc" 240000
+	puts [expr $dir*[set ::Inc$axis]]
+	msg_cmd $server "$axis [expr $dir*[set ::Inc$axis]] Inc" 240000
     }
 }
 proc abs { server axis args } {
@@ -50,8 +51,8 @@ proc axiscol { server cs axis tag } {
 	! "Stop" -command "stop $cs" - - -
 					      
 	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis"
-	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs  -command "abs $server $axis" -width 2 } - - - 
-	row { -sticky news = Inc$axis  -width 10 -justify right ! Inc  -command "inc $server $axis" -width 2 } - - - 
+	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
+	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -width 1 -padx 5 } - - - 
 	= ${cs}Status  - - - 
 	row { [: bit $::StatusBits name { + - M O V S A F In } { @ ::_$axis$bit $name }] } - - - 
     }

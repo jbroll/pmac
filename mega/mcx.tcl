@@ -45,8 +45,6 @@ proc update-names { axis args } {
     [set ::L$axis] configure -values [set ::${axis}Names]
 }
 
-set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
-
 set ::LIVE {}
 
 proc reconnect {} {

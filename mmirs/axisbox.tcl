@@ -1,4 +1,6 @@
 
+set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
+
 proc go { server axis args } {
     if { [string trim [[set ::L$axis] get]] ne {} } {
 	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
@@ -111,8 +113,17 @@ proc axissub { server axis } {
 		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}"
     }
     foreach bit $::StatusBits {
-	msg_subscribe $server ${axis}${bit} ${axis}${bit} \
-		"limit ${axis}${bit}  _${axis}${bit} { green red } {}"
+	switch $bit {
+	 VelZero  -
+	 InPos    {
+	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
+		    "limit ${axis}${bit}  _${axis}${bit} { red green } {}"
+	 }
+	 default {
+	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
+		    "limit ${axis}${bit}  _${axis}${bit} { green red } {}"
+	 }
+	}
     }
     msg_subscribe $server ${axis}Brake     ${axis}Brake     "limit ${axis}Brake ${axis}brk  { green red } {}"
     msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"

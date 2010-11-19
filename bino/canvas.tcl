@@ -1,200 +1,158 @@
 
-set DEG2RAD [expr {4*atan(1)*2/360}]
+source /data/mmti/src/mmirsbox/2d.tcl		; # http://wiki.tcl.tk/1234
+source ngon.tcl					; # http://wiki.tcl.tk/8612
 
+namespace eval canvas {
+    proc init  { c { transform { 1 0 0 1 0 0 } } } {
+	set ::${c}(,tr)  [transforms [identity] $transform]
+	set ::${c}(,rt)   0 
+	set ::${c}(,lst) {}
+	set ::${c}(stk)  {}
 
-proc rp { xm ym rx ry args} {
-
-    array set V {-sides 0 -start 90 -extent 360} ;# Default values
-	foreach {a value} $args {
-	    if {! [info exists V($a)]} {error "unknown option $a"}
-	    if {$value == {}} {error "value of \"$a\" missing"}
-	    set V($a) $value
-	}
-    if {$V(-extent) == 0} {return {}}
-
-	set n $V(-sides)
-	if {$n == 0} {                              ;# 0 sides => circle
-	    set n [expr {round(($rx+$ry)*0.5)}]
-		if {$n < 2} {set n 4}
-	}
-
-    set dir [expr {$V(-extent) < 0 ? -1 : 1}]   ;# Extent can be negative
-	if {abs($V(-extent)) > 360} {
-	    set V(-extent) [expr {$dir * (abs($V(-extent)) % 360)}]
-	}
-    set step [expr {$dir * 360.0 / $n}]
-	set numsteps [expr {1 + double($V(-extent)) / $step}]
-
-	set xy {}
-
-	for {set i 0} {$i < int($numsteps)} {incr i} {
-	    set rad [expr {($V(-start) - $i * $step) * $::DEG2RAD}]
-		set x [expr {$rx*cos($rad)}]
-		set y [expr {$ry*sin($rad)}]
-		lappend xy [expr {$xm + $x}] [expr {$ym - $y}]
-	}
-
-    # Figure out where last segment should end
-    if {$numsteps != int($numsteps)} {
-	# Vecter V1 is last drawn vertext (x,y) from above
-	# Vector V2 is the edge of the polygon
-	set rad2 [expr {($V(-start) - int($numsteps) * $step) * $::DEG2RAD}]
-	    set x2 [expr {$rx*cos($rad2) - $x}]
-	    set y2 [expr {$ry*sin($rad2) - $y}]
-
-	    # Vector V3 is unit vector in direction we end at
-	    set rad3 [expr {($V(-start) - $V(-extent)) * $::DEG2RAD}]
-	    set x3 [expr {cos($rad3)}]
-	    set y3 [expr {sin($rad3)}]
-
-	    # Find where V3 crosses V1+V2 => find j s.t.  V1 + kV2 = jV3
-	    set j [expr {($x*$y2 - $x2*$y) / ($x3*$y2 - $x2*$y3)}]
-
-	    lappend xy [expr {$xm + $j * $x3}] [expr {$ym - $j * $y3}]
+	return $c
     }
-    return $xy
-}
 
-proc rotpair { x y a { x0 0 } { y0 0 } } {
-    set a [expr {$a * atan(1) * 4 / 180.0}] ;# Radians
+    proc rmov { c id dx dy { dr 0 } } {
+	set id [tag $c $id]
 
-    set x [expr {$x - $x0}]             ;# Shift to origin
-    set y [expr {$y - $y0}]
+	foreach { type x y r } [set ::${c}($id,pos)] break
+	foreach {      x y r } [list [expr $x+$dx] [expr $y+$dy] [expr $r+$dr]] break
 
-    set xx [expr {$x * cos($a) - $y * sin($a)}] ;# Rotate
-    set yy [expr {$x * sin($a) + $y * cos($a)}]
+	amov $c $id $x $y $r
+    }
 
-    set xx [expr {$xx + $x0}]           ;# Shift back
-    set yy [expr {$yy + $y0}]
+    proc amov { c id x y { r 0 } } {
+	set id [tag $c $id]
 
-    list $xx $yy
-}
+	upvar #0 $c C
+	foreach { type x0 y0 r0 } $C($id,pos) break
 
-proc rotate { w tagOrId x0 y0 a } {
-	foreach id [$w find withtag $tagOrId] {     ;# Do each component separately
-	    set xy {}
-	    foreach {x y} [$w coords $id] {
-		# rotates vector (Ox,Oy)->(x,y) by angle clockwise
+	if { $x eq "-" } { set x $x0 }
+	if { $y eq "-" } { set y $y0 }
+	if { $r eq "-" } { set r $r0 }
 
-		foreach { xx yy } [rotpair $x $y $a $x0 $y0] {}
+	set C($id,pos) [list $type $x $y $r]
+	set C($id,tr)  [transforms [scale {*}$C($id,sc)] [rotate $r d] [translate $x $y] $C($C($id,in),tr)]
+	set C($id,rt)  [expr $r + $C($C($id,in),rt)]
+	set C($id,ok)  0
 
-		lappend xy $xx $yy
+	foreach id $C($id,lst) { rmov $c $id 0 0 0 }
+    }
+
+    proc draw { c { id {} } } {
+	set id [tag $c $id]
+
+	upvar #0 $c C
+
+	if { [info exists C($id,pos)] && !$C($id,ok) } {
+	    set type [lindex $C($id,pos) 0]
+	    set tr $C($id,tr)
+	    set xy $C($id,xy)
+
+	    switch $type {
+	     poly { $c coords $id [transform $tr $xy] }
+	     oval { $c coords $id [transform [translate [lindex $tr 4] [lindex $tr 5]] $xy] }
+	     text {
+		$c coords $id [transform $tr $xy]
+
+		if { [info exists C($id,-rmode)] } {
+		    switch $C($id,-rmode) {
+		     yes { set rt [lindex $C($id,pos) 3] }
+		     tot { set rt $C($id,rt) }
+		    }
+		    $c itemconfigure $id -angle $rt
+		}
+	     }
 	    }
-	    $w coords $id $xy
 	}
-}
 
-proc rt { xm ym rx ry } {
-	set x0 [expr $xm-$rx/2.] 
-	set y0 [expr $ym-$ry/2.]
-	set x1 [expr $xm+$rx/2.] 
-	set y1 [expr $ym+$ry/2.]
-
-    return [list $x0 $y0 $x1 $y0 $x1 $y1 $x0 $y1]
-}
-proc bb { xm ym rx ry } {
-	set x0 [expr $xm-$rx/2.] 
-	set y0 [expr $ym-$ry/2.]
-	set x1 [expr $xm+$rx/2.] 
-	set y1 [expr $ym+$ry/2.]
-
-    return [list $x0 $y0 $x1 $y1]
-}
-
-proc numbers { args } { foreach num $args { uplevel set $num \[expr \$$num] } }
-proc item { c type expn xm ym rx ry args } {
-    numbers xm ym rx ry
-
-    set id [$c create $type [$expn  $xm  $ym $rx $ry] {*}$args]
-    set ::${c}($id) "$xm $ym 0"
-
-    return $id
-}
-    	
-proc rect { c args } { item $c poly rt {*}$args }
-proc circ { c args } { item $c oval bb {*}$args }
-proc arc  { c args } { item $c arc  bb {*}$args }
-
-proc poly { c xm ym rx ry args } {
-    numbers xm ym rx ry
-
-    set A {}
-    set B {}
-
-    foreach { name value } $args {
-	switch -- $name {
-	    -sides -
-	    -start -
-	    -extent { lappend A $name $value }
-	    default { lappend B $name $value }
-	}
+	foreach id $C($id,lst) { draw $c $id }
     }
-    set id [$c create poly [rp  $xm  $ym $rx $ry {*}$A] {*}$B]
-    set ::${c}($id) "$xm $ym 0"
 
-    return $id
-}
-proc text { c xm ym text args } {
-    numbers xm ym 
+    proc bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
+    proc rp { x y args } { ::polygon 0 0 $x $y {*}$args }
+    proc xy { x y args } { list $x $y }
+    proc rt { rx ry } {
+	foreach { x0 y0 x1 y1 } [bb $rx $ry] break
 
-    set id [$c create text $xm  $ym -text $text {*}$args]
-    set ::${c}($id) "$xm $ym 0"
-
-    return $id
-}
-proc rota { c id r { x0 - } { y0 - } } {
-    foreach { x y r0 } [set ::${c}($id)] {}
-    if { $x0 eq "-" } { set x0 $x }
-    if { $y0 eq "-" } { set y0 $y }
-    numbers r x0 y0
-
-    rotate $c $id $x0 $y0 [expr $r-$r0]
-    set ::${c}($id) [list $x $y $r]
-}
-proc move { c id x y } {
-    foreach { x0 y0 r0 } [set ::${c}($id)] {}
-    if { $x eq "-" } { set x $x0 }
-    if { $y eq "-" } { set y $y0 }
-
-    numbers x y 
-
-    $c move $id [expr $x-$x0] [expr $y-$y0]
-    set ::${c}($id) [list $x $y $r0]
-}
-
-set bw  150
-set bx	225
-
-proc cs { id x0 y0 t0 st x1 y1 sx sy r0 sr { friends {} } } {
-    numbers  x0 y0 t0 st x1 y1 sx sy r0 sr
-
-    set ::cs($id) [list $x0 $y0 $t0 $st $x1 $y1 $sx $sy $r0 $sr]
-
-    set ::cs($id,friends) {}
-    foreach { _id x y t r } $friends {
-	    numbers x y t r 
-    	lappend ::cs($id,friends) [list $_id $x $y $t $r]
+	list $x0 $y0 $x1 $y0 $x1 $y1 $x0 $y1
     }
-}
 
-proc axmove { c id x y t r } {
-	foreach { x0 y0 t0 st x1 y1 sx sy r0 sr } $::cs($id) {}
+    proc tag  { c tag } {
+	upvar #0 $c C
 
-puts "$t $t0 $st"
-
-	move $c $id {*}[rotpair			\
-	    			[expr $x0+($x+$x1)*$sx]	\
-				[expr $y0+($y+$y1)*$sy]	\
-				[expr ($t+$t0)*$st] $x0 $y0]
-	rota $c $id [expr ($t+$t0)*$st+($r0+$r)*$sr]
-
-	foreach friend $::cs($id,friends) {
-	    foreach { id ox oy ot or } $friend {}
-
-	    move $c $id {*}[rotpair			\
-				    [expr $x0+($x+$ox+$x1)*$sx]	\
-				    [expr $y0+($y+$oy+$y1)*$sy]	\
-				    [expr ($t+$ot+$t0)*$st] $x0 $y0]
-	    rota $c $id [expr ($t+$ot+$t0)*$st+($r0+$r+$or)*$sr]
+	if { ![info exists C($tag,pos)] } {
+	    if { [set t [$c find withtag $tag]] eq {} } {
+		error "no tag $tag"
+	    } else {
+		set tag $t
+	    }
 	}
+
+	return $tag
+    }
+    proc item { c type expn opts x y rx ry args } {
+	upvar #0 $c C
+	foreach A  {} B {} r 0 in {} sc { { 1 1 } } body {} break
+
+	if { [llength $args] % 2 } {
+	    set body [lindex $args end]
+	    set args [lrange $args 0 end-1]
+	}
+
+	foreach { name value } $args {
+	    switch -- $name {
+		-in       { set in [tag $c $value] }
+		-rot	  { set r  $value }
+		-scale    { set sc $value }
+		default   { 
+		    if { $name in $opts } { lappend A  $name $value
+		    } else { 		    lappend B  $name $value }
+		}
+	    }
+	}
+
+	if { $in eq {} } { set in [lindex $C(stk) end] }
+
+	set tx [transforms [scale {*}$sc] [rotate $r d] [translate $x $y] $C($in,tr)]
+
+	switch $type {
+	 csys {
+	     set xy {}
+	     set id $rx
+	 }
+	 default {
+	    set xy [$expn $rx $ry {*}$A]
+	    set id [$c create $type [transform $tx {*}$xy] {*}$B]
+	 }
+	}
+
+	set C($id,pos) [list $type $x $y $r]
+	set C($id,lst)  {}
+	set C($id,xy)  $xy
+	set C($id,in)  $in
+	set C($id,tr)  $tx
+	set C($id,sc)  $sc
+	set C($id,ok)    1
+
+	lappend ::${c}($in,lst) $id
+	foreach { name value } $A { set C($id,$name) $value }
+
+	if { $body ne {} } {
+	    lappend C(stk) $id
+	    uplevel $body
+	    set C(stk) [lrange $C(stk) 0 end-1]
+	}
+
+	return $id
+    }
+
+    proc rect { c args } { uplevel [list canvas::item $c poly rt {} {*}$args] }
+    proc circ { c args } { uplevel [list canvas::item $c oval bb {} {*}$args] }
+    proc arc  { c args } { uplevel [list canvas::item $c arc  bb {} {*}$args] }
+    proc ngon { c args } { uplevel [list canvas::item $c poly rp { -sides -start -extent } {*}$args] }
+    proc txti { c x y text args } { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
+    proc csys { c x y id   args } { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
+
+    namespace export *
 }

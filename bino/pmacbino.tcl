@@ -28,25 +28,25 @@ if { $::env(HOST) eq "chomp" } {
 
 	# Mask changer assembly
 	#
-	changer :bino::mask-changer	bino mask /data/mmti/src/pmac/bino/mask.state		\
+	changer :bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state		\
 		-axes 	 { maskArmAxis maskElevAxis }						\
 		-subpins   { null { {} 3 } }
 
 
 	# Filter changer assembly
 	#
-	changer ::bino::filter-changer	bino filter /data/mmti/src/pmac/bino/filter.state	\
+	changer ::bino::filter-changer	bino filter /data/mmti/etc/bino/filter.state	\
 		-axes 	 { filterArmAxis filterElevAxis }
 
 
 	# Grating changer assembly
 	#
-	changer ::bino::grating1-changer bino grating1 /data/mmti/src/pmac/bino/grating1.state	\
+	changer ::bino::grating1-changer bino grating1 /data/mmti/etc/bino/grating1.state	\
 		-axes 	 { grating1ArmAxis grating1TiltAxis }					\
 		-subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
 		-hold 1
 
-	changer ::bino::grating2-changer bino grating2 /data/mmti/src/pmac/bino/grating2.state	\
+	changer ::bino::grating2-changer bino grating2 /data/mmti/etc/bino/grating2.state	\
 		-axes 	 { grating2ArmAxis grating2TiltAxis }					\
 		-subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
 		-hold 1

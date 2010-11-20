@@ -1,7 +1,7 @@
 NAME	pos
 ---	---
-open	pos1
-U	pos2
-G	pos3
-.emp	pos4
-.emp	pos5
+open	slot1
+U	slot2
+G	slot3
+.emp	slot4
+.emp	slot5

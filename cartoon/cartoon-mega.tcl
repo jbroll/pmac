@@ -18,18 +18,7 @@ grid [canvas::init .c [transforms [scale 1 -1] [translate 300 300]]]
 set DEG2RAD [expr {4*atan(1)*2/360}]
 
 
-proc filter { n x0 y0 } {
-    set penta [lrange [canvas::rp 60 60 -sides 5] 0 end-2]
-
-    csys .c $x0 $y0 flt$n {
-	foreach { x y } $penta color { yellow blue purple green red } f { 1 2 3 4 5 } {
-	    rect .c $x $y 50 50 -rot [expr atan2($x, $y)/$::DEG2RAD] -fill $color
-	    txti .c $x $y :flt$n$f,$color
-	}
-    }
-}
-
-filter 1  100 0
-filter 2 -100 0
+wheel $c topWheel  100  0 80 PMACMMIRS   {} /data/mmti/etc/mega/topWheel_ref.tab
+wheel $c topWheel -100  0 80 PMACMMIRS   {} /data/mmti/etc/mega/botWheel_ref.tab
 
 

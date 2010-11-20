@@ -1,7 +1,7 @@
 NAM	pos
 ---	---
-open	pos1
-r	pos2
-i	pos3
-z	pos4
-.emp	pos5
+open	slot1
+r	slot2
+i	slot3
+z	slot4
+.emp	slot5

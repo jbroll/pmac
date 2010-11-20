@@ -1,9 +1,9 @@
 NAME	WHEEL
 ----	-----
 .home	355
-Y	0
-J	60
+hole1	0
+hole2	60
 dark	120
-K	180
-H	240
+hole3	180
+hole4	240
 open	300

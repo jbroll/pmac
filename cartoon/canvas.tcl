@@ -1,6 +1,6 @@
 
 source /data/mmti/src/mmirsbox/2d.tcl		; # http://wiki.tcl.tk/1234
-source ngon.tcl					; # http://wiki.tcl.tk/8612
+source ../bino/ngon.tcl				; # http://wiki.tcl.tk/8612
 
 namespace eval canvas {
     proc init  { c { transform { 1 0 0 1 0 0 } } } {
@@ -39,6 +39,19 @@ namespace eval canvas {
 	foreach id $C($id,lst) { rmov $c $id 0 0 0 }
     }
 
+    proc size { c id rx ry } {
+	set id [tag $c $id]
+
+	set C($id,xy) [$C($id,ex) $rx $ry {*}$C($id,A)]
+	draw $c $id
+    }
+
+    proc coords { c id args } {
+	set ::{c}($id,xy) $args
+	draw $c $id
+    }
+
+
     proc draw { c { id {} } } {
 	set id [tag $c $id]
 
@@ -72,6 +85,7 @@ namespace eval canvas {
     proc bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
     proc rp { x y args } { ::polygon 0 0 $x $y {*}$args }
     proc xy { x y args } { list $x $y }
+    proc xx { x y args } { return  $x }
     proc rt { rx ry } {
 	foreach { x0 y0 x1 y1 } [bb $rx $ry] break
 
@@ -134,6 +148,8 @@ namespace eval canvas {
 	set C($id,tr)  $tx
 	set C($id,sc)  $sc
 	set C($id,ok)    1
+	set C($id,ex)  $expn
+	set C($id,A)   $A
 
 	lappend ::${c}($in,lst) $id
 	foreach { name value } $A { set C($id,$name) $value }
@@ -147,6 +163,7 @@ namespace eval canvas {
 	return $id
     }
 
+    proc poly { c x y coords args } { uplevel [list canvas::item $c poly xx {} $x $y $coords {} {*}$args] }
     proc rect { c args } { uplevel [list canvas::item $c poly rt {} {*}$args] }
     proc circ { c args } { uplevel [list canvas::item $c oval bb {} {*}$args] }
     proc arc  { c args } { uplevel [list canvas::item $c arc  bb {} {*}$args] }

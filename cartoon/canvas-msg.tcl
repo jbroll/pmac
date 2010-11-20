@@ -3,9 +3,14 @@ namespace eval canvas-msg {
     proc canvasitem-setcoords-x { c id name indx op } { upvar $name value;  canvas::amov $c $id $value - - }
     proc canvasitem-setcoords-y { c id name indx op } { upvar $name value;  canvas::amov $c $id - $value - }
     proc canvasitem-setcoords-r { c id name indx op } { upvar $name value;  canvas::amov $c $id - - $value }
+    proc canvasitem-setcoords-size { c id name indx op } {
+	upvar $name value;  canvas::size $c $id {*}$value
+    }
+    proc canvasitem-setcoords-coords { c id name indx op } {
+	upvar $name value;  canvas::coords $c $id $value
+    }
     proc canvasitem-setoption   { c id option name indx op } {
-	upvar $name value
-	$c itemconfigure $id $option $value
+	upvar $name value;  $c itemconfigure $id $option $value
     }
 
     proc canvasitem-coords { c id axis   value } {
@@ -23,15 +28,16 @@ namespace eval canvas-msg {
 
     proc canvasitem-msgshape  { c type axes args } {
 	set argv {}
-	set axis 0
+	set body {}
+	set axis  0
 	set option [lindex $axes $axis]
 
 	set subs {}
 	foreach arg $args {
-	    switch -glob $arg {
+	    switch -regexp $arg {
 	     -rot { set option r }
-	     -*   { set option $arg }
-	     *:*,* {
+	     ^-.*   { set option $arg }
+	     {.*\:.*\,.*} {
 		foreach { server name value } [split $arg {[ :,]}] break
 		set arg $value
 
@@ -49,7 +55,7 @@ namespace eval canvas-msg {
 	    lappend argv $arg
 	}
 
-	set id [uplevel [list canvas::$type $c {*}$argv]]
+	set id [uplevel [list canvas::$type $c {*}$argv] {*}$body]
 
 	foreach { server value option } $subs {
 	    switch -glob $option {
@@ -65,11 +71,13 @@ namespace eval canvas-msg {
 	return $id
     }
 
-    proc rect { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c rect { x y } {*}$args] }
-    proc circ { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c circ { x y } {*}$args] }
+    proc poly { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c poly { x y coords } {*}$args] }
+    proc rect { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c rect { x y size } {*}$args] }
+    proc circ { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c circ { x y size } {*}$args] }
+    proc ngon { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c ngon { x y size } {*}$args] }
     proc txti { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c txti { x y -text } {*}$args] }
-    proc ngon { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c ngon { x y } {*}$args] }
     proc csys { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args] }
+
 
     namespace export rect circ txti ngon csys
 }

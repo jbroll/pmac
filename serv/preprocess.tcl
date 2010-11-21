@@ -320,12 +320,6 @@ namespace eval preprocess {
 				lappend runList "MoveIncProg $cName"
 			}
 		    }
-
-		    if {[info proc MoveSeq${cName}Prog] ne ""} {
-			    lappend runList "MoveSeq${cName}Prog"
-		    } else {
-			    lappend runList "MoveSeqProg $cName $cNumber"
-		    }
 	    }
 
 	    # Define the motors.

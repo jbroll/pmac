@@ -1,8 +1,8 @@
-pmac::axdef shutterS {
-    var shutterSScale 204.8
+pmac::axdef smallBlade {
+    var smallBladeScale 204.8
 }
 
-pmac::axset shutterS {
+pmac::axset smallBlade {
 
 	iMaxVel     =  174
 	iMaxAcc     =   12

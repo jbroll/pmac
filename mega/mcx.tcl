@@ -45,8 +45,6 @@ proc update-names { axis args } {
     [set ::L$axis] configure -values [set ::${axis}Names]
 }
 
-set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
-
 set ::LIVE {}
 
 proc reconnect {} {
@@ -83,8 +81,8 @@ layout -in . -subst {
 	    [axisbox PMACMEGA Camera			\
 			    top     { topWheel T }	\
 			    bottom  { botWheel B }	\
-			    large   { shutterL L }	\
-			    small   { shutterS S }]
+			    large   { largeBlade L }	\
+			    small   { smallBlade S }]
 	}
 
 	page "WFS" {
@@ -192,10 +190,10 @@ proc  sky   { }     { msg_cmd PMACMEGA "kmove sky"   90000	}
 proc  led   { }     { msg_cmd PMACMEGA "kmove led"   90000	}
 
 
-cordsub PMACMEGA top	 Wheel
-cordsub PMACMEGA bot	 Wheel
-cordsub PMACMEGA shutter L
-cordsub PMACMEGA shutter S
+cordsub PMACMEGA top	Wheel
+cordsub PMACMEGA bot	Wheel
+cordsub PMACMEGA large	Blade
+cordsub PMACMEGA small	Blade
 
 cordsub PMACMEGA wfs M
 cordsub PMACMEGA wfs F

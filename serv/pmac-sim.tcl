@@ -85,6 +85,8 @@ proc ::pmac::simulate { setup } {
 	    set ::${setup}::${cs}Busy   0
 	    set ::${setup}::${cs}Done   1
 	    set ::${setup}::${cs}Error  0
+
+	    set ::${setup}::${cs}SimCallBack {}
 	}
 
 	proc ::pmac:connect { pmac }      { puts "Simulating connection to $pmac" }
@@ -154,7 +156,6 @@ proc ::pmac::simulate { setup } {
 
 		    upvar ::${setup}::${cs}${axis}VelZero   	VelZero
 		    upvar ::${setup}::${cs}${axis}InPos     	InPos
-
 		if { $type eq "Inc" } {
 		    set Target [expr $Commanded + $Desired]
 		} else {
@@ -167,7 +168,7 @@ proc ::pmac::simulate { setup } {
 		    set dir [expr ($Target > $Actual) * 2 - 1]
 		}
 
-		set inc [expr $dir * $FeedRate*2 * $::SIMCLOCK/1000.0]
+		set inc [expr $dir * $FeedRate * $::SIMCLOCK/1000.0]
 
 		set Commanded $Actual
 
@@ -190,6 +191,7 @@ proc ::pmac::simulate { setup } {
 	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
 		    upvar ::${setup}::${cs}${axis}Commanded Commanded
@@ -199,9 +201,12 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}InPos          InPos
 
 	    if { $Enable } {
+		set Actual [expr { $rotary ? mod360($Commanded) : $Commanded }]
+
 		if { abs($Actual - $Target) <= abs($inc) 
 		 || ( $rotary && ( int(abs($Actual - $Target))%360 <= abs($inc))) } {
-		    set Actual $Target
+		    set Actual [expr { $rotary ? mod360($Target) : $Target }]
+		    set Commanded $Actual
 
 		    set VelZero 1
 		    set InPos   1
@@ -209,12 +214,6 @@ proc ::pmac::simulate { setup } {
 		    {*}[set ::${setup}::${cs}SimCallBack]
 
 		    return
-		}
-
-		if { $rotary } {
-		    set Actual [expr { mod360($Commanded) }]
-		} else {
-		    set Actual $Commanded
 		}
 	    } else {
 		if { abs($Actual - $Commanded) >= $inc*4 } {

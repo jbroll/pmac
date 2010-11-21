@@ -1,11 +1,11 @@
-pmac::axdef shutterL {
-    var shutterLScale -204.8
+pmac::axdef largeBlade {
+    var largeBladeScale -204.8
 }
 
 #	AmpEnbl     -> DLR#78C03,0,1
 #	EncoderEnbl -> DLR#78C04,0,1
 
-pmac::axset shutterL {
+pmac::axset largeBlade {
 
 	iMaxVel     =  174
 	iMaxAcc     =   12

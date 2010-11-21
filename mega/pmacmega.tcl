@@ -27,7 +27,7 @@ if { $::env(HOST) eq "chomp" } {
     source filter.tcl
     source shutter.tcl
 
-    foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { shutter shutter top bot wfs wfs } axis { L S Wheel Wheel M F } { 
+    foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { large small top bot wfs wfs } axis { Blade Blade Wheel Wheel M F } { 
 	set Letter [string toupper $letter]
 
 	msg_publish PMACMEGA busy$busy    ::mega::${cs}Busy

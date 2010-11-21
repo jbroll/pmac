@@ -131,18 +131,6 @@ namespace eval pmac {
 	}
     }
 
-    proc moveSequence { targetName } {
-	foreach {cName cNumber} $::AllCoords {
-	    if [string equal $cName $targetName] {
-		Run $cNumber [preprocess::MoveSeq$cName]
-		if $::WaitFlag [namespace current]::waitall
-
-		return
-	    }
-	}
-    }
-    
-
     proc cs-online  { setup args } {
 	set ::Error OK
 

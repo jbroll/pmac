@@ -53,6 +53,7 @@ defn func Frax { Axis } {
 
 defn prog MoveAxis { Axis } {
     [Frax       $Axis]
+    [? { [string compare [info proc ${Axis}AxisPreMove] {}] } { [${Axis}AxisPreMove] }]
     [SingleMove $Axis [${Axis}Desired]]
     [WaitForCS  [${Axis}Coord]]
 
@@ -85,6 +86,7 @@ defn prog Move { cName } {
     [MoveInit  $cName]
 
     [MultiFrax $cName]
+    [? { [string compare [info proc ${cName}PreMove] {}] } { [${cName}PreMove] }]
     [MultiMove $cName]
     [WaitForCS $cName]
 

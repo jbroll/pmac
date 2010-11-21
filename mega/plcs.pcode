@@ -4,20 +4,19 @@ defn plc exopsuretime { } {
 }
 
 defn plc IndexButtons { } {
-    IndexButton fwheelT
-    IndexButton fwheelB
+    [IndexButton topWheel]
+    [IndexButton botWheel]
 }
 
 
 defn func IndexButton  { Axis } {
-    if ([${Axis}HasIndex]    = 1	\
-    and [IndexToggle]        = 1	\
-    and [${Axis}IndexButton] = 1	\
-    and [[${Axis}Coord]Busy] = 0 )
+    if ( [IndexToggle]        = 1	\
+     and [${Axis}IndexButton] = 1	\
+     and [[${Axis}Coord]Busy] = 0 )
 
 	    [IndicesTainted      ] = 1
 	    [[${Axis}Coord]Busy]   = 1
-	    [IndicesBypass       ] = [MoveAll${cName}]
+	    [IndicesBypass       ] = [MoveAxisAbs[${Axis}Coord]Wheel]
 	    [${Axis}IndexFRBackup] = [${Axis}FeedRate]
 	    [${Axis}FeedRate     ] = [${Axis}IndexFRate]
 
@@ -29,10 +28,10 @@ defn func IndexButton  { Axis } {
 	    endif
 
 	    ; address, kill, abort, move
-	    ADDRESS &$cNumber
+	    ADDRESS &[${Axis}CNumber]
 	    COMMAND^K
 	    COMMAND "A"
-	    COMMAND "B[MoveAll${cName}]R"
+	    COMMAND "B[MoveAxisAbs[${Axis}Coord]Wheel]R"
 
 	    ; when the program is done, remove bypass, reset FeedRate
 	    while ([[${Axis}Coord]Done] = 0)
@@ -44,68 +43,3 @@ defn func IndexButton  { Axis } {
     endif
 }
 
-# - - - - - - - - - - - - - - - - - - - - - - #
-defn func OpenShort_WaitCMD cmd {
-
-	[OpenShortCont] = 0
-	COMMAND "$cmd [OpenShortCont] = 1"
-
-	while ([OpenShortCont] = 0)
-		; wait for cmd
-	endwhile
-}
-
-# - - - - - - - - - - - - - - - - - - - - - - #
-defn plc Shutter_OpenShort { } {
-
-	; We pause the PLC, the server resumes. Then this PLC only
-	; takes one command to start (resume) and it only runs once.
-	PAUSE PLC [Shutter_OpenShort]
-
-	; Must remove all Program-only calls. Specifically we drop:
-	; DWELL X Y FRAX TA TS
-	[regsub -all -line {^(.*)(DWELL|X\(|Y\(|FRAX\(|TA\(|TS\()(.*)$} [subst {
-
-		ADDRESS &[shutterCSNumber]
-		[OpenShort_WaitCMD "A"]
-
-		; Pre-move code from MoveAll.
-		[foreachCSMotor [shutterCSNumber] {
-			[MoveInit $Axis [MoveAll${cName}]]
-		}]
-
-		[MultiFrax shutter]
-		[SetTimer  shutter]
-
-		; Timing for jog moves similar to MoveTiming.
-		[foreachCSMotor [shutterCSNumber] {
-			[${Axis}iJogSpeed   ] = ABS ([${Axis}FeedRate] * [${Axis}Scale] / 1000.0)
-			[${Axis}iHomeMaxAcc ] = [${Axis}iMaxAcc]
-			[${Axis}iHomeAccTime] = [${Axis}AccTime]
-			[${Axis}iHomeAccSCur] = [${Axis}AccSCur]
-		}]
-
-		I68 = 16
-
-		[shutterLJogDistanceReg] = [shutterLDesired] * [shutterLScale]
-		ADDRESS #[shutterLMotor]
-		[OpenShort_WaitCMD "J=*"]
-
-		while ([exptimer] > -8388607)
-			; do nothing
-		endwhile
-	
-		[shutterSJogDistanceReg] = [shutterSDesired] * [shutterSScale]
-		ADDRESS #[shutterSMotor]
-		[OpenShort_WaitCMD "J=*"]
-
-		; Post-move code from MoveAll.
-		[WaitForCS shutter]
-		[RecTimer  shutter]
-
-		[MoveDone shutter]
-
-		[shutterBusy] = 0
-
-	}] {;removed for PLC ctl;\1\2\3}]
-}

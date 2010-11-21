@@ -29,47 +29,40 @@ proc ::mega::sim-update { update } {
     after $update "::mega::sim-update $update"
 }
 
-
-proc ::mega::sim-shutterTimer {} {
-    if { $::mega::clock && $::mega::exptime } {
-	set ::mega::clockcall "::pmac::sim-move mega shutter Abs S L"
-    } else {
-	::pmac::sim-move mega shutter Abs S L
-    }
-}
-proc ::mega::sim-shutterContinue {} {
-    set ::mega::clock 1
-    ::pmac::sim-move mega shutter Abs S L
-}
-proc ::mega::sim-shutterPause {} {
-    set ::mega::clock 0
-    ::pmac::sim-move mega shutter Abs S L
-}
-
-
-proc ::mega::sim-clock-start {} { set ::mega::clock 1 }
-proc ::mega::sim-clock-stop  {} { set ::mega::clock 0 }
-
-
-proc ::mega::sim-shutter_open_short {} {
-    set ::mega::clock 1
-    ::pmac::sim-move-nc mega shutter Abs L
-    set ::mega::clockcall "::pmac::sim-move mega shutter Abs S"
-}
-
 proc ::mega::sim-kmove { bits } {
     after 10000 "set ::mega::WFSStatusBits $bits"
 }
 
+proc ::mega::sim-clock-start {} { set ::mega::clock 1 }
+proc ::mega::sim-clock-stop  {} { set ::mega::clock 0 }
+
+proc ::mega::sim-smallBladeTimerStart {} {
+    set ::mega::clock 1
+    set ::mega::shutterSync 0
+
+    ::pmac::sim-move mega small Abs Blade
+}
+
+proc ::mega::sim-smallBladeTimerStop {} {
+    set ::mega::clock 0
+    set ::mega::shutterSync 0
+
+    ::pmac::sim-move mega small Abs Blade
+}
+
+proc ::mega::sim-largeBladeTimerWait {} {
+    set ::mega::clockcall "::pmac::sim-move mega large Abs Blade"
+}
+
 proc ::mega::sim-post {} {
-    set cs [::preprocess::shutterCSNumber]
+    set cs [::preprocess::smallCSNumber]
 
-    set plc "RESUME PLC [::preprocess::Shutter_OpenShort]"
-    set ::pmac::programs($plc)	::mega::sim-shutter_open_short
+    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerstartsmallBlade]R)	::mega::sim-smallBladeTimerStart
+    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerstopsmallBlade]R)	::mega::sim-smallBladeTimerStop
 
-    set ::pmac::programs(&${cs}B[::preprocess::MoveTimershutter]R)	::mega::sim-shutterTimer
-    set ::pmac::programs(&${cs}B[::preprocess::MovePauseshutter]R)	::mega::sim-shutterPause
-    set ::pmac::programs(&${cs}B[::preprocess::MoveContinueshutter]R)	::mega::sim-shutterContinue
+    set cs [::preprocess::largeCSNumber]
+
+    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerwaitlargeBlade]R)	::mega::sim-largeBladeTimerWait
 
     set ::pmac::programs(i68=16)	::mega::sim-clock-start
     set ::pmac::programs(i68=15)	::mega::sim-clock-stop

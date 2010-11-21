@@ -1,30 +1,20 @@
 
+puts [array get ::AtoDMap]
+
 defn plc AtoDReadout { } {
 
-        [set cmd ""
-        foreach {addr vars} [array get ::AtoDMap] {
-                append cmd "
-                ; MUX to $addr
-                [AtoD_Switch1] = $addr
+        [: { addr vars } [array get ::AtoDMap] {
+                [AtoD_Switch1] = $addr		 ; MUX
                 [AtoD_Switch2] = $addr
-                "
 
-                append cmd "
-                ; while clock is less than waketime, watch for rollover
-                [AtoD_sleeptime] = [ClockIn_msec  ]
-                [AtoD_waketime ] = [AtoD_sleeptime] + [AtoD_muxdelay]
-                while ([ClockIn_msec] < [AtoD_waketime] and [ClockIn_msec] !< [AtoD_sleeptime])
+                [AtoD_timer ] = [AtoD_muxdelay]
+                while ( [AtoD_timer] > 0 )
                         ; wait
                 endwhile
-                "
 
-                set i 0
-                foreach var $vars {
-                        incr i
-                        if [regexp spare $var] continue
-                        append cmd "[AtoD_$var] = [AtoD_Input$i]\n"
-                }
-        }
-        set cmd]
+                [: { var expr } $vars i { 1 2 3 4 } {
+                        [AtoD_$var] = [: v [AtoD_Input$i] $expr]
+                }]
+        }]
 }
 

@@ -13,7 +13,7 @@ namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
 set c [canvas .c -width 700 -height 700]
-grid  [canvas::init $c [transforms [scale 1 -1] [translate 350 350]]]
+grid  [canvas::init $c]
 
 set ActiveColors { black yellow }
 set    LEDColors { black yellow }

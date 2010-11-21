@@ -4,7 +4,8 @@ source ../bino/ngon.tcl				; # http://wiki.tcl.tk/8612
 
 namespace eval canvas {
     proc init  { c { transform { 1 0 0 1 0 0 } } } {
-	set ::${c}(,tr)  [transforms [identity] $transform]
+	set ::${c}(,tr) [transforms [scale 1 -1]	\
+	    		[translate [expr [$c cget -width]/2.0] [expr [$c cget -height]/2.0]] $transform]
 	set ::${c}(,rt)   0 
 	set ::${c}(,lst) {}
 	set ::${c}(stk)  {}

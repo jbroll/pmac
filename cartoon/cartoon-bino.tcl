@@ -16,7 +16,7 @@ namespace import canvas-msg::*
 
 
 canvas .c -width 600 -height 600
-grid [canvas::init .c [transforms [scale 1 -1] [translate 300 300]]]
+grid [canvas::init .c]
 
 proc grating { n x y sx sy } {
     csys .c $x $y g$n -scale [list $sx $sy] {

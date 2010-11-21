@@ -2,23 +2,27 @@
 #
 package require Tk
 
+source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
-source ../bino/canvas.tcl
-source ../bino/canvas-msg.tcl
-
+source wheel.tcl
+source canvas.tcl
+source canvas-msg.tcl
 
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
+msg_client PMACMEGA
 
-canvas .c -width 600 -height 600
-grid [canvas::init .c [transforms [scale 1 -1] [translate 300 300]]]
+set c [canvas .c -width 500 -height 500]
+grid  [canvas::init .c]
 
-set DEG2RAD [expr {4*atan(1)*2/360}]
+set shapes {
+    slot	{ rect 55 55 }
+    open	{ circ 70 70 }
+}
 
-
-wheel $c topWheel  100  0 80 PMACMMIRS   {} /data/mmti/etc/mega/topWheel_ref.tab
-wheel $c topWheel -100  0 80 PMACMMIRS   {} /data/mmti/etc/mega/botWheel_ref.tab
+wheel $c topWheel  100 100 65 -90 PMACMEGA   {} $shapes /data/mmti/etc/mega/topWheel_ref.tab
+wheel $c topWheel -100 100 65  90 PMACMEGA   {} $shapes /data/mmti/etc/mega/botWheel_ref.tab
 
 

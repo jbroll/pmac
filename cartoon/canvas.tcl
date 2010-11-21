@@ -12,6 +12,19 @@ namespace eval canvas {
 
 	return $c
     }
+    proc erase { c id { in + } } {
+	upvar #0 $c C
+
+	set id [tag $c $id]
+
+	$c delete $id
+	foreach id $C($id,lst) { erase $c $id - }
+
+	if { $in eq "+" } { 	  # http://wiki.tcl.tk/15659 Wow!
+	    set C($C($id,in),lst) [lsearch -all -inline -not -exact $C($C($id,in),lst) $id]
+	}
+	array unset C($id,*)
+    }
 
     proc rmov { c id dx dy { dr 0 } } {
 	set id [tag $c $id]
@@ -23,9 +36,10 @@ namespace eval canvas {
     }
 
     proc amov { c id x y { r 0 } } {
+	upvar #0 $c C
+
 	set id [tag $c $id]
 
-	upvar #0 $c C
 	foreach { type x0 y0 r0 } $C($id,pos) break
 
 	if { $x eq "-" } { set x $x0 }
@@ -41,6 +55,8 @@ namespace eval canvas {
     }
 
     proc size { c id rx ry } {
+	upvar #0 $c C
+
 	set id [tag $c $id]
 
 	set C($id,xy) [$C($id,ex) $rx $ry {*}$C($id,A)]
@@ -48,6 +64,8 @@ namespace eval canvas {
     }
 
     proc coords { c id args } {
+	set id [tag $c $id]
+
 	set ::{c}($id,xy) $args
 	draw $c $id
     }
@@ -86,7 +104,7 @@ namespace eval canvas {
     proc bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
     proc rp { x y args } { ::polygon 0 0 $x $y {*}$args }
     proc xy { x y args } { list $x $y }
-    proc xx { x y args } { return  [join $x] }
+    proc xx { x y args } { return  $x }
     proc rt { rx ry } {
 	foreach { x0 y0 x1 y1 } [bb $rx $ry] break
 
@@ -182,5 +200,5 @@ namespace eval canvas {
     proc txti { c x y text args } { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
     proc csys { c x y id   args } { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
 
-    namespace export *
+    namespace export init erase rmov amov poly rect circ ngon txti csys
 }

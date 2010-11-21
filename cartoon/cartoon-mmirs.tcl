@@ -23,7 +23,7 @@ proc wfs { c w x y s tab } {
 	rect $c $s:${w}Actual,0 $s:${w}Actual,0 10 10 -fill {} -outline $s:${w}OLop@ActiveColors,black
 	circ $c 0 0 5 5 -fill black -outline black
 
-	poly $c 0 0 [starbase_select [starbase_read T $tab] { x y }] -fill {} -outline black
+	poly $c 0 0 [join [starbase_select [starbase_read T $tab] { x y }]] -fill {} -outline black
     }
 }
 

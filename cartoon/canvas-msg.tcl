@@ -37,7 +37,7 @@ namespace eval canvas-msg {
 	    switch -regexp $arg {
 	     -rot { set option r }
 	     ^-.*   { set option $arg }
-	     {.*\:.*\,.*} {
+	     {^[^ ]*\:.*\,[^ ]*$} {
 		foreach { server name value } [split $arg {[ :,]}] break
 		set arg $value
 
@@ -79,5 +79,5 @@ namespace eval canvas-msg {
     proc csys { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args] }
 
 
-    namespace export rect circ txti ngon csys
+    namespace export poly rect circ txti ngon csys
 }

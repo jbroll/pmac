@@ -85,7 +85,7 @@ namespace eval canvas {
     proc bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
     proc rp { x y args } { ::polygon 0 0 $x $y {*}$args }
     proc xy { x y args } { list $x $y }
-    proc xx { x y args } { return  $x }
+    proc xx { x y args } { return  [join $x] }
     proc rt { rx ry } {
 	foreach { x0 y0 x1 y1 } [bb $rx $ry] break
 
@@ -118,7 +118,13 @@ namespace eval canvas {
 	    switch -- $name {
 		-in       { set in [tag $c $value] }
 		-rot	  { set r  $value }
-		-scale    { set sc $value }
+		-scale    {
+		    if { [llength $value] == 1 } {
+			set sc [list $value $value]
+		    } else {
+			set sc $value
+		    }
+		}
 		default   { 
 		    if { $name in $opts } { lappend A  $name $value
 		    } else { 		    lappend B  $name $value }
@@ -134,6 +140,10 @@ namespace eval canvas {
 	 csys {
 	     set xy {}
 	     set id $rx
+	 }
+	 oval    {
+	    set xy [$expn $rx $ry {*}$A]
+	    set id [$c create $type [transform [translate [lindex $tx 4] [lindex $tx 5]] $xy] {*}$B]
 	 }
 	 default {
 	    set xy [$expn $rx $ry {*}$A]

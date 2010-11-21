@@ -1,9 +1,7 @@
 NAME	WHEEL
 ----	-----
-.home	355
-HK	0
-H 	60
-.empty2	120
-.empty3	180
-J	240
-open	300
+HK	hole1
+H 	hole2
+empty2	hole3
+empty3	hole4
+J	hole5

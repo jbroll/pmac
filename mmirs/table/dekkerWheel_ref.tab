@@ -1,9 +1,9 @@
 NAME	WHEEL
 ----	-----
 .open	  0
-.long	 60
-.short	120
-.mos2	180
-.mos	240
+.slot1	 60
+.slot2	120
+.slot3	180
+.slot4	240
 dark	300
 .home	355

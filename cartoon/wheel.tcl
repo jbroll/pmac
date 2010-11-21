@@ -1,31 +1,33 @@
+
+
 proc rt { r t } {
+    set DEG2RAD [expr {4*atan(1)*2/360}]
+
+    set x [expr sin($t*$DEG2RAD) * $r]
+    set y [expr cos($t*$DEG2RAD) * $r]
+
     return [list $x $y]
 }
 
-array set shapes {
-    slit	{ rect 20  5 }
-    slot	{ rect 20 20 }
-    hole	{ circ 20 20 }
+proc wheel { c w x y r rot s map shapes tab } {
+    set DEG2RAD [expr {4*atan(1)*2/360}]
 
-    obox	{ rect 22 22 }
-    open	{ circ 22 22 }
-}
-
-proc wheel { c w x y r s tab map } {
     starbase_read T $tab
 
-    circ $c $x $y 100 100 -color $s:${w}OLop@ActiveColors,black {
-        starbase_foreachrow T -colvals {
+    circ $c $x $y 200 200 -outline $s:${w}OLop@ActiveColors,black -rot $rot {
+	txti $c 0 0 $s:${w}Name,unk
+
+        starbase_foreachrow T -colvars {
 	    try {
-		foreach { shape sx sy } $::shapes([string range [string map $map $NAME] 0 3]) { break }
+		foreach { shape sx sy } [dict get $shapes [string range [string map $map $NAME] 0 3]] { break }
 	    } on error message {
 		continue
 	    }
 
 	    foreach { x y } [rt $r $WHEEL] break
 
-	    $shape $c $x $y $sx $sy -rot [expr atan2($x,$y)]
-	    txti $c {*}[rt $r $WHEEL] $s:${w}Name$row,$NAME
+	    $shape $c $x $y $sx $sy -rot [expr atan2($x,$y)/$DEG2RAD] -fill {} -outline black
+	    txti $c {*}[rt [expr $r] $WHEEL] $s:${w}Name$row,$NAME
         }
     }
 }

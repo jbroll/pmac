@@ -1,29 +1,68 @@
 
 namespace eval canvas-msg {
-    proc canvasitem-setcoords-x { c id name indx op } { upvar $name value;  canvas::amov $c $id $value - - }
-    proc canvasitem-setcoords-y { c id name indx op } { upvar $name value;  canvas::amov $c $id - $value - }
-    proc canvasitem-setcoords-r { c id name indx op } { upvar $name value;  canvas::amov $c $id - - $value }
+    proc canvasitem-setcoords-x { c id action data name indx op } { upvar $name value;  canvas::amov $c $id [$action $value $data] - -; canvas::draw $c $id }
+    proc canvasitem-setcoords-y { c id action data name indx op } { upvar $name value;  canvas::amov $c $id - [$action $value $data] -; canvas::draw $c $id }
+    proc canvasitem-setcoords-r { c id action data name indx op } { upvar $name value;  canvas::amov $c $id - - [$action $value $data]; canvas::draw $c $id }
     proc canvasitem-setcoords-size { c id name indx op } {
 	upvar $name value;  canvas::size $c $id {*}$value
     }
     proc canvasitem-setcoords-coords { c id name indx op } {
-	upvar $name value;  canvas::coords $c $id $value
+	upvar $name value;  canvas::coords $c $id $value; canvas::draw $c $id
     }
-    proc canvasitem-setoption   { c id option name indx op } {
-	upvar $name value;  $c itemconfigure $id $option $value
+    proc canvasitem-setoption   { c id option action data name indx op } {
+	upvar $name value
+	$c itemconfigure $id $option [$action $value $data]
     }
 
+
     proc canvasitem-coords { c id axis   value } {
-	    trace variable ::$value w [namespace code [list canvasitem-setcoords-$axis $c $id]]
+	trace variable ::$value w [namespace code [list canvasitem-setcoords-$axis $c $id]]
     }
     proc canvasitem-option { c id option value } {
-	    trace variable ::$value w [namespace code [list canvasitem-setoption $c $id $option]]
+	trace variable ::$value w [namespace code [list canvasitem-setoption $c $id $option]]
     }
     proc canvasitem-msgcoords { c id axis   server value } {
-	    msg_subscribe $server $value $value [namespace code [list canvasitem-setcoords-$axis $c $id]]
+	set action echo
+	set data   {}
+	switch -glob $value {
+	    *@* {
+		set action indx
+		foreach { value data } [split $value @] break
+	    }
+	    *!* {
+		set action xxec
+		foreach { value data } [split $value !] break
+	    }
+	    *%* {
+		set action hash
+		foreach { value data } [split $value %] break
+	    }
+	}
+	msg_subscribe $server $value $value [namespace code [list canvasitem-setcoords-$axis $c $id $action $data]] .1
     }
+    proc echo { value data } { return $value }
+    proc indx { value data } { return [lindex [set ::${data}] $value] }
+    proc hash { value data } { return [set ::${data}($value)] }
+    proc xxec { value data } { return [{*}${data} $value] }
+
     proc canvasitem-msgoption { c id option server value } {
-	    msg_subscribe $server $value $value [namespace code [list canvasitem-setoption $c $id $option]]
+	set action echo
+	set data   {}
+	switch -glob $value {
+	    *@* {
+		set action indx
+		foreach { value data } [split $value @] break
+	    }
+	    *!* {
+		set action xxec
+		foreach { value data } [split $value !] break
+	    }
+	    *%* {
+		set action hash
+		foreach { value data } [split $value %] break
+	    }
+	}
+	msg_subscribe $server $value $value [namespace code [list canvasitem-setoption $c $id $option $action $data]] .1
     }
 
     proc canvasitem-msgshape  { c type axes args } {
@@ -34,15 +73,12 @@ namespace eval canvas-msg {
 
 	set subs {}
 	foreach arg $args {
-	    puts "Process arg: $arg"
 	    switch -regexp $arg {
 	     -rot { set option r }
-	     ^-.*   { set option $arg }
+	     ^-[^0-9].*   { set option $arg }
 	     {^[^ ]*\:.*\,[^ ]*$} {
 		foreach { server name value } [split $arg {[ :,]}] break
 		set arg $value
-
-		puts "Parsed : $server $name $value : $option"
 
 		lappend subs $server $name $option
 
@@ -61,8 +97,6 @@ namespace eval canvas-msg {
 	set id [uplevel [list canvas::$type $c {*}$argv] {*}$body]
 
 	foreach { server value option } $subs {
-	    puts "Subs: $server $value $option : $type"
-
 	    switch -glob $option {
 		 -*      { set type option }
 		 default { set type coords }

@@ -43,11 +43,11 @@ set shapes {
 }
 
 
-wheel $c mosWheel        -80  210 80  90 PMACMMIRS $mos $shapes /data/mmti/etc/mmirs/mosWheel_ref.tab
-wheel $c dekkerWheel      80  210 80 -90 PMACMMIRS $dek $shapes /data/mmti/etc/mmirs/dekkerWheel_ref.tab
-wheel $c filter1mosWheel -80    0 70  90 PMACMMIRS   {} $shapes /data/mmti/etc/mmirs/filter1Wheel_ref.tab
-wheel $c filter2mosWheel  80    0 70 -90 PMACMMIRS   {} $shapes /data/mmti/etc/mmirs/filter2Wheel_ref.tab
-wheel $c grismWheel       80 -210 70 -90 PMACMMIRS   {} $shapes /data/mmti/etc/mmirs/grismWheel_ref.tab
+wheel $c mosWheel        -80  210 80  90 PMACMMIRS $mos $shapes {} /data/mmti/etc/mmirs/mosWheel_ref.tab
+wheel $c dekkerWheel      80  210 80 -90 PMACMMIRS $dek $shapes {} /data/mmti/etc/mmirs/dekkerWheel_ref.tab
+wheel $c filter1mosWheel -80    0 70  90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/filter1Wheel_ref.tab
+wheel $c filter2mosWheel  80    0 70 -90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/filter2Wheel_ref.tab
+wheel $c grismWheel       80 -210 70 -90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/grismWheel_ref.tab
 
 wfs $c wfs1 -200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
 wfs $c wfs2  200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab

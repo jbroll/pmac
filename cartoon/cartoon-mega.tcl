@@ -22,7 +22,59 @@ set shapes {
     open	{ oval 70 70 }
 }
 
-wheel $c topWheel  100 100 65 -90 PMACMEGA   {} $shapes /data/mmti/etc/mega/topWheel_ref.tab
-wheel $c topWheel -100 100 65  90 PMACMEGA   {} $shapes /data/mmti/etc/mega/botWheel_ref.tab
+set ::ShutterColors { yellow black }
 
+set mega PMACMEGA
+
+proc wfsx { value } { expr $value*2 }
+
+
+csys $c 0 -125 camera -scale .7 {
+    rect $c 0   0 266 258 -fill blue
+    rect $c 0  150  64  28 -fill blue
+    rect $c 0 -150  64  28 -fill blue
+
+    poly $c $mega:s,0    0 {
+	    0    -364
+	    0    -221
+	    203  -221
+	    203  -153
+	    0    -153
+	    0     153
+	    203   153
+	    203   221
+	    0     221
+	    0     288
+	    387   288
+	    387  -364
+    } -scale .85 -fill $mega:largeBladeOLop@ShutterColors,black
+
+    poly $c $mega:l,0    0 {
+	    0    -402
+	    0    -221
+	    -203 -221
+	    -203 -153
+	    0    -153
+	    0     153
+	    -203  153
+	    -203  221
+	    0     221
+	    0     403
+	    -387  403
+	    -387 -402
+    } -scale .85 -fill $mega:largeBladeOLop@ShutterColors,black
+
+    csys $c 460 0 wfs -scale { -1 1 } {
+	rect $c $mega:wfsMActual!wfsx,0 0 250 250 -fill orange {
+	    txti $c 0 0 "WFS" -font { times 20 }
+	}
+    }
+
+}
+
+rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
+
+
+wheel $c botWheel  110 120 65 180 PMACMEGA   {} $shapes { red green purple blue yellow } /data/mmti/etc/mega/botWheel_ref.tab
+wheel $c topWheel -110 120 65   0 PMACMEGA   {} $shapes { red green purple blue yellow } /data/mmti/etc/mega/topWheel_ref.tab
 

@@ -47,7 +47,7 @@
 	if { $r eq "-" } { set r $r0 }
 
 	set C($id,pos) [list $type $x $y $r]
-	set C($id,tr)  [transforms [scale {*}$C($id,sc)] [rotate $r d] [translate $x $y] $C($C($id,in),tr)]
+	set C($id,tr)  [transforms [rotate $r d] [scale {*}$C($id,sc)] [translate $x $y] $C($C($id,in),tr)]
 	set C($id,rt)  [expr $r + $C($C($id,in),rt)]
 	set C($id,ok)  0
 
@@ -165,7 +165,7 @@
 
 	if { $in eq {} } { set in [lindex $C(stk) end] }
 
-	set tx [transforms [scale {*}$sc] [rotate $r d] [translate $x $y] $C($in,tr)]
+	set tx [transforms [rotate $r d] [scale {*}$sc] [translate $x $y] $C($in,tr)]
 
 	switch $type {
 	 csys {

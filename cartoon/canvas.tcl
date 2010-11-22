@@ -1,8 +1,8 @@
 
-source /data/mmti/src/mmirsbox/2d.tcl		; # http://wiki.tcl.tk/1234
-source ../bino/ngon.tcl				; # http://wiki.tcl.tk/8612
+ source /data/mmti/src/mmirsbox/2d.tcl		; # http://wiki.tcl.tk/1234
+ source ../bino/ngon.tcl			; # http://wiki.tcl.tk/8612
 
-namespace eval canvas {
+ namespace eval canvas {
     proc init  { c { transform { 1 0 0 1 0 0 } } } {
 	set ::${c}(,tr) [transforms [scale 1 -1]	\
 	    		[translate [expr [$c cget -width]/2.0] [expr [$c cget -height]/2.0]] $transform]
@@ -35,7 +35,7 @@ namespace eval canvas {
 	amov $c $id $x $y $r
     }
 
-    proc amov { c id x y { r 0 } } {
+    proc amov { c id x y { r - } } {
 	upvar #0 $c C
 
 	set id [tag $c $id]
@@ -59,15 +59,23 @@ namespace eval canvas {
 
 	set id [tag $c $id]
 
-	set C($id,xy) [$C($id,ex) $rx $ry {*}$C($id,A)]
-	draw $c $id
+	if { $args eq {} } {
+	    return $C($id,xy)
+	} else {
+	    set C($id,xy) [$C($id,ex) $rx $ry {*}$C($id,A)]
+	}
+	rmov $c $id 0 0 0
     }
 
     proc coords { c id args } {
 	set id [tag $c $id]
 
-	set ::{c}($id,xy) $args
-	draw $c $id
+	if { $args eq {} } {
+	    return [set ::${c}($id,xy)]
+	} else {
+	    set ::${c}($id,xy) $args
+	}
+	rmov $c $id 0 0 0
     }
 
 
@@ -89,8 +97,12 @@ namespace eval canvas {
 
 		if { [info exists C($id,-rmode)] } {
 		    switch $C($id,-rmode) {
-		     yes { set rt [lindex $C($id,pos) 3] }
-		     tot { set rt $C($id,rt) }
+		     no     { set rt 0 }
+		     yes    { set rt [lindex $C($id,pos) 3] }
+		     tot    { set rt $C($id,rt) }
+		     total  { set rt $C($id,rt) }
+		     parent { set rt [expr -($C($C($id,in),rt)) + [lindex $C($id,pos) 3]] }
+		     default { error "invalid -rmode : $C($id,-rmode)" }
 		    }
 		    $c itemconfigure $id -angle $rt
 		}
@@ -102,7 +114,7 @@ namespace eval canvas {
     }
 
     proc bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
-    proc rp { x y args } { ::polygon 0 0 $x $y {*}$args }
+    proc rp { x y args } { ::polygon 0 0 [expr $x/2.0] [expr $y/2.0] {*}$args }
     proc xy { x y args } { list $x $y }
     proc xx { x y args } { return  $x }
     proc rt { rx ry } {
@@ -114,7 +126,7 @@ namespace eval canvas {
     proc tag  { c tag } {
 	upvar #0 $c C
 
-	if { ![info exists C($tag,pos)] } {
+	if { ![info exists C($tag,lst)] } {
 	    if { [set t [$c find withtag $tag]] eq {} } {
 		error "no tag $tag"
 	    } else {
@@ -169,6 +181,9 @@ namespace eval canvas {
 	    set id [$c create $type [transform $tx {*}$xy] {*}$B]
 	 }
 	}
+	switch $type {
+	 text { $c itemconfigure $id -angle $r }
+	}
 
 	set C($id,pos) [list $type $x $y $r]
 	set C($id,lst)  {}
@@ -179,6 +194,7 @@ namespace eval canvas {
 	set C($id,ok)    1
 	set C($id,ex)  $expn
 	set C($id,A)   $A
+	set C($id,rt)  [expr $r + $C($C($id,in),rt)]
 
 	lappend ::${c}($in,lst) $id
 	foreach { name value } $A { set C($id,$name) $value }
@@ -194,11 +210,11 @@ namespace eval canvas {
 
     proc poly { c x y coords args } { uplevel [list canvas::item $c poly xx {} $x $y $coords {} {*}$args] }
     proc rect { c args } { uplevel [list canvas::item $c poly rt {} {*}$args] }
-    proc circ { c args } { uplevel [list canvas::item $c oval bb {} {*}$args] }
+    proc oval { c args } { uplevel [list canvas::item $c oval bb {} {*}$args] }
     proc arc  { c args } { uplevel [list canvas::item $c arc  bb {} {*}$args] }
     proc ngon { c args } { uplevel [list canvas::item $c poly rp { -sides -start -extent } {*}$args] }
     proc txti { c x y text args } { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
     proc csys { c x y id   args } { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
 
-    namespace export init erase rmov amov poly rect circ ngon txti csys
-}
+    namespace export init draw erase rmov amov coords size poly rect oval ngon txti csys
+ }

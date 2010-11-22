@@ -14,7 +14,7 @@ proc wheel { c w x y r rot s map shapes tab } {
 
     starbase_read T $tab
 
-    circ $c $x $y 200 200 -outline $s:${w}OLop@ActiveColors,black -rot $rot {
+    oval $c $x $y 200 200 -outline $s:${w}OLop@ActiveColors,black -rot $rot {
 	txti $c 0 0 $s:${w}Name,unk
 
         starbase_foreachrow T -colvars {

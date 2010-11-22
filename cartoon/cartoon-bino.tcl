@@ -20,9 +20,9 @@ grid [canvas::init .c]
 
 proc grating { n x y sx sy } {
     csys .c $x $y g$n -scale [list $sx $sy] {
-     circ .c   0 0 100 100 
+     oval .c   0 0 100 100 
      rect .c   0 0  90  10 -fill grey  -outline black
-     circ .c -50 0   5   5 -fill green -outline red
+     oval .c -50 0   5   5 -fill green -outline red
 
      csys .c 0 0 g${n}track1 -rot 15 { rect .c 110 0  90 10   -fill grey -outline black }
      csys .c 0 0 g${n}track2 -rot 30 { rect .c 110 0  90 10   -fill grey -outline black }

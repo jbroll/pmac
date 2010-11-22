@@ -21,7 +21,7 @@ set    LEDColors { black yellow }
 proc wfs { c w x y s tab } { 
     csys $c $x $y $w -scale 2.0 {
 	rect $c $s:${w}Actual,0 $s:${w}Actual,0 10 10 -fill {} -outline $s:${w}OLop@ActiveColors,black
-	circ $c 0 0 5 5 -fill black -outline black
+	oval $c 0 0 5 5 -fill black -outline black
 
 	poly $c 0 0 [join [starbase_select [starbase_read T $tab] { x y }]] -fill {} -outline black
     }
@@ -38,8 +38,8 @@ set shapes {
     slot	{ rect 20 20 }
     obox	{ rect 25 25 }
 
-    hole 	{ circ 50 50 }
-    open	{ circ 55 55 }
+    hole 	{ oval 50 50 }
+    open	{ oval 55 55 }
 }
 
 

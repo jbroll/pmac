@@ -19,7 +19,7 @@ grid  [canvas::init .c]
 
 set shapes {
     slot	{ rect 55 55 }
-    open	{ circ 70 70 }
+    open	{ oval 70 70 }
 }
 
 wheel $c topWheel  100 100 65 -90 PMACMEGA   {} $shapes /data/mmti/etc/mega/topWheel_ref.tab

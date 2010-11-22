@@ -34,12 +34,15 @@ namespace eval canvas-msg {
 
 	set subs {}
 	foreach arg $args {
+	    puts "Process arg: $arg"
 	    switch -regexp $arg {
 	     -rot { set option r }
 	     ^-.*   { set option $arg }
 	     {^[^ ]*\:.*\,[^ ]*$} {
 		foreach { server name value } [split $arg {[ :,]}] break
 		set arg $value
+
+		puts "Parsed : $server $name $value : $option"
 
 		lappend subs $server $name $option
 
@@ -58,6 +61,8 @@ namespace eval canvas-msg {
 	set id [uplevel [list canvas::$type $c {*}$argv] {*}$body]
 
 	foreach { server value option } $subs {
+	    puts "Subs: $server $value $option : $type"
+
 	    switch -glob $option {
 		 -*      { set type option }
 		 default { set type coords }
@@ -73,11 +78,11 @@ namespace eval canvas-msg {
 
     proc poly { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c poly { x y coords } {*}$args] }
     proc rect { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c rect { x y size } {*}$args] }
-    proc circ { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c circ { x y size } {*}$args] }
+    proc oval { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c oval { x y size } {*}$args] }
     proc ngon { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c ngon { x y size } {*}$args] }
     proc txti { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c txti { x y -text } {*}$args] }
     proc csys { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args] }
 
 
-    namespace export poly rect circ txti ngon csys
+    namespace export poly rect oval txti ngon csys
 }

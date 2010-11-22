@@ -1,0 +1,70 @@
+#!/bin/sh
+#
+
+export MSGTIMEOUT=30
+
+
+. /data/mmti/src/starbase/test/Test
+
+./pmacmega -sim > /dev/null 2>&1 &
+serv=$!
+
+sleep 2
+
+
+BasicAxisCheck() {
+    for axis in $* ; do
+	Test "Check Existence $axis"
+	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
+
+
+	Test "Check Move $axis"
+	 x=`msgcmd PMACMEGA ${axis} 0`
+	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
+
+	Test "Check Move $axis to 5"
+	 x=`msgcmd PMACMEGA ${axis} 5`
+	 CompareEval "msgget PMACMEGA ${axis}Actual" 5.000
+    done
+}
+BasicCSysCheck() {
+    for cs in $* ; do
+	Test "Check Existence $cs"
+	 CompareEval "msgget PMACMEGA ${cs}Busy" 0
+
+
+	Test "Check Move $cs"
+	 x=`msgcmd PMACMEGA ${axis} 0`
+	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
+
+	Test "Check Move $axis to 5"
+	 x=`msgcmd PMACMEGA ${axis} 5`
+	 CompareEval "msgget PMACMEGA ${axis}Actual" 5.000
+    done
+}
+
+BasicAxisCheck topWheel botWheel largeBlade smallBlade
+BasicCSysCheck top bot large small
+
+for trial in 1 2 3 4 5 ; do
+    Test "Filter open"
+	msgcmd PMACMEGA filter open > /dev/null
+	CompareEval "./mega get topName" open "./mega get botName" open
+
+    Test "Filter U"
+	msgcmd PMACMEGA filter U > /dev/null
+	CompareEval "./mega get topName" U "./mega get botName" open
+
+    Test "Filter z"
+	msgcmd PMACMEGA filter z > /dev/null
+	CompareEval "./mega get topName" open "./mega get botName" z
+
+    Test "Filter G,i"
+	msgcmd PMACMEGA filter G,i > /dev/null
+	CompareEval "./mega get topName" G "./mega get topWheelName" G	\
+		    "./mega get botName" i "./mega get botWheelName" i
+done
+
+
+sleep 2
+kill $serv

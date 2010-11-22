@@ -25,9 +25,9 @@ puts "Read $table :base? $base"
 	    }
 
 	    set name [starbase_get T $row 1]
-	    if { [string index $name 0] eq "." } {
-		set name [string range $name 1 end]
-	    }
+#	    if { [string index $name 0] eq "." } {
+#		set name [string range $name 1 end]
+#	    }
 	    
 	    set ::${setup}::${axis}(F,$name) [starbase_get T $row 2]
 	    set ::${setup}::${axis}(R,[starbase_get T $row 2]) $name
@@ -81,9 +81,9 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
 	    error "$axis has no position named $name"
 	}
     }
-    if { [string index $pos 0] eq "." } {
-	set pos [string range $pos 1 end]
-    }
+#    if { [string index $pos 0] eq "." } {
+#	set pos [string range $pos 1 end]
+#    }
 
     return $pos
 }

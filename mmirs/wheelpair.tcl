@@ -38,16 +38,20 @@ proc wheelpair { setup server name wheels { cases {} } } {
 	    incr i
 	    if { [string index $item 0] eq "." } { continue }
 
-	    switch -regexp [set slit [lookup $setup ${wheel}Wheel $item R 1]] {
+	    set slot [lookup $setup ${wheel}Wheel $item R 1]
+
+	    if { [string index $slot 0] eq "." } { continue }
+
+	    switch -regexp $slot {
 	     {^[1-9]+pixel$} {
-		set ::${setup}::${wheel}WheelNameS$i ${slit}-short
-		set ::${setup}::${wheel}WheelNameL$i ${slit}-long
+		set ::${setup}::${wheel}WheelNameS$i ${slot}-short
+		set ::${setup}::${wheel}WheelNameL$i ${slot}-long
 
 		lappend List [list ${item}-short ::${setup}::${wheel}WheelNameS$i]
 		lappend List [list ${item}-long  ::${setup}::${wheel}WheelNameL$i]
 	     } 
 	     default {
-		lappend List [list $item ::${setup}::${wheel}WheelName$i]
+		lappend List [list $slot $item ::${setup}::${wheel}WheelName$i]
 	     }
 	    }
 	}
@@ -68,7 +72,7 @@ proc wheelpair { setup server name wheels { cases {} } } {
 
     set i 0
     foreach item $list {
-	foreach { value variable } $item break
+	foreach { slot value variable } $item break
 
 	incr i
 	msg_publish $server ${name}Name$i $variable

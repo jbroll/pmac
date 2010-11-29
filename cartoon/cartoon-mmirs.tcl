@@ -20,7 +20,7 @@ set    LEDColors { black yellow }
 
 proc wfs { c w x y s tab } { 
     csys $c $x $y $w -scale 2.0 {
-	rect $c $s:${w}Actual,0 $s:${w}Actual,0 10 10 -fill {} -outline $s:${w}OLop@ActiveColors,black
+	rect $c $s:${w}XActual,0 $s:${w}YActual,0 10 10 -fill {} -outline $s:${w}XOLop@ActiveColors,black
 	oval $c 0 0 5 5 -fill black -outline black
 
 	poly $c 0 0 [join [starbase_select [starbase_read T $tab] { x y }]] -fill {} -outline black
@@ -56,6 +56,6 @@ wheel $c filter1Wheel $params /data/mmti/etc/mmirs/filter1Wheel_ref.tab
 wheel $c filter2Wheel $params /data/mmti/etc/mmirs/filter2Wheel_ref.tab
 wheel $c   grismWheel $params /data/mmti/etc/mmirs/grismWheel_ref.tab
 
-wfs $c wfs1 -200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
-wfs $c wfs2  200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab
+wfs $c wfsg1 -200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
+wfs $c wfsg2  200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab
 

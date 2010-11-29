@@ -1,0 +1,93 @@
+
+BasicAxisCheck() {
+    for axis in $* ; do
+	Test "Check Home $axis"
+	 msgcmd $SERVER ${axis} home	> /dev/null
+	 CompareEval "msgget $SERVER ${axis}Actual" 0.000
+
+	Test "Check Move $axis"
+	 msgcmd $SERVER ${axis} 0	> /dev/null
+	 CompareEval "msgget $SERVER ${axis}Actual" 0.000
+
+	Test "Check Move $axis to 1"
+	 msgcmd $SERVER ${axis} 1 Abs	> /dev/null
+	 CompareEval "msgget $SERVER ${axis}Actual" 1.000
+    done
+}
+BasicCSysCheck() {
+    for cs in $* ; do
+	Test "Check Existence $cs"
+	 CompareEval "msgget $SERVER ${cs}Busy" 0
+
+
+	Test "Check Move $cs"
+	 msgcmd $SERVER ${axis} 0	> /dev/null
+	 CompareEval "msgget $SERVER ${axis}Actual" 0.000
+
+	Test "Check Move $axis to 5"
+	 msgcmd $SERVER ${axis} 5 Abs	> /dev/null
+	 CompareEval "msgget $SERVER ${axis}Actual" 1.000
+    done
+}
+
+PairTest () {
+    n=$1;     shift
+    pair=$1;  shift
+    w1=$1;    shift
+    w2=$1;    shift
+    file=$*
+
+    Test "Home $pair Pair"
+	 msgcmd $SERVER $pair home	> /dev/null
+	 CompareEval "msgget $SERVER ${w1}Actual" 0.000
+
+
+    for trial in `_jot $n`; do
+	slots=`uniontable $file | grep -v "^\." | sorttable -u NAME | headoff NAME | rand -s $trial | head -5`
+	for slot in $slots; do
+	    Test "$pair $slot $trial"
+		msgcmd $SERVER $pair $slot > /dev/null
+		p1=`msgget $SERVER ${w1}Name`
+		p2=`msgget $SERVER ${w2}Name`
+
+		if [ $p1 = $slot ] ; then
+		    case $p2 in
+			open|mos|long|short) Pass	;;
+			*) 		     Fail	;;
+		    esac
+		else 
+		    if [ $p2 = $slot ] ; then
+			case $p1 in
+			    open|mos|long|short) Pass	;;
+			    *) 		     Fail	;;
+			esac
+		    fi
+		fi
+	done
+    done
+}
+
+SingleTest () {
+    n=$1;     shift
+    ax=$1;    shift
+    file=$*
+
+    Test "Home $ax"
+	 msgcmd $SERVER $ax home	> /dev/null
+	 CompareEval "msgget $SERVER ${ax}Actual" 0.000
+
+    for trial in `_jot $n`; do
+	slots=`uniontable $file | grep -v "^\." | sorttable -u NAME | headoff NAME | rand -s $trial | head -10`
+	for slot in $slots; do
+	    Test "$ax $slot $trial"
+		msgcmd $SERVER $ax $slot > /dev/null
+		p1=`msgget $SERVER ${ax}Name`
+
+		if [ $p1 = $slot ] ; then
+		    Pass
+		else 
+		    Fail
+		fi
+	done
+    done
+}

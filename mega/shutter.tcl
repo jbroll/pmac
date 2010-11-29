@@ -158,8 +158,8 @@
 
     msg_srvcoro PMACMEGA shutter_auto_close {} {
 	::pmac::cs-try mega { large small } {
-	    shutter close  TimerStart science  TimerWait
-	    shutter close2   {}         close2 {}
+	    shutter science TimerStart reset  TimerWait
+	    shutter close2  {}         close2 {}
 
 	    shutter-guide/cover
 	}

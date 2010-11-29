@@ -3,8 +3,11 @@
 
 export MSGTIMEOUT=30
 
+export SERVER=PMACMEGA
+
 
 . /data/mmti/src/starbase/test/Test
+. ../serv/pmacserv.test
 
 ./pmacmega -sim > /dev/null 2>&1 &
 serv=$!
@@ -12,58 +15,30 @@ serv=$!
 sleep 2
 
 
-BasicAxisCheck() {
-    for axis in $* ; do
-	Test "Check Existence $axis"
-	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
+Test "msglst API"
+	msglst $SERVER | sort | DiffFiles - msglst.api
 
-
-	Test "Check Move $axis"
-	 x=`msgcmd PMACMEGA ${axis} 0`
-	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
-
-	Test "Check Move $axis to 5"
-	 x=`msgcmd PMACMEGA ${axis} 5`
-	 CompareEval "msgget PMACMEGA ${axis}Actual" 5.000
-    done
-}
-BasicCSysCheck() {
-    for cs in $* ; do
-	Test "Check Existence $cs"
-	 CompareEval "msgget PMACMEGA ${cs}Busy" 0
-
-
-	Test "Check Move $cs"
-	 x=`msgcmd PMACMEGA ${axis} 0`
-	 CompareEval "msgget PMACMEGA ${axis}Actual" 0.000
-
-	Test "Check Move $axis to 5"
-	 x=`msgcmd PMACMEGA ${axis} 5`
-	 CompareEval "msgget PMACMEGA ${axis}Actual" 5.000
-    done
-}
 
 BasicAxisCheck topWheel botWheel largeBlade smallBlade
 BasicCSysCheck top bot large small
 
-for trial in 1 2 3 4 5 ; do
-    Test "Filter open"
-	msgcmd PMACMEGA filter open > /dev/null
-	CompareEval "./mega get topName" open "./mega get botName" open
 
-    Test "Filter U"
-	msgcmd PMACMEGA filter U > /dev/null
-	CompareEval "./mega get topName" U "./mega get botName" open
+PairTest 3 filter topWheel botWheel /data/mmti/etc/mega/*Wheel_flt.tab
 
-    Test "Filter z"
-	msgcmd PMACMEGA filter z > /dev/null
-	CompareEval "./mega get topName" open "./mega get botName" z
+for trial in 1 2 3 ; do
+    Test "Shutter open $trial"
+	msgcmd $SERVER shutter close		> /dev/null
+	msgcmd $SERVER shutter_open_long 5	> /dev/null
+	CompareEval "msgget $SERVER statel" 7	\
+		    "msgget $SERVER states" 7
+	
 
-    Test "Filter G,i"
-	msgcmd PMACMEGA filter G,i > /dev/null
-	CompareEval "./mega get topName" G "./mega get topWheelName" G	\
-		    "./mega get botName" i "./mega get botWheelName" i
+    Test "Shutter close $trial"
+	msgcmd $SERVER shutter_auto_close	> /dev/null
+	CompareEval "msgget $SERVER statel" 6	\
+		    "msgget $SERVER states" 6
 done
+
 
 
 sleep 2

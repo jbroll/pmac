@@ -5,6 +5,7 @@ package require Tk
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
+source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
@@ -28,24 +29,9 @@ proc iota { fr to { in 1 } } {
 }
 
 
-proc paste { args } {
-    set reply {}
-    foreach block $args {
-	set r {}
-	foreach line [split $reply \n] next [split $block \n] {
-	    append r "$line $next\n"
-	}
-	set reply $r
-    }
-
-    return $reply
-}
-
 proc update-names { axis args } {
     [set ::L$axis] configure -values [set ::${axis}Names]
 }
-
-set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
 
 set ::LIVE {}
 
@@ -112,40 +98,13 @@ layout -in . -subst {
 			    pickoff { pickoffStage Pickoff   }	\
 			    focus   {     focusCam   Focus   }]
 	}
-	page Debug {
-	      @ 0: = dbg0
-	    & @ 1: = dbg1
-	    & @ 2: = dbg2
-	    & @ 3: = dbg3
-	    & @ 4: = dbg4
-	    & @ 5: = dbg5
-	    & @ 6: = dbg6
-	    & @ 7: = dbg7
-	    & @ 8: = dbg8
-	    & @ 9: = dbg9
-	}
-	page "Motor Status" {
-		-sticky news
-		-label.anchor w
-
-
-	    & x     [: axis {	mos dekker grism filter1 filter2 gate pickoff
-				wfs1X wfs1Y wfs1S wfs1F
-				wfs2X wfs2Y wfs2S wfs2F } { @ $axis   }]
-	    [: bit $::StatusBits {
-		& @ $bit << [: axis { mosWheel dekkerWheel grismWheel
-					     filter1Wheel filter2Wheel
-					     gateValve pickoffStage focusCam
-					     wfsg1X wfsg1Y wfsg1Select wfsg1Focus 
-					     wfsg2X wfsg2Y wfsg2Select wfsg2Focus 
-				 } { @ ::_$axis$bit {   } }]
-	    }]
-	}
+	page Debug { [debug PMACMMIRS] }
     }
 
     & row { @ > = ::cmd command -width 40
 	  & x   = reply }
 }
+
 
 bind $::cmd <KeyPress-Return> {
    set ::reply [msg_cmd PMACMMIRS "pmac $::command" 10000]
@@ -193,18 +152,6 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
 
-    msg_subscribe PMACMMIRS dbg0		  dbg0		{}	.1
-    msg_subscribe PMACMMIRS dbg1		  dbg1		{}	.1
-    msg_subscribe PMACMMIRS dbg2		  dbg2		{}	.1
-    msg_subscribe PMACMMIRS dbg3		  dbg3		{}	.1
-    msg_subscribe PMACMMIRS dbg4		  dbg4		{}	.1
-    msg_subscribe PMACMMIRS dbg5		  dbg5		{}	.1
-    msg_subscribe PMACMMIRS dbg6		  dbg6		{}	.1
-    msg_subscribe PMACMMIRS dbg7		  dbg7		{}	.1
-    msg_subscribe PMACMMIRS dbg8		  dbg8		{}	.1
-    msg_subscribe PMACMMIRS dbg9		  dbg9		{}	.1
-
-
 proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs" 2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }
 
@@ -250,5 +197,4 @@ msg_subscribe TEMP wfsg2SelectAmp_Temp     wfsg2SelectMotorTemp
 msg_subscribe TEMP wfsg2FocusAmp_Temp       wfsg2FocusMotorTemp
 
 trace variable maskBrakeOverride    w { limit    maskBrakeOverride    maskbrk      { green red } {} }
-
 

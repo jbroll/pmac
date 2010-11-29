@@ -2,9 +2,10 @@
 #
 package require Tk
 
-source ../mmirs/msgstat.tcl
-source ../mmirs/tweak.tcl
-source ../mmirs/axisbox.tcl
+source msgstat.tcl
+source tweak.tcl
+source axisbox.tcl
+source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
@@ -57,8 +58,6 @@ proc slot  { changer slot } {
     }
 }
 
-set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
-
 proc sidebox { g } {
     subst {
 	    . -sticky news
@@ -103,6 +102,9 @@ proc guiderbox { g } {
 			guide${g}F	[list guide${g}Focus Focus  ]]
     }
 }
+
+    msg_client PMACBINO
+
 
 layout -in . {
 	    . -sticky news
@@ -173,34 +175,7 @@ layout -in . {
 	#page "Guide 2" { [guiderbox 2] }
 	page "SOG"     { [guiderbox S] }
 
-	page Debug {
-	      @ 0: = dbg0
-	    & @ 1: = dbg1
-	    & @ 2: = dbg2
-	    & @ 3: = dbg3
-	    & @ 4: = dbg4
-	    & @ 5: = dbg5
-	    & @ 6: = dbg6
-	    & @ 7: = dbg7
-	    & @ 8: = dbg8
-	    & @ 9: = dbg9
-	}
-	page "Motor Status" {
-		-sticky news
-		-label.anchor w
-	    & @ Bit [: axis { mask     filter grating1 shutter1 grating2 shutter2 guide1 guide2 SOG  WFS } { @ $axis - }] -
-	    & x     [: axis { Arm Elev Arm Elev Arm Tilt Upper Lower Arm Tilt Upper Lower X Focus X Focus X Focus X Y Focus } { @ $axis   }]
-	    [: bit $::StatusBits {
-		& @ $bit << [: axis {	maskArmAxis     maskElevAxis     filterArmAxis filterElevAxis
-					grating1ArmAxis grating1TiltAxis shutter1Upper shutter1Lower 
-					grating2ArmAxis grating2TiltAxis shutter2Upper shutter2Lower 
-					guide1X	  	guide1Focus
-					guide2X	  	guide2Focus
-					guideSX	  	guideSFocus
-					wfsX	  	wfsY wfsFocus
-				} { @ ::_$axis$bit {   } }]
-	    }]
-	}
+	page Debug { [debug PMACBINO] }
     }
 
     & row { @ > = ::cmd command -width 40
@@ -260,8 +235,6 @@ bind $::cmd <KeyPress-Return> {
         }
     }
 
-
-
     proc move { line args } {
 	foreach axis $args {
 		set where [set ::$axis$line]
@@ -295,21 +268,8 @@ bind $::cmd <KeyPress-Return> {
 	catch { set var [format $format $var] }
     }
 
-    msg_client PMACBINO
-
     msg_subscribe PMACBINO ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACBINO ServoClock2	  ServoClock2	{}	.1
-
-    msg_subscribe PMACBINO dbg0		  dbg0		{}	.1
-    msg_subscribe PMACBINO dbg1		  dbg1		{}	.1
-    msg_subscribe PMACBINO dbg2		  dbg2		{}	.1
-    msg_subscribe PMACBINO dbg3		  dbg3		{}	.1
-    msg_subscribe PMACBINO dbg4		  dbg4		{}	.1
-    msg_subscribe PMACBINO dbg5		  dbg5		{}	.1
-    msg_subscribe PMACBINO dbg6		  dbg6		{}	.1
-    msg_subscribe PMACBINO dbg7		  dbg7		{}	.1
-    msg_subscribe PMACBINO dbg8		  dbg8		{}	.1
-    msg_subscribe PMACBINO dbg9		  dbg9		{}	.1
 
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"

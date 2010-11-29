@@ -2,9 +2,10 @@
 #
 package require Tk
 
-source ../mmirs/msgstat.tcl
-source ../mmirs/tweak.tcl
-source ../mmirs/axisbox.tcl
+source msgstat.tcl
+source tweak.tcl
+source axisbox.tcl
+source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
@@ -27,19 +28,6 @@ proc iota { fr to { in 1 } } {
     set res
 }
 
-
-proc paste { args } {
-    set reply {}
-    foreach block $args {
-	set r {}
-	foreach line [split $reply \n] next [split $block \n] {
-	    append r "$line $next\n"
-	}
-	set reply $r
-    }
-
-    return $reply
-}
 
 proc update-names { axis args } {
     [set ::L$axis] configure -values [set ::${axis}Names]
@@ -97,18 +85,7 @@ layout -in . -subst {
 			    wfs     {   wfsM M }	\
 			    wfs     {   wfsF F }]
 	}
-	page Debug {
-	      @ 0: = dbg0
-	    & @ 1: = dbg1
-	    & @ 2: = dbg2
-	    & @ 3: = dbg3
-	    & @ 4: = dbg4
-	    & @ 5: = dbg5
-	    & @ 6: = dbg6
-	    & @ 7: = dbg7
-	    & @ 8: = dbg8
-	    & @ 9: = dbg9
-	}
+	page Debug { [debug PMACMEGA] }
     }
 
     & row { @ > = ::cmd command -width 40
@@ -116,7 +93,7 @@ layout -in . -subst {
 }
 
 bind $::cmd <KeyPress-Return> {
-   set ::reply [msg_cmd PMACMMIRS "pmac $::command" 10000]
+   set ::reply [msg_cmd PMACMEGA "pmac $::command" 10000]
    set ::command {}
 }
 
@@ -140,7 +117,7 @@ bind $::cmd <KeyPress-Return> {
 	set ::$assembly $value
 	foreach var $list {
 	    set ::$var $value
-	    msg_set PMACMMIRS $var $value
+	    msg_set PMACMEGA $var $value
         }
 
 	$w configure -background [lindex { green red } $value]
@@ -149,7 +126,7 @@ bind $::cmd <KeyPress-Return> {
 	foreach var $list {
 	    set value [expr ![set ::$var]]
 	    set ::$var $value
-	    msg_set PMACMMIRS $var $value
+	    msg_set PMACMEGA $var $value
         }
     }
 
@@ -164,19 +141,6 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMEGA statel	  statel	{}	.1
     msg_subscribe PMACMEGA states	  states	{}	.1
     msg_subscribe PMACMEGA gvalid	  gvalid	{ limit gvalid ::wgv { red green } {} }	.1
-
-
-
-    msg_subscribe PMACMEGA dbg0		  dbg0		{}	.1
-    msg_subscribe PMACMEGA dbg1		  dbg1		{}	.1
-    msg_subscribe PMACMEGA dbg2		  dbg2		{}	.1
-    msg_subscribe PMACMEGA dbg3		  dbg3		{}	.1
-    msg_subscribe PMACMEGA dbg4		  dbg4		{}	.1
-    msg_subscribe PMACMEGA dbg5		  dbg5		{}	.1
-    msg_subscribe PMACMEGA dbg6		  dbg6		{}	.1
-    msg_subscribe PMACMEGA dbg7		  dbg7		{}	.1
-    msg_subscribe PMACMEGA dbg8		  dbg8		{}	.1
-    msg_subscribe PMACMEGA dbg9		  dbg9		{}	.1
 
     msg_subscribe PMACMEGA k k
     msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
@@ -197,6 +161,4 @@ cordsub PMACMEGA small	Blade
 
 cordsub PMACMEGA wfs M
 cordsub PMACMEGA wfs F
-
-
 

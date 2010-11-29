@@ -17,11 +17,6 @@ msg_client PMACMEGA
 set c [canvas .c -width 500 -height 500]
 grid  [canvas::init .c]
 
-set shapes {
-    slot	{ rect 55 55 }
-    open	{ oval 70 70 }
-}
-
 set ::ShutterColors { yellow black }
 
 set mega PMACMEGA
@@ -74,7 +69,16 @@ csys $c 0 -125 camera -scale .7 {
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 
+set params {
+    botWheel { x -110 y  120 radius 65 rotoff   0 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
+    topWheel { x  110 y  120 radius 65 rotoff 180 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
 
-wheel $c botWheel  110 120 65 180 PMACMEGA   {} $shapes { red green purple blue yellow } /data/mmti/etc/mega/botWheel_ref.tab
-wheel $c topWheel -110 120 65   0 PMACMEGA   {} $shapes { red green purple blue yellow } /data/mmti/etc/mega/topWheel_ref.tab
+    shapes {
+	slot	{ rect 55 55 }
+	open	{ oval 70 70 }
+    }
+}
+
+wheel $c botWheel $params  /data/mmti/etc/mega/botWheel_ref.tab
+wheel $c topWheel $params  /data/mmti/etc/mega/topWheel_ref.tab
 

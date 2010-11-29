@@ -15,7 +15,7 @@ namespace import canvas-msg::*
 set c [canvas .c -width 700 -height 700]
 grid  [canvas::init $c]
 
-set ActiveColors { black yellow }
+set ActiveColors { yellow black }
 set    LEDColors { black yellow }
 
 proc wfs { c w x y s tab } { 
@@ -30,24 +30,31 @@ proc wfs { c w x y s tab } {
 msg_client PMACMMIRS
 
 set mos { open obox }
-set dek { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot }
 
-set shapes {
-    slit	{ rect 05 20 }
-    shor	{ rect 05 10 }
-    slot	{ rect 20 20 }
-    obox	{ rect 25 25 }
+set params {
+        mosWheel { x -70 y  210 radius 70 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
+     dekkerWheel { x  70 y  210 radius 70 rotoff 180 text 0 server PMACMMIRS
+			    map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } color {} }
+    filter1Wheel { x -70 y    0 radius 70 rotoff   0 text 1 server PMACMMIRS map {} color {} }
+    filter2Wheel { x  70 y    0 radius 70 rotoff 180 text 1 server PMACMMIRS map {} color {} }
+      grismWheel { x  70 y -210 radius 70 rotoff 180 text 1 server PMACMMIRS map {} color {} }
 
-    hole 	{ oval 50 50 }
-    open	{ oval 55 55 }
+    shapes {
+	slit	{ rect 05 25 }
+	shor	{ rect 05 15 }
+	slot	{ rect 25 25 }
+	obox	{ rect 30 30 }
+
+	hole 	{ oval 50 50 }
+	open	{ oval 55 55 }
+    }
 }
 
-
-wheel $c mosWheel        -80  210 80  90 PMACMMIRS $mos $shapes {} /data/mmti/etc/mmirs/mosWheel_ref.tab
-wheel $c dekkerWheel      80  210 80 -90 PMACMMIRS $dek $shapes {} /data/mmti/etc/mmirs/dekkerWheel_ref.tab
-wheel $c filter1mosWheel -80    0 70  90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/filter1Wheel_ref.tab
-wheel $c filter2mosWheel  80    0 70 -90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/filter2Wheel_ref.tab
-wheel $c grismWheel       80 -210 70 -90 PMACMMIRS   {} $shapes {} /data/mmti/etc/mmirs/grismWheel_ref.tab
+wheel $c     mosWheel $params /data/mmti/etc/mmirs/mosWheel_ref.tab
+wheel $c  dekkerWheel $params /data/mmti/etc/mmirs/dekkerWheel_ref.tab
+wheel $c filter1Wheel $params /data/mmti/etc/mmirs/filter1Wheel_ref.tab
+wheel $c filter2Wheel $params /data/mmti/etc/mmirs/filter2Wheel_ref.tab
+wheel $c   grismWheel $params /data/mmti/etc/mmirs/grismWheel_ref.tab
 
 wfs $c wfs1 -200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
 wfs $c wfs2  200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab

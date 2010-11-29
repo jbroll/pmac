@@ -11,26 +11,32 @@ proc rt { r t } {
 
 set ::ActiveColors { yellow grey }
 
-proc wheel { c w x y r rot s map shapes color tab } {
+proc wheel { c w params tab } {
     set DEG2RAD [expr {4*atan(1)*2/360}]
+    set wparams [dict get $params $w]
+
+    dict with wparams {}
 
     starbase_read T $tab
 
-    csys $c $x $y $w -rot $rot -scale { 1 1 } {
-	oval $c 0 0 200 200 -outline $s:${w}OLop@ActiveColors,black -rot $s:${w}Actual,0 {
-	    txti $c 0 0 $s:${w}Name,unk
+    csys $c $x $y $w -rot $rotoff -scale { 1 1 } {
+	oval $c 0 0 200 200 -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
+	    txti $c 0 0 $server:${w}Name,unk
 
+	    set n 0
 	    starbase_foreachrow T -colvars {
+		if { $NAME ne ".home" } { incr n }
+
 		try {
-		    foreach { shape sx sy } [dict get $shapes [string range [string map $map $NAME] 0 3]] { break }
+		    foreach { shape sx sy } [dict get $params shapes [string range [string map $map $NAME] 0 3]] { break }
 		} on error message {
 		    continue
 		}
 
-		foreach { x y } [rt $r $WHEEL] break
+		foreach { x y } [rt $radius $WHEEL] break
 
 		$shape $c $x $y $sx $sy -rot [expr atan2($x,$y)/$DEG2RAD] -fill [lindex $color $row-1] -outline black
-		txti $c {*}[rt [expr $r] $WHEEL] $s:${w}Name$row,$NAME
+		if { $text && $NAME ne "open" } { txti $c {*}[rt [expr $radius] $WHEEL] $server:${w}Name$n,$NAME }
 	    }
 	}
     }

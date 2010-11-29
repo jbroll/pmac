@@ -25,12 +25,14 @@ puts "Read $table :base? $base"
 	    }
 
 	    set name [starbase_get T $row 1]
-#	    if { [string index $name 0] eq "." } {
-#		set name [string range $name 1 end]
-#	    }
+	    if { [string index $name 0] eq "." } {
+		set nick [string range $name 1 end]
+	    } else {
+		set nick $name
+	    }
 	    
-	    set ::${setup}::${axis}(F,$name) [starbase_get T $row 2]
-	    set ::${setup}::${axis}(R,[starbase_get T $row 2]) $name
+	    set ::${setup}::${axis}(F,$nick) [starbase_get T $row 2]
+	    set ::${setup}::${axis}(R,[starbase_get T $row 2]) $nick
 
 	    if { $base } {
 		lappend ::${setup}::${axis}(Names) [list [starbase_get T $row 1] [starbase_get T $row 2]]
@@ -54,6 +56,7 @@ puts "Read $table :base? $base"
 }
 
 proc ::lookup { setup axis name { direction F } { n 100 } } {
+    puts "lookup $axis $name"
     if {  !$n                          } { return $name }
     if {  [string is double $name]     } { return $name }
     if { ![string compare   $name "-"] } { return [set ::${setup}::${axis}Commanded] }
@@ -72,6 +75,8 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
 
     set pos $name
 
+    puts "lookup $axis $pos"
+
     if { [string index $name 0] eq "." } {
 	set pos [string range $name 1 end]
     }
@@ -85,6 +90,7 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
 #	set pos [string range $pos 1 end]
 #    }
 
+    puts "lookup $axis $pos - returned"
     return $pos
 }
 

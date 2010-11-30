@@ -20,7 +20,7 @@ proc wheel { c w params tab } {
     starbase_read T $tab
 
     csys $c $x $y $w -rot $rotoff -scale { 1 1 } {
-	oval $c 0 0 200 200 -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
+	oval $c 0 0 [expr $size*2] [expr $size*2] -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
 	    txti $c 0 0 $server:${w}Name,unk
 
 	    set n 0

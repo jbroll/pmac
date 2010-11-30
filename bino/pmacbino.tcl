@@ -1,6 +1,6 @@
 #!/bin/env tclkit8.6
 #
-set top /data/mmti/src/pmac
+set top ..
 
 source $top/serv/server.tcl
 source $top/bino/bino.conf

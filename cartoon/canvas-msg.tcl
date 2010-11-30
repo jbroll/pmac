@@ -42,7 +42,14 @@ namespace eval canvas-msg {
     }
     proc echo { value data } { return $value }
     proc indx { value data } { return [lindex [set ::${data}] $value] }
-    proc hash { value data } { return [set ::${data}($value)] }
+    proc hash { value data } { 
+	try { set reply [set ::${data}($value)] 
+	} on error message {
+	      set reply [set ::${data}(default)]
+	}
+
+	return $reply
+    }
     proc xxec { value data } { return [{*}${data} $value] }
 
     proc canvasitem-msgoption { c id option server value } {

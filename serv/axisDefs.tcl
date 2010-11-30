@@ -304,19 +304,25 @@ namespace eval preprocess {
          base { set ::ACC24($card) $bit; return }
         }
 	
-	switch $card {
+
+	switch $bit {
 	 dir {
-		return xxx
+	     set mem Y
+	     set off  4
+	     set bit 23
 	 }
 	 default {
-	    set bit [string map { plim 16 mlin 17 user 18 home 19 } $bit]
-
-	    return "X:\$[format 0x%X [expr $::ACC24($card) + ($axis - 1) % 4 * 0x8]],$bit,1"
+	     set mem X
+	     set off 0
+	     set bit [string map { plim 16 mlin 17 user 18 home 19 } $bit]
 	 }
 	}
+
+
+	return "$mem:\$[format %X [expr $::ACC24($card) + ($axis - 1) % 4 * 0x8 + $off]],$bit,1"
     }
     proc declareMPtr {a m name type base stride {offset 0} {size 1} {form U}} {
-    	#puts "declareMPtr:  ($a) ($m) ($name) ($type) ($base) ($stride)"
+	#puts stderr "declareMPtr:  ($a) ($m) ($name) ($type) ($base) ($stride)"
 
 	    set type [string tolower $type]
 

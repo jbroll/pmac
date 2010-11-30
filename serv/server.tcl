@@ -1,5 +1,4 @@
 
-
 lappend auto_path /data/mmti/pkg/tcllib-1.10/modules
 lappend auto_path $::env(MMTITCL)
 

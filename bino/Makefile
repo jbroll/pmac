@@ -2,7 +2,7 @@
 
 
 pmacbino : bino-sources.tcl FORCE
-	../mmirs/xinc pmacbino.tcl > pmacbino
+	xinc pmacbino.tcl > pmacbino
 	chmod +x pmacbino
 
 bino-sources.tcl : FORCE

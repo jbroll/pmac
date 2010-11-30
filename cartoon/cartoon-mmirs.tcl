@@ -12,11 +12,15 @@ source canvas-msg.tcl
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
-set c [canvas .c -width 700 -height 700]
+set c [canvas .c -width 575 -height 600]
 grid  [canvas::init $c]
+
+set s PMACMMIRS
 
 set ActiveColors { yellow black }
 set    LEDColors { black yellow }
+set   GateColors { red   black  }
+array set GateFill { open {} close yellow default {} }
 
 proc wfs { c w x y s tab } { 
     csys $c $x $y $w -scale 2.0 {
@@ -32,30 +36,40 @@ msg_client PMACMMIRS
 set mos { open obox }
 
 set params {
-        mosWheel { x -70 y  210 radius 70 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
-     dekkerWheel { x  70 y  210 radius 70 rotoff 180 text 0 server PMACMMIRS
-			    map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } color {} }
-    filter1Wheel { x -70 y    0 radius 70 rotoff   0 text 1 server PMACMMIRS map {} color {} }
-    filter2Wheel { x  70 y    0 radius 70 rotoff 180 text 1 server PMACMMIRS map {} color {} }
-      grismWheel { x  70 y -210 radius 70 rotoff 180 text 1 server PMACMMIRS map {} color {} }
+        mosWheel { x -50 y  175 size 75 radius 55 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
+     dekkerWheel { x  50 y  175 size 75 radius 55 rotoff 180 text 0 server PMACMMIRS
+			             map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } color {} }
+    filter1Wheel { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACMMIRS             map {} color {} }
+    filter2Wheel { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACMMIRS             map {} color {} }
+      grismWheel { x  50 y -155 size 75 radius 50 rotoff 180 text 1 server PMACMMIRS             map {} color {} }
 
     shapes {
 	slit	{ rect 05 25 }
 	shor	{ rect 05 15 }
-	slot	{ rect 25 25 }
+	slot	{ rect 15 25 }
 	obox	{ rect 30 30 }
 
-	hole 	{ oval 50 50 }
-	open	{ oval 55 55 }
+	hole 	{ oval 40 40 }
+	open	{ oval 45 45 }
     }
 }
 
-wheel $c     mosWheel $params /data/mmti/etc/mmirs/mosWheel_ref.tab
-wheel $c  dekkerWheel $params /data/mmti/etc/mmirs/dekkerWheel_ref.tab
-wheel $c filter1Wheel $params /data/mmti/etc/mmirs/filter1Wheel_ref.tab
-wheel $c filter2Wheel $params /data/mmti/etc/mmirs/filter2Wheel_ref.tab
-wheel $c   grismWheel $params /data/mmti/etc/mmirs/grismWheel_ref.tab
+proc gate { value } { expr $value/1.665 }
 
-wfs $c wfsg1 -200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
-wfs $c wfsg2  200 0 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab
+csys $c 0 -50 page {
+    wheel $c     mosWheel $params /data/mmti/etc/mmirs/mosWheel_ref.tab
+    wheel $c  dekkerWheel $params /data/mmti/etc/mmirs/dekkerWheel_ref.tab
+    wheel $c filter1Wheel $params /data/mmti/etc/mmirs/filter1Wheel_ref.tab
+    wheel $c filter2Wheel $params /data/mmti/etc/mmirs/filter2Wheel_ref.tab
+    wheel $c   grismWheel $params /data/mmti/etc/mmirs/grismWheel_ref.tab
 
+    wfs $c wfsg1 -145 50 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide1.tab
+    wfs $c wfsg2  145 50 PMACMMIRS /data/mmti/src/mmirsbox/data/mmirs-guide2.tab
+
+
+    csys $c -100 85 gate {
+	rect $c $s:gateValveActual!gate,0 0 100 10 -fill $s:gateValveName%GateFill,black -outline $s:gateValveOLop@GateColors,black {
+	    txti $c -70 0 Gate
+	}
+    }
+}

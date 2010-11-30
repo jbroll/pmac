@@ -296,7 +296,7 @@ namespace eval preprocess {
         
         set dir [string map { in 0 out 1 } $dir]
 
-        return "Y:\$[format 0x%X [expr $::ACC11($name) + ($bit%32+32*$dir)/8]],[expr $bit%8 + 8 * ($bit/32)],1"
+        return "Y:\$[format %X [expr $::ACC11($name) + ($bit%32+32*$dir)/8]],[expr $bit%8 + 8 * ($bit/32)],1"
     }           
 
     proc ::pmac::acc24 { card axis bit } {

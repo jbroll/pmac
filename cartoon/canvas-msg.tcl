@@ -1,45 +1,68 @@
-
+# Overlay a msg server subscription mini language on the options of the 
+# canvas items.  If an item is specified as:
+#
+#	-fill server:name,red
+#
+# If the "server" part of the option spec is left blank the option will 
+# be bound to the global variable "name".  X, Y position, item coordinate
+# geometry and configuration options may all be bound to global variables
+# and subscribed msg values.
+#
+# a subscription to the named value of the server is established and the
+# msg_subscribe call back code is set up to change the option to the value
+# published be the server.  Often the value of the variable on the server
+# will not map directly to the value necessary for setting the option.  A
+# syntax is provided to allow the value to be mapped by indexing a list "@",
+# looking in an array "%" and calling a proc "!".
+#
+#    server:name@lookup,0
+#
+# This will cause the option to the set to the value obtained by indexing
+# the global variable "lookup" as a list with the value from server:name.
+#
+#
+# 
 namespace eval canvas-msg {
     proc canvasitem-setcoords-x { c id action data name indx op } { upvar $name value;  canvas::amov $c $id [$action $value $data] - -; canvas::draw $c $id }
     proc canvasitem-setcoords-y { c id action data name indx op } { upvar $name value;  canvas::amov $c $id - [$action $value $data] -; canvas::draw $c $id }
     proc canvasitem-setcoords-r { c id action data name indx op } { upvar $name value;  canvas::amov $c $id - - [$action $value $data]; canvas::draw $c $id }
-    proc canvasitem-setcoords-size { c id name indx op } {
-	upvar $name value;  canvas::size $c $id {*}$value
+    proc canvasitem-setcoords-size { c id action data name indx op } {
+	upvar $name value;  canvas::size $c $id {*}[action $value $data]
     }
-    proc canvasitem-setcoords-coords { c id name indx op } {
-	upvar $name value;  canvas::coords $c $id $value; canvas::draw $c $id
+    proc canvasitem-setcoords-coords { c id action data name indx op } {
+	upvar $name value;  canvas::coords $c $id [$action $value $data]; canvas::draw $c $id
     }
     proc canvasitem-setoption   { c id option action data name indx op } {
 	upvar $name value
 	$c itemconfigure $id $option [$action $value $data]
     }
 
-
-    proc canvasitem-coords { c id axis   value } {
-	trace variable ::$value w [namespace code [list canvasitem-setcoords-$axis $c $id]]
-    }
-    proc canvasitem-option { c id option value } {
-	trace variable ::$value w [namespace code [list canvasitem-setoption $c $id $option]]
-    }
-    proc canvasitem-msgcoords { c id axis   server value } {
+    proc canvasitem-msgbind { c id type option server value } {
 	set action echo
 	set data   {}
 	switch -glob $value {
-	    *@* {
-		set action indx
-		foreach { value data } [split $value @] break
-	    }
-	    *!* {
-		set action xxec
-		foreach { value data } [split $value !] break
-	    }
-	    *%* {
-		set action hash
-		foreach { value data } [split $value %] break
-	    }
+	    *@* { set action indx;  foreach { value data } [split $value @] break }
+	    *!* { set action xxec;  foreach { value data } [split $value !] break }
+	    *%* { set action hash;  foreach { value data } [split $value %] break }
 	}
-	msg_subscribe $server $value $value [namespace code [list canvasitem-setcoords-$axis $c $id $action $data]] .1
+	switch $type {
+	 coords {
+	    if { $server eq {} } {
+		     trace variable ::$value w      [namespace code [list canvasitem-setcoords-$option $c $id         $action $data]]
+	    } else {
+	        msg_subscribe $server $value $value [namespace code [list canvasitem-setcoords-$option $c $id         $action $data]] .1
+	    }
+	 }
+	 option {
+	    if { $server eq {} } {
+		     trace variable ::$value w      [namespace code [list canvasitem-setoption         $c $id $option $action $data]]
+	    } else {
+	        msg_subscribe $server $value $value [namespace code [list canvasitem-setoption         $c $id $option $action $data]] .1
+	    }
+	 }
+	}
     }
+
     proc echo { value data } { return $value }
     proc indx { value data } { return [lindex [set ::${data}] $value] }
     proc hash { value data } { 
@@ -52,25 +75,6 @@ namespace eval canvas-msg {
     }
     proc xxec { value data } { return [{*}${data} $value] }
 
-    proc canvasitem-msgoption { c id option server value } {
-	set action echo
-	set data   {}
-	switch -glob $value {
-	    *@* {
-		set action indx
-		foreach { value data } [split $value @] break
-	    }
-	    *!* {
-		set action xxec
-		foreach { value data } [split $value !] break
-	    }
-	    *%* {
-		set action hash
-		foreach { value data } [split $value %] break
-	    }
-	}
-	msg_subscribe $server $value $value [namespace code [list canvasitem-setoption $c $id $option $action $data]] .1
-    }
 
     proc canvasitem-msgshape  { c type axes args } {
 	set argv {}
@@ -108,10 +112,7 @@ namespace eval canvas-msg {
 		 -*      { set type option }
 		 default { set type coords }
 	    }
-	    switch $server {
-	     {}      { canvasitem-$type    $c $id $option $value         }
-	     default { canvasitem-msg$type $c $id $option $server $value }
-	    }
+	    canvasitem-msgbind $c $id $type $option $server $value
 	}
 
 	return $id
@@ -123,7 +124,6 @@ namespace eval canvas-msg {
     proc ngon { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c ngon { x y size } {*}$args] }
     proc txti { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c txti { x y -text } {*}$args] }
     proc csys { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args] }
-
 
     namespace export poly rect oval txti ngon csys
 }

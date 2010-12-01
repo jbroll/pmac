@@ -70,8 +70,8 @@ csys $c 0 -125 camera -scale .7 {
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 
 set params {
-    botWheel { x -110 y  120 radius 65 rotoff   0 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
-    topWheel { x  110 y  120 radius 65 rotoff 180 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
+    botWheel { x -110 y  120 size 100 radius 65 rotoff   0 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
+    topWheel { x  110 y  120 size 100 radius 65 rotoff 180 text 1 server PMACMEGA map {} color { red green purple blue yellow } }
 
     shapes {
 	slot	{ rect 55 55 }

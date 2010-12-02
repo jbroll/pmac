@@ -1,17 +1,16 @@
 #!/usr/bin/env tclsh8.5
 #
-lappend auto_path /data/mmti/tcl
 
-package provide changer 1.0
+package require TclOO
 
-oo:class changer {
+oo::class create changer {
 	variable dash setup     cslist    prefix	  	\
 		 current   changer   command   stateFile 	\
 		 hold	  null 					\
 		 state axes pins subpins 
 
     constructor { setupName changerName stateName args } {
-	    array set option {
+	    array set options {
 		-subpins { null { {} 1 } }
 		-axes    { Arm Elev }
 		-hold    0
@@ -20,7 +19,8 @@ oo:class changer {
 
 	    set dash	  { - - }
 	    set cslist    {}
-	    set prefix	   {}
+	    set prefix	  {}
+	    set null      {}
 	    set current   empty
 
 	set setup     $setupName

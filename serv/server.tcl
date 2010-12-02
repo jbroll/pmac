@@ -2,9 +2,6 @@
 lappend auto_path /data/mmti/pkg/tcllib-1.10/modules
 lappend auto_path $::env(MMTITCL)
 
-    package require snitStarbase
-    package require math::transform
-
 lappend auto_path $top/pmacio/lib
 package require recv
 
@@ -21,8 +18,6 @@ source $top/serv/pmacVars.tcl
 source $top/pmacio/pmacio.tcl
 
 source /data/mmti/src/mmtitcl/starbase.tcl
-source /data/mmti/src/mmtitcl/starbase.snit
-source /data/mmti/src/mmtitcl/transform.snit
 source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/msg/msg.tcl
@@ -121,7 +116,7 @@ proc ::pmac::program {} {
 		set xpos [set $actual1]
 		set ypos [set $actual2]
 
-		foreach { xpos ypos } [$::Transform($cs) apply inverse [list $xpos $ypos]] break
+		foreach { xpos ypos } [transform-apply $setup $cs rev [list $xpos $ypos]] break
 
 		foreach $axes [list [format %.3f $xpos] [format %.3f $ypos]] break
 	    } on error message {
@@ -437,24 +432,19 @@ proc ::pmac::server { option setup server pmac } {
 		}]
 
 		if { [llength [preprocess::${cName}Axes]] == 2 && [preprocess::${cName}Trans] } {
-		    set ::Starbases($cName) [snitStarbase %AUTO% -file $::env(MMTIETC)/$setup/$cName.transform]
-		    set ::Transform($cName) [math::transform %AUTO%]
-
-		    $::Transform($cName) from snitStarbase $::Starbases($cName)
+		    transform-check $setup $cName $::env(MMTIETC)/$setup/$cName.transform
 
 		    set ax0 [lindex $AxisNames 0]
 		    set ax1 [lindex $AxisNames 1]
 
 		    set transform [subst -nocommands {
-			if { [\$::Starbases($cName) update] } {
-			      \$::Transform($cName) from snitStarbase \$::Starbases($cName)
-			}
+			transform-check $setup $cName
 
 			if { \$type eq {Inc} } {
 			    set $ax0 [expr \$::${setup}::${cName}${ax0}Pos + \$$ax0]
 			    set $ax1 [expr \$::${setup}::${cName}${ax1}Pos + \$$ax1]
 			}
-			foreach [list $ax0 $ax1] [\$::Transform($cName) apply to [list \$$ax0 \$$ax1]] {}
+		    	foreach [list $ax0 $ax1] [transform-apply $setup $cName fwd [list \$$ax0 \$$ax1]] {}
 
 			set type Abs
 		    }]

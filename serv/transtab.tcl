@@ -1,7 +1,4 @@
 
-source /data/mmti/src/mmtitcl/starbase.tcl
-source /data/mmti/src/mmirsbox/2d.tcl
-
 proc transform-check { setup cname { file {} } } {
     if { ![info exists ::${setup}::trans($cname,file)] 	\
       || [set ::${setup}::trans($cname,mtime)] > [file mtime [set ::${setup}::trans($cname,file)]] } {

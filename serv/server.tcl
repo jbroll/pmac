@@ -14,8 +14,11 @@ source $top/serv/lookup.tcl
 source $top/serv/preprocess.tcl
 source $top/serv/axisDefs.tcl
 source $top/serv/pmacVars.tcl
+source $top/serv/transtab.tcl
 
 source $top/pmacio/pmacio.tcl
+source $top/cartoon/2d.tcl
+
 
 source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/mmtitcl/template.tcl

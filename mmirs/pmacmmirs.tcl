@@ -10,7 +10,6 @@ source $top/mmirs/mmirs-sources.tcl
 source $top/mmirs/shim.tcl
 source $top/mmirs/detents.tcl
 source $top/mmirs/wheelpair.tcl
-source $top/mmirs/trtab.tcl
 
 #
 # Environment

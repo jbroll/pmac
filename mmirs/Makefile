@@ -2,7 +2,7 @@
 all: pmacmmirs
 
 pmacmmirs : mmirs-sources.tcl FORCE
-	./xinc pmacmmirs.tcl > pmacmmirs
+	xinc pmacmmirs.tcl > pmacmmirs
 	chmod +x pmacmmirs
 
 mmirs-sources.tcl : FORCE

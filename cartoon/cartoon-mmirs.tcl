@@ -74,7 +74,7 @@ csys $c 0 -50 page {
     }
 
     oval $c 170 335 15 15 -fill {} -outline black
-    oval $c 170 325 15 15 -fill {} -outline black
+    oval $c 170 315 15 15 -fill {} -outline black
     oval $c 170 295 15 15 -fill {} -outline black
 
     rect $c   0 300 100 10 -rot -45 -fill {} -outline black {

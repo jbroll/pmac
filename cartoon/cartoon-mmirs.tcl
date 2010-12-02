@@ -72,5 +72,13 @@ csys $c 0 -50 page {
 	    txti $c -70 0 Gate
 	}
     }
+
+    oval $c 170 335 15 15 -fill {} -outline black
+    oval $c 170 325 15 15 -fill {} -outline black
+    oval $c 170 295 15 15 -fill {} -outline black
+
+    rect $c   0 300 100 10 -rot -45 -fill {} -outline black {
+	txti $c -30 60 "Cal Stage"
+    }
 }
 

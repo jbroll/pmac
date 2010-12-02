@@ -56,7 +56,6 @@ puts "Read $table :base? $base"
 }
 
 proc ::lookup { setup axis name { direction F } { n 100 } } {
-    puts "lookup $axis $name"
     if {  !$n                          } { return $name }
     if {  [string is double $name]     } { return $name }
     if { ![string compare   $name "-"] } { return [set ::${setup}::${axis}Commanded] }
@@ -75,8 +74,6 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
 
     set pos $name
 
-    puts "lookup $axis $pos"
-
     if { [string index $name 0] eq "." } {
 	set pos [string range $name 1 end]
     }
@@ -90,7 +87,6 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
 #	set pos [string range $pos 1 end]
 #    }
 
-    puts "lookup $axis $pos - returned"
     return $pos
 }
 

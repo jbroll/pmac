@@ -2,47 +2,36 @@
 #
 lappend auto_path /data/mmti/tcl
 
-package require Tcl  8.5
-package require snit 2.1
-
 package provide changer 1.0
 
-snit::type changer {
-	variable dash	{ - - }
-
-	variable setup     none
-	variable cslist    {}
-	variable prefix	   {}
-	variable current   empty
-	variable changer   none
-	variable command   none
-	variable stateFile {}
-
-	variable hold	   0
-
-	variable state -array { }
-	variable null  {}
-
-	variable    axes
-	variable    pins
-	variable subpins
-
-    option -subpins   { null { {} 1 } }
-    option -axes    { Arm Elev }
-    option -hold    0
+oo:class changer {
+	variable dash setup     cslist    prefix	  	\
+		 current   changer   command   stateFile 	\
+		 hold	  null 					\
+		 state axes pins subpins 
 
     constructor { setupName changerName stateName args } {
-	$self configurelist $args
+	    array set option {
+		-subpins { null { {} 1 } }
+		-axes    { Arm Elev }
+		-hold    0
+	    }
+	    array set options $args
+
+	    set dash	  { - - }
+	    set cslist    {}
+	    set prefix	   {}
+	    set current   empty
 
 	set setup     $setupName
 	set changer   $changerName
 	set prefix    ::${setup}::$changerName
 	set command   [namespace tail $changerName]
 
-
 	set pins    [lindex $options(-subpins) 1]
 	set subpins [lindex $options(-subpins) 0]
 	set axes    $options(-axes)
+	set hold    $options(-hold)
 
 	set cslist    {}
 	foreach axis $axes {
@@ -51,41 +40,41 @@ snit::type changer {
 	set cslist [lsort -uniq $cslist]
 
 	set stateFile $stateName
-	$self read-state
+	my read-state
     }
     method current { args } {
 	set current {*}$args
 	set ::${setup}::$command $current
-	$self save-state
+	my save-state
 	set current 
     }
     method select  { slot } {
 	pmac::cs-try bino $cslist {
-	    $self slot    $current
+	    my slot    $current
 
-	    $self pins	unlock
+	    my pins	unlock
 
 	    if { $hold } {
-		$self arm	hold
-		$self pins	lock
-		$self arm	select
+		my arm	hold
+		my pins	lock
+		my arm	select
 	    } else {
-		$self arm	select
-		$self pins	lock
+		my arm	select
+		my pins	lock
 	    }
 
 
-	    $self slot    $slot
+	    my slot    $slot
 	    set  current  $slot
 	    set ::$command $current
-	    $self save-state
+	    my save-state
 
-	    if { $hold } { $self arm	hold }
+	    if { $hold } { my arm	hold }
 
-	    $self pins	unlock
-	    $self arm	operate
-	    $self pins	lock
-	    $self offline
+	    my pins	unlock
+	    my arm	operate
+	    my pins	lock
+	    my offline
 	}
     }
     method save-state { } {
@@ -168,10 +157,10 @@ snit::type changer {
     }
 
     method arm  { where } {
-	$self move [lindex $axes 0] $where
+	my move [lindex $axes 0] $where
     }
     method slot { where } {
-	$self move [lindex $axes 1] $where
+	my move [lindex $axes 1] $where
     }
 
     method move { what where } {
@@ -186,12 +175,12 @@ snit::type changer {
 	set enga [lindex $axes 0]Engage]
 
 	if { $enga } {
-	    $self slot home
-	    $self slot empty
-	    $self arm  home
+	    my slot home
+	    my slot empty
+	    my arm  home
 	} else {
-	    $self arm  home
-	    $self slot home
+	    my arm  home
+	    my slot home
 	}
     }
 }

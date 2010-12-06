@@ -90,6 +90,7 @@
 	    set xy $C($id,xy)
 
 	    switch $type {
+	     line -
 	     poly { $c coords $id [transform $tr $xy] }
 	     oval { $c coords $id [transform [translate [lindex $tr 4] [lindex $tr 5]] $xy] }
 	     text {
@@ -208,13 +209,14 @@
 	return $id
     }
 
+    proc line { c x y coords args } { uplevel [list canvas::item $c line xx {} $x $y $coords {} {*}$args] }
     proc poly { c x y coords args } { uplevel [list canvas::item $c poly xx {} $x $y $coords {} {*}$args] }
-    proc rect { c args } { uplevel [list canvas::item $c poly rt {} {*}$args] }
-    proc oval { c args } { uplevel [list canvas::item $c oval bb {} {*}$args] }
-    proc arc  { c args } { uplevel [list canvas::item $c arc  bb {} {*}$args] }
-    proc ngon { c args } { uplevel [list canvas::item $c poly rp { -sides -start -extent } {*}$args] }
-    proc txti { c x y text args } { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
-    proc csys { c x y id   args } { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
+    proc rect { c args }            { uplevel [list canvas::item $c poly rt {} {*}$args] }
+    proc oval { c args }            { uplevel [list canvas::item $c oval bb {} {*}$args] }
+    proc arc  { c args }            { uplevel [list canvas::item $c arc  bb {} {*}$args] }
+    proc ngon { c args }            { uplevel [list canvas::item $c poly rp { -sides -start -extent } {*}$args] }
+    proc txti { c x y text args }   { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
+    proc csys { c x y id   args }   { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
 
-    namespace export init draw erase rmov amov coords size poly rect oval ngon txti csys
+    namespace export init draw erase rmov amov coords size line poly rect oval ngon txti csys
  }

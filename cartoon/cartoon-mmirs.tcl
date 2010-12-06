@@ -33,8 +33,6 @@ proc wfs { c w x y s tab } {
 
 msg_client PMACMMIRS
 
-set mos { open obox }
-
 set params {
         mosWheel { x -50 y  175 size 75 radius 55 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
      dekkerWheel { x  50 y  175 size 75 radius 55 rotoff 180 text 0 server PMACMMIRS

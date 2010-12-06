@@ -10,6 +10,7 @@ export WAVESERV=$PMACMEGA
 
 export PMACBINO=.:2346
 export PMACMMIRS=.:2347
+export PMACNIRMOS=.:2348
 
 export POWSMMIRS=.:1232
 export DETECTOR=.:4556

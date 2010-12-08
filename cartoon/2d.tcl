@@ -69,7 +69,6 @@
     foreach { e f } [list 						\
         [expr -( $e * $a + $f * $b )]   [expr -( $e * $c + $f * $d )]] break
 
-
     list $a $b $c $d $e $f
   }
 

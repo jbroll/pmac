@@ -405,6 +405,8 @@ namespace eval preprocess {
 			    lappend ::AllMotors $cName $cNumber $mName $mNumber
 			    lappend ::FullAxisNames $fullName
 
+			    set Axis $fullName
+
 			    defaultVars $fullName ;# Default first. Setup next. Allow override.
 
 			    eval            [set preprocess::${fullName}-defs]

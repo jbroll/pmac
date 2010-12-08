@@ -19,16 +19,6 @@ set s PMACNIRMOS
 
 msg_client PMACNIRMOS
 
-set params {
-    filterTop  { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACNIRMOS  map {} color {} }
-    filterBot  { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
-    grismWheel { x -50 y -155 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
-
-    shapes {
-	hole 	{ oval 40 40 }
-	open	{ oval 45 45 }
-    }
-}
 
 proc stack { name x y sx sy } {
     csys .c $x $y $name -scale [list $sx $sy] {
@@ -47,6 +37,24 @@ proc stack { name x y sx sy } {
 
 stack masks 0 180 -0.8 1 
 oval $c -120 0 10 10 -fill red -in masks
+
+oval $c 0 100 50 50 {
+    foreach { x y } [::polygon 0 0 17 17 -sides 6] {
+	oval $c $x $y 15 15 -fill {}
+    }
+    oval $c 0 0 15 15 -fill {}
+}
+
+set params {
+    filterTop  { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACNIRMOS  map {} color {} }
+    filterBot  { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
+    grismWheel { x -50 y -155 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
+
+    shapes {
+	hole 	{ oval 40 40 }
+	open	{ oval 45 45 }
+    }
+}
 
 wheel $c filterTop   $params /data/mmti/etc/nirmos/filterTop_ref.tab
 wheel $c filterBot   $params /data/mmti/etc/nirmos/filterBot_ref.tab

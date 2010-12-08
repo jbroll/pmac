@@ -13,7 +13,7 @@ namespace eval pmac {
 	}
 	puts {}
 
-	foreach file [glob *.pcode] {
+	foreach file [glob -nocomplain *.pcode] {
 	    puts "	source $file"
 	}
 	puts "}"

@@ -30,7 +30,7 @@ if { $::env(HOST) eq "chomp" } {
 
 	# Mask changer assembly
 	#
-	changer create :bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state		\
+	changer create ::bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state		\
 		-axes 	 { maskArmAxis maskElevAxis }						\
 		-subpins   { null { {} 3 } }
 

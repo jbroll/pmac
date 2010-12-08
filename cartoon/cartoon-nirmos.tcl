@@ -38,7 +38,7 @@ proc stack { name x y sx sy } {
 stack masks 0 180 -0.8 1 
 oval $c -120 0 10 10 -fill red -in masks
 
-oval $c 0 100 50 50 {
+oval $c $s:pupilPickoffActual,0 100 50 50 -rot $s:pupilMaskActual,0 {
     foreach { x y } [::polygon 0 0 17 17 -sides 6] {
 	oval $c $x $y 15 15 -fill {}
     }

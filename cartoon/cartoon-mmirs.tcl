@@ -66,7 +66,7 @@ csys $c 0 -50 page {
 
 
     csys $c -100 85 gate {
-	rect $c $s:gateValveActual!gate,0 0 100 10 -fill $s:gateValveName%GateFill,black -outline $s:gateValveOLop@GateColors,black {
+	rect $c $s:gateValveActual!gate,0 0 100 10 -fill $s:gateValveName%GateFill, -outline $s:gateValveOLop@GateColors,black {
 	    txti $c -70 0 Gate
 	}
     }
@@ -75,7 +75,7 @@ csys $c 0 -50 page {
     oval $c 170 315 15 15 -fill {} -outline black
     oval $c 170 295 15 15 -fill {} -outline black
 
-    rect $c   0 300 100 10 -rot -45 -fill {} -outline black {
+    rect $c   0 300 100 10 -rot -45 -fill {} -fill grey50 {
 	txti $c -30 60 "Cal Stage"
     }
 }

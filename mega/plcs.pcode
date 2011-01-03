@@ -1,6 +1,8 @@
 
 defn plc exopsuretime { } {
+    if ( [exposing] )
 	[exptime] = ([exptimer] + 8388607) / 1000 / [CYCLES_PER_MSEC]
+    endif
 }
 
 defn plc IndexButtons { } {

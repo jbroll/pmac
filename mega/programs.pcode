@@ -51,20 +51,19 @@ defn prog HomebotWheel { } [HomeH botWheel]
 
 
 defn prog MoveAxisTimerstartsmallBlade {} {
-    i68 = 15
-    [shutterMode] = 16
+    [exposeMode] = 1
 
     call [smallBladeAxisMove]
 }
 defn prog MoveAxisTimerstopsmallBlade {} {
-    [shutterMode] = 15
+    [exposeMode] = 0
 
     call [smallBladeAxisMove]
 }
 
 
 defn func smallBladeAxisPreMove {} {
-    i68           = [shutterMode]
+    [exposing]    = [exposeMode]
     [shutterSync] = 0
 }
 

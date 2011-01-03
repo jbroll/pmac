@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+
+export MSGTIMEOUT=30
+
+export SERVER=PMACBINO
+
+
+. /data/mmti/src/starbase/test/Test
+. ../serv/pmacserv.test
+
+./pmacbino -sim > /dev/null 2>&1 &
+serv=$!
+
+sleep 2
+
+Test "msglst API"
+	msglst $SERVER | sort | DiffFiles - msglst.api
+
+BasicAxisCheck wfsg1X wfsg1Y wfsg1Focus wfsg1Select	\
+               wfsg2X wfsg2Y wfsg2Focus wfsg2Select
+
+BasicAxisCheck gateValve pickoffStage focusCam
+
+BasicCSysCheck mos dekker filter1 filter2 grism
+
+BasicAxisCheck mosWheel dekkerWheel filter1Wheel filter2Wheel grismWheel
+BasicCSysCheck mos dekker filter1 filter2 grism
+
+SingleTest 3     mosWheel /data/mmti/etc/mmirs/mosWheel_mask.tab	&
+SingleTest 3  dekkerWheel /data/mmti/etc/mmirs/dekkerWheel_tag.tab	&
+SingleTest 3 filter1Wheel /data/mmti/etc/mmirs/filter1Wheel_flt.tab	&
+SingleTest 3 filter2Wheel /data/mmti/etc/mmirs/filter2Wheel_flt.tab	&
+SingleTest 3   grismWheel /data/mmti/etc/mmirs/grismWheel_tag.tab	&
+
+wait
+
+PairTest 3 mosdek mosWheel     dekkerWheel  /data/mmti/etc/mmirs/mosWheel_mask.tab	\
+					    /data/mmti/etc/mmirs/mosWheel_slit.tab 	&
+PairTest 3 filter filter1Wheel filter2Wheel /data/mmti/etc/mmirs/filter?Wheel_flt.tab   &
+
+wait
+
+
+sleep 2
+kill $serv

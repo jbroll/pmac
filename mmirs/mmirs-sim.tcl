@@ -34,3 +34,7 @@ proc ::mmirs::sim-setup {} {
     set ::mmirs::wfsg2LEDEnbl 0
 }
 
+proc ::mmirs::sim-post {} {
+    set ::pmac::programs(&[preprocess::wfsg1FocusCNumber][preprocess::wfsg1FocusAxisLetter]=0.0) "set ::mmirs::wfsg1FocusActual 0"
+    set ::pmac::programs(&[preprocess::wfsg2FocusCNumber][preprocess::wfsg2FocusAxisLetter]=0.0) "set ::mmirs::wfsg2FocusActual 0"
+}

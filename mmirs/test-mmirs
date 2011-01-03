@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 
-export MSGTIMEOUT=30
+export MSGTIMEOUT=60
 
 export SERVER=PMACMMIRS
 
@@ -17,15 +17,12 @@ sleep 2
 Test "msglst API"
 	msglst $SERVER | sort | DiffFiles - msglst.api
 
-BasicAxisCheck wfsg1Focus
-
-exit
 BasicAxisCheck wfsg1X wfsg1Y wfsg1Focus wfsg1Select	\
                wfsg2X wfsg2Y wfsg2Focus wfsg2Select
 
-BasicAxisCheck gateValve pickoffStage focusCam
+BasicCSysCheck wfsg1 wfsg2
 
-BasicCSysCheck mos dekker filter1 filter2 grism
+BasicAxisCheck gateValve pickoffStage focusCam
 
 BasicAxisCheck mosWheel dekkerWheel filter1Wheel filter2Wheel grismWheel
 BasicCSysCheck mos dekker filter1 filter2 grism

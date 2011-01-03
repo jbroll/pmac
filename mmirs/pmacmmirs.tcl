@@ -366,6 +366,7 @@ if { 0 } {
 
 #source dewar
 
+pmac::start   [lindex $argv 0] mmirs PMACMMIRS $pmac
 msg_allow  PMACMMIRS *
 msg_up     PMACMMIRS
 

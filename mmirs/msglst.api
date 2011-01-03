@@ -691,6 +691,7 @@ published filterName4 {}
 published filterName5 {}
 published filterName6 {}
 published filterName7 {}
+published filterName8 {}
 published filterNName {}
 published focusBrakeOverride {}
 published focusBrakeTimeout {}
@@ -1466,7 +1467,6 @@ published mosdekName21 {}
 published mosdekName22 {}
 published mosdekName23 {}
 published mosdekName24 {}
-published mosdekName25 {}
 published mosdekName3 {}
 published mosdekName4 {}
 published mosdekName5 {}

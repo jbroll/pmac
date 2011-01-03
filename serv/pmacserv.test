@@ -24,8 +24,8 @@ BasicCSysCheck() {
 	 msgcmd $SERVER ${axis} 0	> /dev/null
 	 CompareEval "msgget $SERVER ${axis}Actual" 0.000
 
-	Test "Check Move $axis to 5"
-	 msgcmd $SERVER ${axis} 5 Abs	> /dev/null
+	Test "Check Move $axis to 1"
+	 msgcmd $SERVER ${axis} 1 Abs	> /dev/null
 	 CompareEval "msgget $SERVER ${axis}Actual" 1.000
     done
 }

@@ -74,8 +74,6 @@ proc ::pmac::simulate { setup } {
 	    }
 	    foreach type { Abs Inc } {
 		catch {
-		    puts "set programs(&${number}B[::preprocess::Move${type}${cs}]R) \
-			    ::pmac::sim-move $setup $cs $type $alist"
 		    set ::pmac::programs(&${number}B[::preprocess::Move${type}${cs}]R) \
 			    "::pmac::sim-move $setup $cs $type $alist"
 		}

@@ -173,6 +173,8 @@ proc ::pmac::simulate { setup } {
 		set VelZero 0
 		set InPos   0
 
+		puts stderr "Start Servo $setup $cs $axis $inc"
+
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
 	    }
 	}
@@ -189,6 +191,8 @@ proc ::pmac::simulate { setup } {
 	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+	    puts stderr "Servo $setup $cs $axis"
+
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
@@ -219,7 +223,7 @@ proc ::pmac::simulate { setup } {
 		    set VelZero 1
 		    set InPos   1
 
-		    #set ::${setup}::${cs}Error [preprocess::ErrFolErr]
+		    set ::${setup}::${cs}Error [preprocess::ErrFolErr]
 		    set ::${setup}::${cs}Done 1
 
 		    return

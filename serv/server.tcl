@@ -88,6 +88,7 @@ proc ::pmac::program {} {
 	    if { abs([set ::${setup}::${cs}${axis}NameLast] - $act) < $tol/2 } {
 		return
 	    }
+
 	    set ::${setup}::${cs}${axis}Name [::lookup $setup $cs$axis [::lookup-pos $setup $cs$axis $act $tol] R]
 	    set ::${setup}::${cs}${axis}NameLast $act
 	}

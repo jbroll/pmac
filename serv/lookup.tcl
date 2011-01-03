@@ -37,20 +37,20 @@ puts "Read $table :base? $base"
 	    if { $base } {
 		lappend ::${setup}::${axis}(Names) [list [starbase_get T $row 1] [starbase_get T $row 2]]
 	    }
-	}
-
-	if { $base } {
-	    starbase_foreachcol T { col colname } {
-		if { $col == 1 } { continue }
-
-		set ::${setup}::${axis}(Names) [lsort -index 1 -real [set ::${setup}::${axis}(Names)]]
+	    if { [string is double [starbase_get T $row 2]] } {
+		lappend ::${setup}::${axis}(Positions) [list [starbase_get T $row 1] [starbase_get T $row 2]]
 	    }
 	}
+
 	unset T
     }
 
     if { !$hasbase } {
 	set ::${setup}::${axis}(Names) {}
+	set ::${setup}::${axis}(Positions) {}
+    } else {
+	set ::${setup}::${axis}(Names)     [lsort -index 1 -real [set ::${setup}::${axis}(Names)]]
+	set ::${setup}::${axis}(Positions) [lsort -index 1 -real [set ::${setup}::${axis}(Positions)]]
     }
 
 }
@@ -100,7 +100,7 @@ proc ::lookup-check { setup axis name } {
     return 1
 }
 
-proc ::lookup-pos { setup axis pos { tol .1 } { type Names } } {
+proc ::lookup-pos { setup axis pos { tol .1 } { type Positions } } {
     try {
 	set plist [set ::${setup}::${axis}($type)]
     } on error message {

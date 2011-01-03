@@ -1,26 +1,27 @@
 
 namespace eval mega {}
 
+set ::mega::exposing  0
 set ::mega::exptime   0
 set ::mega::exptimer  -8388607
 set ::mega::clockcall {}
 
 proc ::mega::sim-update { update } {
     if { [catch {
-	    if { $::mega::exptimer > -8388607 } {
-		set ::mega::exptimer [expr  $::mega::exptimer - ($update * [preprocess::CYCLES_PER_MSEC])]
-		if { $::mega::exptimer <= -8388607 } {
-		    set ::mega::exptimer -8388607
-		}
-	    } else {
-		if { $::mega::clockcall ne {} } {
-		    {*}$::mega::clockcall
-		}
+	if { $::mega::exptimer > -8388607 } {
+	    set ::mega::exptimer [expr  $::mega::exptimer - ($update * [preprocess::CYCLES_PER_MSEC])]
+	    if { $::mega::exptimer <= -8388607 } {
+		set ::mega::exptimer -8388607
 	    }
+	} else {
+	    if { $::mega::clockcall ne {} } {
+		{*}$::mega::clockcall
+		set ::mega::clockcall {}
+	    }
+	}
 
-	    if { $::mega::exposing } {
-		set ::mega::exptime  [expr int(($::mega::exptimer + 8388607) / 1000.0 / [preprocess::CYCLES_PER_MSEC])]
-	    }
+	if { $::mega::exposing } {
+	    set ::mega::exptime  [expr int(($::mega::exptimer + 8388607) / 1000.0 / [preprocess::CYCLES_PER_MSEC])]
 	}
     } reply] } { puts $reply }
 

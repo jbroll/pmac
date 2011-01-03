@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 
-export MSGTIMEOUT=30
+export MSGTIMEOUT=60
 
 export SERVER=PMACMEGA
 
@@ -14,7 +14,6 @@ serv=$!
 
 sleep 2
 
-
 Test "msglst API"
 	msglst $SERVER | sort | DiffFiles - msglst.api
 
@@ -22,8 +21,18 @@ Test "msglst API"
 BasicAxisCheck topWheel botWheel largeBlade smallBlade
 BasicCSysCheck top bot large small
 
-
 PairTest 3 filter topWheel botWheel /data/mmti/etc/mega/*Wheel_flt.tab
+
+Test "Top/Bot Scan"
+./bcr-sim.tcl > /dev/null &
+bcrs=$!
+
+sleep 5
+
+msgcmd $SERVER tbscan > /dev/null
+
+Pass
+
 
 for trial in 1 2 3 ; do
     Test "Shutter open $trial"
@@ -37,9 +46,10 @@ for trial in 1 2 3 ; do
 	msgcmd $SERVER shutter_auto_close	> /dev/null
 	CompareEval "msgget $SERVER statel" 6	\
 		    "msgget $SERVER states" 6
-done
 
+done
 
 
 sleep 2
 kill $serv
+kill $bcrs

@@ -36,7 +36,6 @@ source $top/mmirs/wheelpair.tcl
 
 
 		set ::X 1; after 1000 "set ::X 0"; vwait ::X 	;# This is so the simulator works!
-	
 
 		foreach w { t b } W { T B } bcr { 1 2 } {
 		    set bar [msg_cmd MAGMBCR "barcode$bcr read" 10000]
@@ -49,7 +48,7 @@ source $top/mmirs/wheelpair.tcl
 		    }
 
 		    set [msg_published PMACMEGA flt${fnum}${w}n] [lindex $flt 0]
-		    starbase_rowapp $W -1 [list $flt pos$fnum]
+		    starbase_rowapp $W -1 [list $flt slot$fnum]
 		}
 	    }
 	}

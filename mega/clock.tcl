@@ -2,10 +2,12 @@
 if { 0 } {
     msg_srvproc PMACMEGA clk_start { exptime } {
 	set ::mega::exptimer [expr $exptime * [preprocess::CYCLES_PER_MSEC] * 1000 - 8388607]
-	::pmac:command $::PMAC "i68=16"
+	set ::mega::exposing 1
     }
     msg_srvproc PMACMEGA clk_change { exptime } {
-        ::pmac:command $::PMAC "i68=15"
+	set ::mega::exposing 0
+	set ::mega::exptotal $exptime
+	set ::mega::exptime  $exptime
 	set ::mega::exptimer [expr $exptime * [preprocess::CYCLES_PER_MSEC] * 1000 - 8388607]
     }
     msg_srvproc PMACMEGA clk_continue { } { ::pmac:command $::PMAC "i68=16" }
@@ -15,12 +17,14 @@ if { 0 } {
 
 
     msg_srvproc PMACMEGA clk_start { exptime } {
+	set ::mega::exptotal $exptime
 	set ::mega::exptimer [expr $exptime * [preprocess::CYCLES_PER_MSEC] * 1000 - 8388607]
 	set ::mega::exposing 1
     }
     msg_srvproc PMACMEGA clk_change { exptime } {
 	set ::mega::exposing 0
-	set ::mega::exptime $exptime
+	set ::mega::exptime  $exptime
+	set ::mega::exptotal $exptime
 	set ::mega::exptimer [expr $exptime * [preprocess::CYCLES_PER_MSEC] * 1000 - 8388607]
     }
     msg_srvproc PMACMEGA clk_continue { } { 

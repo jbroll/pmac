@@ -9,8 +9,6 @@ proc rt { r t } {
     return [list $x $y]
 }
 
-set ::ActiveColors { yellow grey }
-
 proc wheel { c w params tab } {
     set DEG2RAD [expr {4*atan(1)*2/360}]
     set wparams [dict get $params $w]
@@ -21,7 +19,7 @@ proc wheel { c w params tab } {
 
     csys $c $x $y $w -rot $rotoff -scale { 1 1 } {
 	oval $c 0 0 [expr $size*2] [expr $size*2] -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
-	    txti $c 0 0 $server:${w}Name,unk -font bold
+	    txti $c 0 0 $server:${w}Name,unk -font { default 14 bold }
 
 	    set n 0
 	    starbase_foreachrow T -colvars {

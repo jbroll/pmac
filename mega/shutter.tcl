@@ -143,6 +143,7 @@
 
 	    shutter close2 {}         close2   {}
 	    shutter-guide/cover
+	    clk_stop
 	}
     }
 
@@ -162,12 +163,14 @@
 	    shutter close2  {}         close2 {}
 
 	    shutter-guide/cover
+	    clk_stop
 	}
     }
 
     msg_srvcoro PMACMEGA shutter_reset {} {
 	::pmac::cs-try mega { large small } {
 	    shutter reset TimerStop    reset {}
+	    clk_stop
 	}
     }
 
@@ -195,6 +198,8 @@
 	    clk_change $exptime
 
 	    shutter-guide/cover
+
+	    clk_stop
 	}
     }
 

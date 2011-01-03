@@ -34,12 +34,14 @@ proc ::mega::sim-kmove { bits } {
 
 proc ::mega::sim-smallBladeTimerStart {} {
     set ::mega::shutterSync 0
+    set ::mega::exposing    1
 
     ::pmac::sim-move mega small Abs Blade
 }
 
 proc ::mega::sim-smallBladeTimerStop {} {
     set ::mega::shutterSync 0
+    set ::mega::exposing    0
 
     ::pmac::sim-move mega small Abs Blade
 }

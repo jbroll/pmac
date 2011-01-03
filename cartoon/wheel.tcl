@@ -21,7 +21,7 @@ proc wheel { c w params tab } {
 
     csys $c $x $y $w -rot $rotoff -scale { 1 1 } {
 	oval $c 0 0 [expr $size*2] [expr $size*2] -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
-	    txti $c 0 0 $server:${w}Name,unk
+	    txti $c 0 0 $server:${w}Name,unk -font bold
 
 	    set n 0
 	    starbase_foreachrow T -colvars {

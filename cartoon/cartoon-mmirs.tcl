@@ -34,8 +34,8 @@ proc wfs { c w x y s tab } {
 msg_client PMACMMIRS
 
 set params {
-        mosWheel { x -50 y  175 size 75 radius 55 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
-     dekkerWheel { x  50 y  175 size 75 radius 55 rotoff 180 text 0 server PMACMMIRS
+        mosWheel { x -50 y  175 size 70 radius 50 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
+     dekkerWheel { x  45 y  175 size 65 radius 45 rotoff 180 text 0 server PMACMMIRS
 			             map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } color {} }
     filter1Wheel { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACMMIRS             map {} color {} }
     filter2Wheel { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACMMIRS             map {} color {} }

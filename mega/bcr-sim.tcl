@@ -12,14 +12,17 @@ msg_subscribe PMACMEGA topName name1
 msg_subscribe PMACMEGA botName name2
 
 array set BARS {
-    1,bcr1	SLOAN_U
-    1,bcr2	SLOAN_G
-    1,bcr3	empty
+    1,bcr1	MAGSL_U
+    1,bcr2	MAGSL_G
+    1,bcr3	MAGSL_R
+    1,bcr4	MAGSL_I
+    1,bcr5	MAGSL_Z
 
-    2,bcr1	SLOAN_R
-    2,bcr2	SLOAN_I
-    2,bcr3	SLOAN_Z
+    2,bcr1	mgblk
+    2,bcr2	empty
+    2,bcr3	msblk
     2,bcr4	empty
+    2,bcr5	empty
 }
 
 msg_srvproc BCR barcode { bcr } {

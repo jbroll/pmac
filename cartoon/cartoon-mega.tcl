@@ -74,12 +74,9 @@ txti $c   0 225 /                  -font { default 16 bold }
 txti $c  25 225 $mega:exptotal,0.0 -font { default 16 bold }
 
 set params {
-    botWheel { x  115 y  120 size 110 radius 75 rotoff 180 text 1 server PMACMEGA map {}
-	color { red blue green yellow purple }
-    }
-    topWheel { x -115 y  120 size 110 radius 75 rotoff   0 text 1 server PMACMEGA map {}
-	color { red blue green yellow purple }
-    }
+       Wheel { server PMACMEGA color { red blue green yellow purple } } 
+    botWheel { x  115 y  120 size 110 radius 75 rotoff 180 }
+    topWheel { x -115 y  120 size 110 radius 75 rotoff   0 }
 
     shapes { slot	{ rect 60 60 } }
 }

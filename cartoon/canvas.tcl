@@ -1,7 +1,4 @@
 
- source ./2d.tcl	; # http://wiki.tcl.tk/1234
- source ./ngon.tcl	; # http://wiki.tcl.tk/8612
-
  namespace eval canvas {
     proc init  { c { transform { 1 0 0 1 0 0 } } } {
 	set ::${c}(,tr) [transforms [scale 1 -1]	\

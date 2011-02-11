@@ -304,7 +304,7 @@ set ::PMACGlobalVariables {
 	eval [foreachCoord {
 		PVar   ${cName}Busy		pmac 
 		DPVar  ${cName}Done		map 	int
-		MVar   ${cName}InPosition	pmac    [requestMVar]   Y:DLR#02[format %x [expr ${cNumber} - 1]]3F,17,1
+		MVar   ${cName}InPosition	map     [requestMVar]   Y:DLR#02[format %x [expr ${cNumber} - 1]]3F,17,1
 		MVar   ${cName}Running		pmac	[requestMVar]	X:DLR#02[format %x [expr ${cNumber} - 1]]40,0,1
 
 		PVar   ${cName}Check		pmac 

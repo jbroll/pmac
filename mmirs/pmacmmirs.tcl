@@ -13,7 +13,7 @@ source $top/mmirs/wheelpair.tcl
 
 #
 # Environment
-#
+
 if { $::env(HOST) eq "chomp" } {
     set pmac pmacbino
 } else {

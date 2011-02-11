@@ -83,6 +83,7 @@ proc ::pmac::simulate { setup } {
 	    set ::${setup}::${cs}Busy   0
 	    set ::${setup}::${cs}Done   1
 	    set ::${setup}::${cs}Error  0
+	    set ::${setup}::${cs}InPosition   1
 
 	    set ::${setup}::${cs}SimCallBack {}
 	}
@@ -122,6 +123,7 @@ proc ::pmac::simulate { setup } {
 
 	    set ::${setup}::${cs}${axis}Homed  	1
 	    set ::${setup}::${cs}Done   	1
+	    set ::${setup}::${cs}InPosition   	1
 	}
 
 	proc ::pmac::sim-move-done { setup cs } {
@@ -132,6 +134,7 @@ proc ::pmac::simulate { setup } {
 	    }
 
 	    set ::${setup}::${cs}Done 1
+	    set ::${setup}::${cs}InPosition   	1
 	}
 
 	proc ::pmac::sim-move { setup cs type args } {
@@ -177,6 +180,7 @@ proc ::pmac::simulate { setup } {
 
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
 	    }
+	    set ::${setup}::${cs}InPosition   	0
 	}
 
 	proc ::pmac::sim-kill  { setup cs axis } {

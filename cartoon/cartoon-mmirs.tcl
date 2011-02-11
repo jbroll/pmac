@@ -6,6 +6,8 @@ source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source wheel.tcl
+source 2d.tcl
+source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 
@@ -24,7 +26,7 @@ array set GateFill { open {} close yellow default {} }
 
 proc wfs { c w x y s tab } { 
     csys $c $x $y $w -scale 2.0 {
-	rect $c $s:${w}XActual,0 $s:${w}YActual,0 10 10 -fill {} -outline $s:${w}XOLop@ActiveColors,black
+	rect $c $s:${w}XPos,0 $s:${w}YPos,0 10 10 -fill {} -outline $s:${w}XOLop@ActiveColors,black
 	oval $c 0 0 10 10 -fill black -outline black
 
 	poly $c 0 0 [join [starbase_select [starbase_read T $tab] { x y }]] -fill {} -outline black
@@ -34,12 +36,14 @@ proc wfs { c w x y s tab } {
 msg_client PMACMMIRS
 
 set params {
-        mosWheel { x -50 y  175 size 70 radius 50 rotoff   0 text 0 server PMACMMIRS map { open obox } color {} }
-     dekkerWheel { x  45 y  175 size 65 radius 45 rotoff 180 text 0 server PMACMMIRS
-			             map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } color {} }
-    filter1Wheel { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACMMIRS             map {} color {} }
-    filter2Wheel { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACMMIRS             map {} color {} }
-      grismWheel { x  50 y -155 size 75 radius 50 rotoff 180 text 1 server PMACMMIRS             map {} color {} }
+    	   Wheel { server PMACMMIRS }
+
+        mosWheel { x -50 y  175 size 70 radius 50 rotoff   0 text 0 map { open obox } outline grey50 }
+     dekkerWheel { x  45 y  175 size 65 radius 45 rotoff 180 text 0 
+			             map { open obox .slot1 slit .slot2 short .slot3 skip .slot4 slot } }
+    filter1Wheel { x -50 y    0 size 75 radius 50 rotoff   0 }
+    filter2Wheel { x  50 y    0 size 75 radius 50 rotoff 180 }
+      grismWheel { x  50 y -155 size 75 radius 50 rotoff 180 }
 
     shapes {
 	slit	{ rect 05 25 }

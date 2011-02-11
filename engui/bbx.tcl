@@ -115,7 +115,6 @@ layout -in . {
 	    . -entry.width 8
 
 	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> 
-	& ! ::home "Home  " 
 	& @ {}
     }
 

@@ -1,19 +1,21 @@
 # Overlay a msg server subscription mini language on the options of the 
 # canvas items.  If an item is specified as:
 #
-#	-fill server:name,red
+#	-option server:name,default
+# fex:  -text PMACMMIRS:wfsg1XActual,0.0
 #
-# If the "server" part of the option spec is left blank the option will 
-# be bound to the global variable "name".  X, Y position, item coordinate
-# geometry and configuration options may all be bound to global variables
-# and subscribed msg values.
+#
+# If the "server" part of the option spec is left blank (The value begins
+# with a leading ":") the option will be bound to the global variable
+# "name".  X, Y position, item coordinate geometry and configuration
+# options may all be bound to global variables and subscribed msg values.
 #
 # a subscription to the named value of the server is established and the
 # msg_subscribe call back code is set up to change the option to the value
-# published be the server.  Often the value of the variable on the server
+# published by the server.  Often the value of the variable on the server
 # will not map directly to the value necessary for setting the option.  A
 # syntax is provided to allow the value to be mapped by indexing a list "@",
-# looking in an array "%" and calling a proc "!".
+# looking in an array "%" or calling a proc "!".
 #
 #    server:name@lookup,0
 #

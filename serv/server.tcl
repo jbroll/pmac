@@ -350,12 +350,14 @@ proc ::pmac::server { option setup server pmac } {
 		::lookupTable $setup $cName$Axis
 
 		set ::${setup}::${cName}${Axis}Pos          0.0
+		set ::${setup}::${cName}${Axis}PosTar       0.0
 
 		set ::${setup}::${cName}${Axis}PosLast     -99999
 		set ::${setup}::${cName}${Axis}NameLast    -99999
 		set ::${setup}::${cName}${Axis}HomedLast   -1
 
-		msg_publish $PSERV ${cName}${Axis}Pos   ::${setup}::${cName}${Axis}Pos 
+		msg_publish $PSERV ${cName}${Axis}Pos    ::${setup}::${cName}${Axis}Pos 
+		msg_publish $PSERV ${cName}${Axis}PosTar ::${setup}::${cName}${Axis}PosTar 
 
 		if { [llength [preprocess::${cName}Axes]] == 2 && [preprocess::${cName}Trans] } {
 		    set axes [preprocess::${cName}Axes]
@@ -448,6 +450,9 @@ proc ::pmac::server { option setup server pmac } {
 			    set $ax0 [expr \$::${setup}::${cName}${ax0}Pos + \$$ax0]
 			    set $ax1 [expr \$::${setup}::${cName}${ax1}Pos + \$$ax1]
 			}
+			set ::${setup}::${cName}${ax0}PosTar \$$ax0
+			set ::${setup}::${cName}${ax1}PosTar \$$ax1
+
 		    	foreach [list $ax0 $ax1] [transform-apply $setup $cName fwd [list \$$ax0 \$$ax1]] {}
 
 			set type Abs

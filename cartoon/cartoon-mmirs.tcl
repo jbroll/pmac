@@ -27,7 +27,7 @@ array set GateFill { open {} close yellow default {} }
 proc wfs { c w x y s tab } { 
     csys $c $x $y $w -scale 2.0 {
 	rect $c $s:${w}XPos,0 $s:${w}YPos,0 10 10 -fill {} -outline $s:${w}XOLop@ActiveColors,black
-	oval $c 0 0 10 10 -fill black -outline black
+	oval $c 0 0 10 10 -fill $s:${w}LEDEnbl@LEDColors,black -outline black
 
 	poly $c 0 0 [join [starbase_select [starbase_read T $tab] { x y }]] -fill {} -outline black
     }
@@ -82,7 +82,7 @@ csys $c 0 -50 page {
 	oval $c   0 -40 15 15 -fill {} -outline black { txti $c 20 0 "Penray" -justify left -anchor w }
     }
 
-    rect $c   0 300 100 10 -rot -45 -fill {} -fill grey50 {
+    rect $c   PMACMMIRS:pickoffStageActual,0 300 100 10 -rot -45 -fill {} -fill grey50 {
 	txti $c -30 60 "Cal Stage"
     }
 

@@ -133,6 +133,8 @@ proc ::pmac::simulate { setup } {
 		if { !$InPos } { return }
 	    }
 
+	    puts "InPos on all axes in $cs"
+
 	    set ::${setup}::${cs}Done 1
 	    set ::${setup}::${cs}InPosition   	1
 	}
@@ -216,6 +218,8 @@ proc ::pmac::simulate { setup } {
 
 		    set VelZero 1
 		    set InPos   1
+
+		    puts "Servo Done on $axis"
 
 		    {*}[set ::${setup}::${cs}SimCallBack]
 

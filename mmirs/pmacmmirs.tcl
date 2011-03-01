@@ -350,7 +350,8 @@ if { 0 } {
     set ::tA 0
     msg_publish PMACMMIRS tA tA
 
-    proc ::update-tA { args } { set ::tA [expr (288 - $::mmirs::pickoffStageActual) * (405.0 / 288)] } 
+    proc ::update-tA { args } { set ::tA [expr (288 - $::mmirs::pickoffStageActual) * (405.0 / 288)]
+    	puts "tA: $::tA" } 
 
     trace variable ::mmirs::pickoffStageActual w { update-tA }
 

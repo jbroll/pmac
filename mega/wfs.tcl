@@ -87,6 +87,8 @@
   	if { $time >= $end } { error "kmove timed out" }
     }
 
+    msg_srvcoro PMACMEGA khome {} { cmd-kmove 2 home }
+
     msg_srvcoro PMACMEGA kmove { to } {
 	if {!$::mega::WFSCamPwr || !$::mega::WFSPleoraPwr} {
 	    error "WFS is powered off, cannot move."
@@ -112,10 +114,4 @@
 		error "Unrecognized WFS Select position request '$to'."
 	    }
 	}
-    }
-
-    msg_register PMACMEGA khome
-
-    proc ::PMACMEGA.khome { server sock msgid cmd args } {
-	return [::PMACMEGA.khome  $server $sock $msgid $cmd home]
     }

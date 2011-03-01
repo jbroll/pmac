@@ -6,6 +6,8 @@ source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source wheel.tcl
+source 2d.tcl
+source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 

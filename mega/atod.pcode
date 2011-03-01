@@ -1,6 +1,4 @@
 
-puts [array get ::AtoDMap]
-
 defn plc AtoDReadout { } {
 
         [: { addr vars } [array get ::AtoDMap] {

@@ -7,7 +7,9 @@ source $top/mega/mega.conf
 source $top/mega/mega-sim.tcl
 source $top/mega/mega-sources.tcl
 
-set instid $::env(INSTID)
+
+#set instid $::env(INSTID)
+set instid 1
 set loc    $::env(Location)
 
 if { $::env(HOST) eq "chomp" } {

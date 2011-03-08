@@ -105,7 +105,7 @@ defn plc Monitor { cName cNumber } {
 
 
 defn plc BusyWatchdog { } {
-	; disable amp if CS program not running (CS not busy)
+	; disable amp if CS not Busy and program not running
 	[foreachCoord {
 	if ( [${cName}Busy] = 0 and [${cName}Running] = 0 ) ; for CS $cName
 

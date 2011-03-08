@@ -17,7 +17,6 @@
 
 
     proc ::updateWFS args {
-	puts "Update WFS Status"
 	switch $::mega::WFSStatusBits {
 		2	{ set stat home  }
 		4	{ set stat led   }

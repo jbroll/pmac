@@ -3,7 +3,6 @@ pmac::axdef smallBlade {
 }
 
 pmac::axset smallBlade {
-
 	iMaxVel     =  174
 	iMaxAcc     =   12
 	iFolError   = 7000

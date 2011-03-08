@@ -1,5 +1,5 @@
 
-set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpFault FolErr InPos }
+set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpEnbl AmpFault FolErr InPos }
 
 proc go { server axis args } {
     if { [string trim [[set ::L$axis] get]] ne {} } {
@@ -56,7 +56,7 @@ proc axiscol { server cs axis tag } {
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
 	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -width 1 -padx 5 } - - - 
 	= ${cs}Status  - - - 
-	row { [: bit $::StatusBits name { + - M O V S A F In } { @ ::_$axis$bit $name }] } - - - 
+	row { [: bit $::StatusBits name { + - M O V S E A F In } { @ ::_$axis$bit $name }] } - - - 
     }
 }
 proc axisbox { server assembly args } {
@@ -114,6 +114,7 @@ proc axissub { server axis } {
     }
     foreach bit $::StatusBits {
 	switch $bit {
+	 AmpEnbl  -
 	 VelZero  -
 	 InPos    {
 	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \

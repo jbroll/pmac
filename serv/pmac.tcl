@@ -14,6 +14,7 @@ namespace eval pmac {
     }
 
     proc abort { cs } {
+puts Abort?
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
     }
 
@@ -84,10 +85,15 @@ namespace eval pmac {
 	set ::${setup}::${cs}Done         0
 	set ::${setup}::${cs}${axis}Homed 0
 
+	pmac:flush   $::PMAC
+	
+
 	try {
 	    pmac:error [pmac:command $::PMAC "&${number}B[preprocess::Home${cs}${axis}]R"]
 	} on error message {
-	    pmac:error [pmac:command $::PMAC "&${number}A"]
+	    if { [set ::${setup}::${cs}Running] } {
+		pmac:error [pmac:command $::PMAC "&${number}A"]
+	    }
 	    set ::${setup}::${cs}Done 1
 	    error $message
 	}
@@ -142,20 +148,25 @@ namespace eval pmac {
 	    }
 	}
 
+	set delay 0.05
 	foreach cs $args {
 	    set ::${setup}::${cs}Timeout  30
-	    set ::${setup}::${cs}Error	 0
-	    set ::${setup}::${cs}Check	 0
-	    set ::${setup}::${cs}Busy	 1
+	    set ::${setup}::${cs}Error	   0
+	    set ::${setup}::${cs}Check	   0
+	    set ::${setup}::${cs}Busy	   1
 
 	    set ::${cs}Handler [info coroutine]
 	    set ::[set ::${cs}Handler] {}
 
 	    foreach { axis motor } [preprocess::${cs}Motors] {
-		set ::${setup}::${cs}${axis}AmpEnbl 1
+		if { ![set ::${setup}::${cs}${axis}AmpEnbl] } {
+		    set ::${setup}::${cs}${axis}AmpEnbl 1
+		    set delay [expr max($delay, [set ::${setup}::${cs}${axis}AmpDelay])]
+		}
 	    }
 	}
-	after 50
+	after [expr { int($delay*1000) }]
+
 	foreach cs $args {
 	    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
 	}
@@ -169,12 +180,12 @@ namespace eval pmac {
 
 	    set ::${cs}Handler {}
 
+	    if { [set ::${setup}::${cs}Running] } {
+		pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
+	    }
 	    foreach { axis motor } [preprocess::${cs}Motors] {
-		if { ![set ::${setup}::${cs}Done] } {
-		    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
-	 	}
 		pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]#${motor}K"]
-		set ::${setup}::${cs}${axis}AmpEnbl 0
+		#set ::${setup}::${cs}${axis}AmpEnbl 0
 	    }
 	}
     }

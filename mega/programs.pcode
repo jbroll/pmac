@@ -37,13 +37,15 @@ defn nocmd HomeH {Axis} {
 	[${Axis}HomeHOff] = [${Axis}HomeHOff] + [${Axis}HomeOff]
 	[Frax $Axis]
 	[SingleMove $Axis [${Axis}HomeHOff]]
+	[WaitForCS [${Axis}Coord]]
 
 	[HomeZ $Axis]
 
 	; finish up
 	[IndicesBypass] = 0
-	[WaitForCS [${Axis}Coord]]
-	[MoveDone [${Axis}Coord]]
+
+    [${Axis}Homed]      = 1
+    [MoveDone [${Axis}Coord]]
 }
 
 defn prog HometopWheel { } [HomeH topWheel]
@@ -74,7 +76,7 @@ defn prog MoveAxisTimerwaitlargeBlade {} {
 }
 
 defn func largeBladeAxisPreMove {} { 
-    while ( [shutterSync] == 1 ) wait
+    while ( [shutterSync] = 1 ) wait
 
     if ( [shutterWait] = 1 )
 	while ( [exptimer] !=  -8388608 ) wait

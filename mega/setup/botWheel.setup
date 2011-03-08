@@ -4,7 +4,6 @@ pmac::axdef botWheel {
 }
 
 pmac::axset botWheel {
-
 	iFlagMode    = DLR#20001
 
 	iFolError    =  35000

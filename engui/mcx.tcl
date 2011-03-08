@@ -2,6 +2,8 @@
 #
 package require Tk
 
+set env(PMACMEGA) $env(PMACMEGACAM)
+
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
@@ -52,7 +54,10 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACMEGA MEGA "puts {srvinit pmacmega restart}"  = ServoClock >> = ServoClock2 >> 
+	  msg_stat PMACMEGA MEGA "puts {srvinit pmacmega restart}" 
+		= ServoClock >> = ServoClock2 >>
+		@ {     }
+		@ ::wEStop EStop -width 12
 	& @ {}
     }
 
@@ -68,7 +73,7 @@ layout -in . -subst {
 	    & @ {} - - - - - - - - - - - - -           - @ ::wgv gvalid >> - -
 	    [axisbox PMACMEGA Camera			\
 			    top     { topWheel T }	\
-			    bottom  { botWheel B }	\
+			    bot     { botWheel B }	\
 			    large   { largeBlade L }	\
 			    small   { smallBlade S }]
 	}
@@ -130,6 +135,15 @@ bind $::cmd <KeyPress-Return> {
         }
     }
 
+set ::EStopErrorState 0
+    proc estop { args } {
+	if { $::EStop == $::EStopErrorState } {
+	    $::wEStop configure -background red
+	} else {
+	    $::wEStop configure -background green
+	}
+    }
+
     proc vformat { format name indx op } {
 	upvar 1 $name var
 	catch { set var [format $format $var] }
@@ -144,6 +158,9 @@ bind $::cmd <KeyPress-Return> {
 
     msg_subscribe PMACMEGA k k
     msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
+
+    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	estop	.1
+    msg_subscribe PMACMEGA EStop	   EStop		estop	.1
 
 
 proc  stop { cs   } { msg_cmd PMACMEGA "abort $cs" 2000	 	}

@@ -1,4 +1,5 @@
 #!/bin/sh
+export PMACMEGA=$PMACMEGACAM
 
  x=$1; shift
  export MSGTIMEOUT=90

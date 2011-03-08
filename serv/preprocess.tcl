@@ -117,17 +117,12 @@ namespace eval preprocess {
 	set bodytext ""
 
 	foreach line [split $body \n] {
-	    # empty
-	    if {[string trim $line] eq ""} \
-		    continue
+	    if { [string trim $line] eq "" }            { continue }
+	    if { [regexp {^;.*$} [string trim $line]] } { continue }
 
-	    # comment
-	    if { [regexp {^;.*$} [string trim $line]] } {
-		continue
+	    if { ![regexp {^[[:space:]]*([^[:space:]]+)[[:space:]]*(=|->)(.*)} $line -> key op value] } {
+		error "Bad line in AxSet : $name : $line"
 	    }
-
-	    # assignment
-	    regexp {^[[:space:]]*([^[:space:]]+)[[:space:]]*(=|->)(.*)} $line -> key op value
 	    lappend bodytext "\[$name$key]$op$value ; $name$key"
 	}
 	set body [join $bodytext \n]

@@ -3,7 +3,6 @@ pmac::axdef wfsF {
 }
 
 pmac::axset wfsF {
-
 	iInPosBand  =     40
 
 	iPropGain   = 400000

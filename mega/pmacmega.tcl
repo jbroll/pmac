@@ -1,12 +1,17 @@
 #!/bin/env tclkit8.6
 #
-set top /home/john/mmti/pmac
+#set top /home/john/mmti/pmac
+set top /data/mmti/src/pmac
 
 source $top/serv/server.tcl
 source $top/mega/mega.conf
 source $top/mega/mega-sim.tcl
 source $top/mega/mega-sources.tcl
 
+source $top/mega/msg.tcl
+
+
+set ::env(PMACMEGA) $::env(PMACMEGACAM)
 
 #set instid $::env(INSTID)
 set instid 1

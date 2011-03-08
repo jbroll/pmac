@@ -2,7 +2,7 @@
 
 
 pmacmega : mega-sources.tcl FORCE
-	../mmirs/xinc pmacmega.tcl > pmacmega
+	xinc pmacmega.tcl > pmacmega
 	chmod +x pmacmega
 
 mega-sources.tcl : FORCE

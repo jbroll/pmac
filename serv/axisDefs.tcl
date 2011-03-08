@@ -237,7 +237,7 @@ namespace eval preprocess {
 	    }
 	    if { $addr ne {} } {
 		if { $addr ne "*" && [info exists ::PMAC_ADDR($addr)] } {
-		    puts "Alias $name $number $addr is also $::PMAC_ADDR($addr)"
+		    puts stderr "Alias $name $number $addr is also $::PMAC_ADDR($addr)"
 		}
 		set ::PMAC_ADDR($addr) $name
 	    }

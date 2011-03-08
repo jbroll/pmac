@@ -1,6 +1,6 @@
 
 defn plc exopsuretime { } {
-    if ( [exposing] )
+    if ( [exposing] = 1 )
 	[exptime] = ([exptimer] + 8388607) / 1000 / [CYCLES_PER_MSEC]
     endif
 }
@@ -45,3 +45,33 @@ defn func IndexButton  { Axis } {
     endif
 }
 
+defn plc MegaInit { } {
+    [topWheelEncoderEnbl]   = 1
+    [botWheelEncoderEnbl]   = 1
+    [largeBladeEncoderEnbl] = 1
+    [smallBladeEncoderEnbl] = 1
+    [wfsMEncoderEnbl]       = 1
+    [wfsMEncoderEnbl]       = 1
+
+    disable plc [MegaInit]
+}
+defn plc MegaWatcher { } {
+    if ( [topWheelEncoderEnbl] = 0 )
+	 [topWheelHomed] = 0
+    endif
+    if ( [botWheelEncoderEnbl] = 0 )
+	 [botWheelHomed] = 0
+    endif
+    if ( [largeBladeEncoderEnbl] = 0 )
+	 [largeBladeHomed] = 0
+    endif
+    if ( [smallBladeEncoderEnbl] = 0 )
+	 [smallBladeHomed] = 0
+    endif
+    if ( [wfsFEncoderEnbl] = 0 )
+	 [wfsFHomed] = 0
+    endif
+    if ( [wfsMEncoderEnbl] = 0 )
+	 [wfsMHomed] = 0
+    endif
+}

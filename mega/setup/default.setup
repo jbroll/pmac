@@ -47,11 +47,13 @@ pmac::axset default {
 	iInPosCounts =      30
 	iHoldDecel   =    6578
 
-        ULimitFlip   1
-        HLimitFlip   1
+        ULimitFlip   = 1
+        HLimitFlip   = 1
 
-        MLimitMove   0
-        PLimitMove   0
-        ULimitMove   0
-        HLimitMove   0
+        MLimitMove   = 0
+        PLimitMove   = 0
+        ULimitMove   = 0
+        HLimitMove   = 0
+
+	AmpDelay     = 6.00
 }

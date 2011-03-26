@@ -54,7 +54,7 @@ defn func HomeToLimit {Axis Limit} {
 	[${Axis}iHomeTrig] = [${Axis}${Limit}HomeLimTrig]
 	[${Axis}iHomeFlag] =        [${Limit}HomeLimFlag]
 
-	[${Axis}iHomeSpeed ] = [${Axis}Scale] * [${Axis}HomeSpeed] * [${Axis}${Limit}LimitFlip] / 1000
+	[${Axis}iHomeSpeed ] = abs([${Axis}Scale]) * [${Axis}HomeSpeed] * [${Axis}${Limit}LimitFlip] / 1000
 	[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters
 
 	[Home $Axis]

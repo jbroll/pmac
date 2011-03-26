@@ -14,6 +14,7 @@ source canvas-msg.tcl
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
+set env(PMACMEGA) $env(PMACMEGACAM)
 msg_client PMACMEGA
 
 set c [canvas .c -width 500 -height 500]

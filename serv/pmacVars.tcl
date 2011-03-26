@@ -74,7 +74,6 @@ set ::PMACAxisVariables {
 
 	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
 
-	PVar	LimitFlip       pmac
 	PVar    SkipChecks      pmac
 
 	PVar	FeedRate        pmac
@@ -112,9 +111,6 @@ set ::PMACAxisVariables {
 	MStar	TriggerFlagP   	pmac
 	MStar	TriggerFlagH   	pmac
 	MStar	TriggerFlagU   	pmac
-
-        PVar 	ULimitFlip   pmac
-        PVar 	HLimitFlip   pmac
 
         PVar	MLimitMove   pmac
         PVar 	PLimitMove   pmac
@@ -344,14 +340,14 @@ set ::PMACGlobalVariables {
 	var IHighFHighTrig 3
 	var FolWarningTrig 3
 
-	var MHomeLimFlag 2
-	var PHomeLimFlag 1
 	var HHomeLimFlag 0
+	var PHomeLimFlag 1
+	var MHomeLimFlag 2
 	var UHomeLimFlag 3
 
-	var MLimitFlip -1
-	var PLimitFlip  1
 	var HLimitFlip  1
+	var PLimitFlip  1
+	var MLimitFlip -1
 	var ULimitFlip  1
 
 	#var GatherSize  [expr [GAT_MaxAddr] - [GAT_BaseAddr]]

@@ -1,7 +1,11 @@
 #!/bin/env tclkit8.6
 #
-#set top /home/john/mmti/pmac
-set top /data/mmti/src/pmac
+
+if { $env(HOST) eq "tdc" } {
+    set top /home/john/mmti/pmac
+} else {
+    set top /data/mmti/src/pmac
+}
 
 source $top/serv/server.tcl
 source $top/mega/mega.conf

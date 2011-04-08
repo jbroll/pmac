@@ -16,6 +16,8 @@ proc ::pmac::simulate { setup } {
 	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
 	    set number [preprocess::${cs}CSNumber]
 
+	    set ::${setup}::${cs}Running  0
+
 	    set alist {}
 	    foreach { Axis Motor } $Axes {
 		set ::pmac::programs(&${number}B[::preprocess::Home${cs}${Axis}]R)	\

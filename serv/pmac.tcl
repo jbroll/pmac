@@ -14,7 +14,6 @@ namespace eval pmac {
     }
 
     proc abort { cs } {
-puts Abort?
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
     }
 

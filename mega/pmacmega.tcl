@@ -53,6 +53,8 @@ if { $::env(HOST) eq "chomp" } {
 	}]
     }
 
+    set fdirty 0
+    msg_publish PMACMEGA fdirty fdirty
 
     pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
     msg_allow  PMACMEGA *

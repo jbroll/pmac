@@ -51,6 +51,7 @@ proc ::pmac::simulate { setup } {
 		set ::${setup}::${cs}${Axis}InPos    1
 		set ::${setup}::${cs}${Axis}FolErr   0
 		set ::${setup}::${cs}${Axis}AmpFault 0
+		set ::${setup}::${cs}${Axis}AmpEnbl  0
 		set ::${setup}::${cs}${Axis}VelZero  1
 		set ::${setup}::${cs}${Axis}StopLim  0
 

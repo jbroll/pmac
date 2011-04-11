@@ -1,7 +1,7 @@
 
 defn plc exopsuretime { } {
     if ( [exposing] = 1 )
-	[exptime] = ([exptimer] + 8388607) / 1000 / [CYCLES_PER_MSEC]
+	[timeleft] = ([exptimer] + 8388607) / [CYCLES_PER_MSEC]
     endif
 }
 

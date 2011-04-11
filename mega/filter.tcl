@@ -6,6 +6,16 @@ source $top/mmirs/wheelpair.tcl
     msg_publish PMACMEGA tfltnname [msg_published PMACMEGA topName]
     msg_publish PMACMEGA bfltnname [msg_published PMACMEGA botName]
 
+    set tfltid  NoId
+    set bfltid  NoId
+    set tfltser NoSerial
+    set bfltser NoSerial
+
+    msg_publish PMACMEGA tfltid    tfltid	;# lookup-fltid
+    msg_publish PMACMEGA bfltid    bfltid	;# lookup-fltid
+    msg_publish PMACMEGA tfltser   tflser	;# lookup-fltser
+    msg_publish PMACMEGA bfltser   bflser	;# lookup-fltser
+
     starbase_read Filters $env(runlib)/filterdb.tab
 
     foreach wheel { top bot  } letter { t b }  {
@@ -59,18 +69,3 @@ source $top/mmirs/wheelpair.tcl
 	starbase_write B /data/mmti/etc/mega/botWheel_flt.tab
     }
 
-    msg_srvproc PMACMEGA filtdb { } {
-	global Filters
-
-	upvar 1 sock sock
-	starbase_readfp Filters $sock
-    }
-
-    msg_srvproc PMACMEGA shuttab { } {
-	global Shutter
-
-	upvar 1 sock sock
-	starbase_readfp Shutter $sock
-
-	shutter-write
-    }

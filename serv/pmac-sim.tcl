@@ -94,10 +94,10 @@ proc ::pmac::simulate { setup } {
 	proc ::pmac:connect { pmac }      { puts "Simulating connection to $pmac" }
 	proc ::pmac:command { pmac str args } {
 	    if { [info exists ::pmac::programs($str)] } {
-		puts "===> $str = $::pmac::programs($str)"
+		#puts "===> $str = $::pmac::programs($str)"
 		{*}$::pmac::programs($str)
 	    } else {
-		puts ">>>> \"$str\""
+		#puts ">>>> \"$str\""
 	    }
 	}
 
@@ -114,7 +114,7 @@ proc ::pmac::simulate { setup } {
 	}
 
 	proc ::pmac::sim-home { setup cs axis } {
-	    puts "Homeing $setup $cs $axis"
+	    #puts "Homeing $setup $cs $axis"
 
 	    set ::${setup}::${cs}${axis}Desired 50
 
@@ -136,7 +136,7 @@ proc ::pmac::simulate { setup } {
 		if { !$InPos } { return }
 	    }
 
-	    puts "InPos on all axes in $cs"
+	    #puts "InPos on all axes in $cs"
 
 	    set ::${setup}::${cs}Done 1
 	    set ::${setup}::${cs}InPosition   	1
@@ -181,7 +181,7 @@ proc ::pmac::simulate { setup } {
 		set VelZero 0
 		set InPos   0
 
-		puts stderr "Start Servo $setup $cs $axis $inc"
+		#puts stderr "Start Servo $setup $cs $axis $inc"
 
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
 	    }
@@ -200,7 +200,7 @@ proc ::pmac::simulate { setup } {
 	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
-	    puts stderr "Servo $setup $cs $axis"
+	    #puts stderr "Servo $setup $cs $axis"
 
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
@@ -222,7 +222,7 @@ proc ::pmac::simulate { setup } {
 		    set VelZero 1
 		    set InPos   1
 
-		    puts "Servo Done on $axis"
+		    #puts "Servo Done on $axis"
 
 		    {*}[set ::${setup}::${cs}SimCallBack]
 
@@ -253,9 +253,9 @@ proc ::pmac::simulate { setup } {
 		 w { 
 		    set str "$addr=[set $name]"
 
-		    puts "$name $str"
+		    #puts "$name $str"
 		    if { [info exists ::pmac::programs($str)] } {
-			puts "===> $str = $::pmac::programs($str)"
+			#puts "===> $str = $::pmac::programs($str)"
 			{*}$::pmac::programs($str)
 		    }
 		 } 

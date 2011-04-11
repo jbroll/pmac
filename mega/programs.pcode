@@ -52,30 +52,34 @@ defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
 
-defn prog MoveAxisTimerstartsmallBlade {} {
+defn prog MoveAxisTimerstartlargeBlade {} {
     [exposeMode] = 1
 
-    call [smallBladeAxisMove]
+    call [largeBladeAxisMove]
 }
-defn prog MoveAxisTimerstopsmallBlade {} {
+defn prog MoveAxisTimerstoplargeBlade {} {
     [exposeMode] = 0
-
-    call [smallBladeAxisMove]
-}
-
-
-defn func smallBladeAxisPreMove {} {
-    [exposing]    = [exposeMode]
-    [shutterSync] = 0
-}
-
-defn prog MoveAxisTimerwaitlargeBlade {} {
-    [shutterWait] = 1
 
     call [largeBladeAxisMove]
 }
 
-defn func largeBladeAxisPreMove {} { 
+
+defn func largeBladeAxisPreMove {} {
+    if ( [exposeMode] = 1 ) 
+	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607]
+	[exposing] = [exposeMode]
+    endif
+
+    [shutterSync] = 0
+}
+
+defn prog MoveAxisTimerwaitsmallBlade {} {
+    [shutterWait] = 1
+
+    call [smallBladeAxisMove]
+}
+
+defn func smallBladeAxisPreMove {} { 
     while ( [shutterSync] = 1 ) wait
 
     if ( [shutterWait] = 1 )

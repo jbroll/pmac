@@ -11,6 +11,8 @@ source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 
+source /data/mmti/src/guide/stars/expstatus.tcl
+
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
@@ -22,6 +24,8 @@ grid  [canvas::init .c]
 
 set ::ActiveColors  { orange grey }
 set ::ShutterColors { yellow black }
+
+expstatus CCDMEGACAM
 
 set mega PMACMEGA
 
@@ -68,6 +72,7 @@ csys $c 0 -125 camera -scale .65 {
 	    txti $c 0 0 "WFS" -font { times 20 }
 	}
     }
+    txti $c -100 0 :expstatus,None -fill red -font { default 16 bold } -anchor sw
 }
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
@@ -75,6 +80,7 @@ rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 txti $c -30 225 $mega:exptime,0.0  -font { default 16 bold }
 txti $c   0 225 /                  -font { default 16 bold }
 txti $c  30 225 $mega:exptotal,0.0 -font { default 16 bold }
+
 
 set params {
        Wheel { server PMACMEGA color { red blue green yellow purple } } 

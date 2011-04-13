@@ -8,8 +8,10 @@ proc defaultVars {a} {
     var ${a}IsRotary     0
     var ${a}HasBrake     0
 
+    var ${a}HLimitFlip   1
     var ${a}PLimitFlip   1
     var ${a}MLimitFlip  -1
+    var ${a}ULimitFlip   1
 
     var ${a}HomeToLimits "P M H"
 
@@ -41,6 +43,8 @@ pmac::axset default {
     HomeToMLimit =       0
     HomeToHLimit =       0
     HomeToULimit =       0
+
+    AmpDelay     = 0.50
 
     ULimitFlip   =       1
     HLimitFlip   =       1

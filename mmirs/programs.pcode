@@ -345,11 +345,9 @@ defn nocmd HomeDoubleFlags {Axis} {
     if ( [${Axis}TriggerFlagM] = 0	\
      and [GVCompressFlag] = 0 )
 	if ([${Axis}TriggerFlagP] = 0)
-	    [${Axis}LimitFlip   ] = 1
 	    [HomeToLimit $Axis P]
 	endif
 	if ([GVCompressFlag] = 0)
-	    [${Axis}LimitFlip   ] = -1
 	    [HomeToLimit $Axis H]
 	endif
 

@@ -67,10 +67,9 @@ layout -in . -subst {
 	    . -entry.width 5
 
 	    & @ {}
-	    & @ {} - - - - - - - - - - - - @ exptime - = exptime >> - -
-	    & @ {} - - - - - - - - - - - - @ "State L" - = statel >> - -
-	    & @ {} - - - - - - - - - - - - @ "State S" - = states >> - -
-	    & @ {} - - - - - - - - - - - - -           - @ ::wgv gvalid >> - -
+	    & @ {} - ! Scan    - - x     x x x x @ ::wgv gvalid >> - - @ exptime   - = exptime >> - -
+	    & @ {} - @ ID  - = tfltid  - @ ID  - = bfltid  - x x x                 x x @ "State L" - = statel  >> - -
+	    & @ {} - @ Ser - = tfltser - @ Ser - = bfltser - x x x                 x x @ "State S" - = states  >> - -
 	    [axisbox PMACMEGA Camera			\
 			    top     { topWheel T }	\
 			    bot     { botWheel B }	\
@@ -156,6 +155,11 @@ set ::EStopErrorState 0
     msg_subscribe PMACMEGA states	  states	{}	.1
     msg_subscribe PMACMEGA gvalid	  gvalid	{ limit gvalid ::wgv { red green } {} }	.1
 
+    msg_subscribe PMACMEGA tfltid	  tfltid	{}	.1
+    msg_subscribe PMACMEGA tfltser	  tfltser	{}	.1
+    msg_subscribe PMACMEGA bfltid	  bfltid	{}	.1
+    msg_subscribe PMACMEGA bfltser	  bfltser	{}	.1
+
     msg_subscribe PMACMEGA k k
     msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
 
@@ -163,12 +167,15 @@ set ::EStopErrorState 0
     msg_subscribe PMACMEGA EStop	   EStop		estop	.1
 
 
-proc  stop { cs   } { msg_cmd PMACMEGA "abort $cs" 2000	 	}
-proc  home { axis } { msg_cmd PMACMEGA "$axis home" 120000	}
 
-proc  khome { }     { msg_cmd PMACMEGA "kmove home" 120000	}
-proc  sky   { }     { msg_cmd PMACMEGA "kmove sky"   90000	}
-proc  led   { }     { msg_cmd PMACMEGA "kmove led"   90000	}
+proc stop  { cs   } { msg_cmd PMACMEGA "abort $cs" 2000	 	}
+proc home  { axis } { msg_cmd PMACMEGA "$axis home" 120000	}
+
+proc scan  { }     { msg_cmd PMACMEGA "tbscan" 60000 }
+
+proc khome { }     { msg_cmd PMACMEGA "kmove home" 120000	}
+proc sky   { }     { msg_cmd PMACMEGA "kmove sky"   90000	}
+proc led   { }     { msg_cmd PMACMEGA "kmove led"   90000	}
 
 
 cordsub PMACMEGA top	Wheel

@@ -89,7 +89,8 @@ proc ::pmac::program {} {
 		return
 	    }
 
-	    set ::${setup}::${cs}${axis}Name [::lookup $setup $cs$axis [::lookup-pos $setup $cs$axis $act $tol] R]
+	    set ::${setup}::${cs}${axis}Slot [::lookup-pos $setup $cs$axis $act $tol]
+	    set ::${setup}::${cs}${axis}Name [::lookup $setup $cs$axis [set ::${setup}::${cs}${axis}Slot] R]
 	    set ::${setup}::${cs}${axis}NameLast $act
 	}
 
@@ -380,7 +381,7 @@ proc ::pmac::server { option setup server pmac } {
 
 		foreach name [lookup-list $setup $cName$Axis name X] pos [lookup-list $setup $cName$Axis pos X] {
 		    incr i
-		    set name [::lookup $setup $cName$Axis $name R 1]
+		    set name [::lookup $setup $cName$Axis $name R]
 
 		    msg_publish $PSERV ${cName}${Axis}Name$i ::${setup}::${cName}${Axis}Name${i}
 		    set ::${setup}::${cName}${Axis}Name${i} $name
@@ -397,6 +398,7 @@ proc ::pmac::server { option setup server pmac } {
 		msg_publish $PSERV ${cName}${Axis}NName ::${setup}::${cName}${Axis}NName 		\
 			    "::pmac::setvalue ::${setup}::${cName}${Axis}NName &${cNumber}Q0 {}"
 
+		msg_publish $PSERV ${cName}${Axis}Slot  ::${setup}::${cName}${Axis}Slot 
 		msg_publish $PSERV ${cName}${Axis}Name  ::${setup}::${cName}${Axis}Name 
 
 		lookupTable-check $setup $cName $Axis

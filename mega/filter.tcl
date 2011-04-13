@@ -11,10 +11,21 @@ source $top/mmirs/wheelpair.tcl
     set tfltser NoSerial
     set bfltser NoSerial
 
-    msg_publish PMACMEGA tfltid    tfltid	;# lookup-fltid
-    msg_publish PMACMEGA bfltid    bfltid	;# lookup-fltid
-    msg_publish PMACMEGA tfltser   tflser	;# lookup-fltser
-    msg_publish PMACMEGA bfltser   bflser	;# lookup-fltser
+    trace add variable [msg_published PMACMEGA topBusy] write "lookup-flt t topWheel ::mega::topWheelSlot"
+    trace add variable [msg_published PMACMEGA botBusy] write "lookup-flt b botWheel ::mega::botWheelSlot"
+
+    msg_publish PMACMEGA tfltid    tfltid
+    msg_publish PMACMEGA bfltid    bfltid
+    msg_publish PMACMEGA tfltser   tfltser
+    msg_publish PMACMEGA bfltser   bfltser
+
+    proc lookup-flt { which axis slot name indx op } {
+	upvar $name busy
+	if { !$busy } {
+	    set ::${which}fltid  [::lookup mega $axis [set $slot] R 1]
+	    set ::${which}fltser [::lookup mega $axis [set $slot] R 2]
+	}
+    }
 
     starbase_read Filters $env(runlib)/filterdb.tab
 
@@ -32,8 +43,14 @@ source $top/mmirs/wheelpair.tcl
 	set ::mega::BarcodePwr 1 
 	after  1000
 
-	starbase_new T { NAME pos }
-	starbase_new B { NAME pos }
+	starbase_new NIKT { NAME pos }
+	starbase_new NIKB { NAME pos }
+
+	starbase_new SERT { NAME pos }
+	starbase_new SERB { NAME pos }
+
+	starbase_new ID_T { NAME pos }
+	starbase_new ID_B { NAME pos }
 
 	set barcodes {}
 
@@ -50,22 +67,34 @@ source $top/mmirs/wheelpair.tcl
 		foreach w { t b } W { T B } bcr { 1 2 } {
 		    set bar [msg_cmd MAGMBCR "barcode$bcr read" 10000]
 
-		    if { [set flt [lindex [starbase_select Filters nickname where { $barcode == $bar } use bar] 0]] eq {} } {
-			set flt unk
+		    lassign [lindex [starbase_select Filters { fullname nickname serial# } where { $barcode == $bar } use bar] 0] \
+		    	name nick serial
+		    puts "$name : $nick : $serial"
+
+		    if { $nick eq {} } {
+			set nick unk
 		    }
-		    if { $flt eq "emp" } {
-			set flt open
+		    if { $nick eq "emp" } {
+			set nick open
 		    }
 
-		    set [msg_published PMACMEGA flt${fnum}${w}n] [lindex $flt 0]
-		    starbase_rowapp $W -1 [list $flt slot$fnum]
+		    set [msg_published PMACMEGA flt${fnum}${w}n] $nick
+		    starbase_rowapp ID_$W -1 [list $name   slot$fnum]
+		    starbase_rowapp SER$W -1 [list #$serial $name]
+		    starbase_rowapp NIK$W -1 [list $nick   #$serial]
 		}
 	    }
 	}
 	
 	set ::mega::BarcodePwr 0
 
-	starbase_write T /data/mmti/etc/mega/topWheel_flt.tab
-	starbase_write B /data/mmti/etc/mega/botWheel_flt.tab
+	starbase_write ID_T /data/mmti/etc/mega/topWheel_flt.tab
+	starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
+
+	starbase_write SERT /data/mmti/etc/mega/topWheel_ser.tab
+	starbase_write SERB /data/mmti/etc/mega/botWheel_ser.tab
+
+	starbase_write NIKT /data/mmti/etc/mega/topWheel_nick.tab
+	starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
     }
 

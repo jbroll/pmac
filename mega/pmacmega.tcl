@@ -71,4 +71,7 @@ if { $::env(HOST) eq "chomp" } {
     msg_allow  PMACMEGA *
     msg_up     PMACMEGA
 
+    lookup-flt t topWheel ::mega::topWheelSlot ::mega::topBusy {} {}
+    lookup-flt b botWheel ::mega::botWheelSlot ::mega::botBusy {} {}
+
     vwait forever

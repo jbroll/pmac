@@ -151,7 +151,7 @@ proc ::pmac::updatenames { setup cs axis args } {
 	set AxLst {}
 	foreach name [lookup-list $setup $cs$axis name X] pos [lookup-list $setup $cs$axis pos X] {
 	    incr i
-	    set Name [lookup $setup $cs$axis $name R 1]
+	    set Name [lookup $setup $cs$axis $name R]
 
 	    set ::${setup}::${cs}${axis}Name${i} $Name
 	    set ::${setup}::${cs}${axis}Pos${i}  $pos

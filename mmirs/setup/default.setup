@@ -46,9 +46,6 @@ pmac::axset default {
 
     AmpDelay     = 0.50
 
-    ULimitFlip   =       1
-    HLimitFlip   =       1
-
     MLimitMove   =       0
     PLimitMove   =       0
     ULimitMove   =       0

@@ -345,11 +345,6 @@ set ::PMACGlobalVariables {
 	var MHomeLimFlag 2
 	var UHomeLimFlag 3
 
-	var HLimitFlip  1
-	var PLimitFlip  1
-	var MLimitFlip -1
-	var ULimitFlip  1
-
 	#var GatherSize  [expr [GAT_MaxAddr] - [GAT_BaseAddr]]
 	var GatherSize   6000
 }

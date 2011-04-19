@@ -43,7 +43,7 @@ defn func HomeToLimit {Axis Limit} {
 	[${Axis}${Limit}LimPos] = 0
 
 	if ([${Axis}${Limit}LimBit] = 1)
-	    [SingleMove $Axis "[${Axis}LimNudge] * [${Limit}LimitFlip] * -1"]
+	    [SingleMove $Axis "[${Axis}LimNudge] * [${Axis}${Limit}LimitFlip] * -1"]
 	    [WaitForCS [${Axis}Coord]]
 
 	    if ([${Axis}${Limit}LimBit] = 1)

@@ -1,6 +1,6 @@
 pmac::axdef smallBlade {
     var smallBladeScale 204.8
-    var smallBladeScaleHomeToLimits "M P"
+    var smallBladeHomeToLimits "P M"
 }
 
 pmac::axset smallBlade {

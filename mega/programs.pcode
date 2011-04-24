@@ -55,18 +55,18 @@ defn prog HomebotWheel { } [HomeH botWheel]
 defn prog MoveAxisTimerstartlargeBlade {} {
     [exposeMode] = 1
 
-    call [largeBladeAxisMove]
+    call [MoveAxisAbslargeBlade]
 }
 defn prog MoveAxisTimerstoplargeBlade {} {
     [exposeMode] = 0
 
-    call [largeBladeAxisMove]
+    call [MoveAxisAbslargeBlade]
 }
 
 
 defn func largeBladeAxisPreMove {} {
     if ( [exposeMode] = 1 ) 
-	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607]
+	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607
 	[exposing] = [exposeMode]
     endif
 
@@ -76,7 +76,7 @@ defn func largeBladeAxisPreMove {} {
 defn prog MoveAxisTimerwaitsmallBlade {} {
     [shutterWait] = 1
 
-    call [smallBladeAxisMove]
+    call [MoveAxisAbssmallBlade]
 }
 
 defn func smallBladeAxisPreMove {} { 

@@ -14,7 +14,7 @@ proc defaultVars {a} {
         var ${a}ULimitFlip   1
 
 
-	var ${a}HomeToLimits "P M H"
+	var ${a}HomeToLimits "P M"
 
 	var ${a}MoveType     Abs
 

@@ -1,10 +1,9 @@
 #!/bin/env tclkit8.6
 #
+set top /data/mmti/src/pmac
 
 if { $env(HOST) eq "tdc" } {
     set top /home/john/mmti/pmac
-} else {
-    set top /data/mmti/src/pmac
 }
 
 source $top/serv/server.tcl
@@ -38,7 +37,7 @@ if { $::env(HOST) eq "chomp" } {
     source filter.tcl
     source shutter.tcl
 
-    foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { large small top bot wfs wfs } axis { Blade Blade Wheel Wheel M F } { 
+    foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { large small top bot wfs wfsF } axis { Blade Blade Wheel Wheel M ocus } { 
 	set Letter [string toupper $letter]
 
 	msg_publish PMACMEGA busy$busy    ::mega::${cs}Busy
@@ -65,6 +64,7 @@ if { $::env(HOST) eq "chomp" } {
     msg_publish PMACMEGA shutcleng shutcleng
 
     msg_publish PMACMEGA date_st0  date_st0   
+    msg_publish PMACMEGA estop     mega::EStop
 
 
     pmac::start   [lindex $argv 0] mega PMACMEGA $pmac

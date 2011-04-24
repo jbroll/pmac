@@ -1,8 +1,9 @@
-pmac::axdef wfsF {
-    var wfsFScale 682.667
+pmac::axdef wfsFocus {
+    var wfsFocusScale 682.667
 }
 
-pmac::axset wfsF {
+pmac::axset wfsFocus {
+	iFlagMode   =DLR#100001
 	iInPosBand  =     40
 
 	iPropGain   = 400000
@@ -19,5 +20,5 @@ pmac::axset wfsF {
 	FlagSpeed   =     10
 	LimNudge    =      6
 
-	HomeOff     =     17
+	HomeOff     =     23
 }

@@ -27,8 +27,6 @@ source $top/mmirs/wheelpair.tcl
 	}
     }
 
-    starbase_read Filters $env(runlib)/filterdb.tab
-
     foreach wheel { top bot  } letter { t b }  {
         foreach slot { 1 2 3 4 5 } {
 	    msg_publish PMACMEGA flt${slot}${letter}n  [msg_published PMACMEGA ${wheel}Name${slot}]
@@ -38,7 +36,8 @@ source $top/mmirs/wheelpair.tcl
     }
 
     msg_srvcoro PMACMEGA tbscan {} {
-	global Filters 
+catch {
+	starbase_read Filters $::env(runlib)/filterdb.tab
 
 	set ::mega::BarcodePwr 1 
 	after  1000
@@ -67,21 +66,28 @@ source $top/mmirs/wheelpair.tcl
 		foreach w { t b } W { T B } bcr { 1 2 } {
 		    set bar [msg_cmd MAGMBCR "barcode$bcr read" 10000]
 
-		    lassign [lindex [starbase_select Filters { fullname nickname serial# } where { $barcode == $bar } use bar] 0] \
-		    	name nick serial
-		    puts "$name : $nick : $serial"
+		    if { $bar eq "bad read" || $bar eq  "no read" } {
+			set name open
+		    } else {
+			lassign [lindex [starbase_select Filters { fullname nickname serial# }	\
+						  where { $barcode == $bar } use bar] 0] 		\
+			    name nick serial
 
-		    if { $nick eq {} } {
-			set nick unk
-		    }
-		    if { $nick eq "emp" } {
-			set nick open
+			puts "wheel: $w  bar: $bar  name: $name  nick: $nick   ser: $serial"
+
+			if { $nick eq {} } {
+			    set nick unk
+			}
+			if { $nick eq "emp" } {
+			    set nick open
+			}
+
+			starbase_rowapp SER$W -1 [list #$serial $name]
+			starbase_rowapp NIK$W -1 [list $nick   #$serial]
 		    }
 
 		    set [msg_published PMACMEGA flt${fnum}${w}n] $nick
 		    starbase_rowapp ID_$W -1 [list $name   slot$fnum]
-		    starbase_rowapp SER$W -1 [list #$serial $name]
-		    starbase_rowapp NIK$W -1 [list $nick   #$serial]
 		}
 	    }
 	}
@@ -96,5 +102,6 @@ source $top/mmirs/wheelpair.tcl
 
 	starbase_write NIKT /data/mmti/etc/mega/topWheel_nick.tab
 	starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
+} reply; puts $reply
     }
 

@@ -50,6 +50,7 @@ proc ::pmac::compile { setup } {
 
     preprocess::config $setup $definition
     preprocess::runlst $definition
+    lappend preprocess::runList {*}$preprocess::Programs
 
     preprocess::compile
 }
@@ -196,7 +197,7 @@ proc ::pmac::server { option setup server pmac } {
 	    set ::PMAC [pmac:connect $pmac]
 	    pmac:flush $::PMAC
 	    puts "Connected in [expr [clock seconds] - $start]"
-	    set ::PMAC_DEBUG 1
+	    set ::PMAC_DEBUG 0
 	 }
 	default {
 	    puts stderr "
@@ -313,6 +314,7 @@ proc ::pmac::server { option setup server pmac } {
 
 			set type \[string totitle \$type]
 
+			puts "pmac::move $setup $cName MoveAxis\${type}${cName}${Axis} $cName$Axis \$desired"
 			pmac::move $setup $cName MoveAxis\${type}${cName}${Axis} $cName$Axis \$desired
 		    }
 		    if { \$wait eq "wait" } {

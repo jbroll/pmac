@@ -37,7 +37,7 @@ puts "Read $table :base? $base"
 	    if { $base } {
 		lappend ::${setup}::${axis}(Names) [list [starbase_get T $row 1] [starbase_get T $row 2]]
 	    }
-	    if { [string is double [starbase_get T $row 2]] } {
+	    if { [starbase_get T $row 2] ne {} && [string is double [starbase_get T $row 2]] } {
 		lappend ::${setup}::${axis}(Positions) [list [starbase_get T $row 1] [starbase_get T $row 2]]
 	    }
 	}

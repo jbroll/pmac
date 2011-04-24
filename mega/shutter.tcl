@@ -102,11 +102,10 @@
 	}
     }
 
-    msg_srvcoro PMACMEGA open_short { exptime } {
+    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
-
-	autoclose
+	coroutine open_short-coro autoclose
     }
 
     msg_srvcoro PMACMEGA open_long { exptime } {
@@ -120,10 +119,17 @@
 
     msg_srvcoro PMACMEGA autoclose {} {
 	::pmac::cs-try mega { large small } {
-	    shutter science TimerStart reset  TimerWait
+	    set ::mega::largeBladeBrake 1
+	    set ::mega::smallBladeBrake 1
+
+	    shutter science TimerStart science  {}
+	    shutter science {}         close  TimerWait
 	    shutter close2  {}         close2 {}
 
 	    shutter-guide/cover
+
+	    set ::mega::largeBladeBrake 0
+	    set ::mega::smallBladeBrake 0
 	}
     }
 
@@ -135,19 +141,32 @@
 
     msg_srvcoro PMACMEGA pause {} {
 	::pmac::cs-try mega { large small } {
+	    set ::mega::largeBladeBrake 1
+	    set ::mega::smallBladeBrake 1
+
 	    shutter close TimerStop close {}
 	    shutter-guide/cover
+
+	    set ::mega::largeBladeBrake 0
+	    set ::mega::smallBladeBrake 0
 	}
     }
 
     msg_srvcoro PMACMEGA { cont cont-proc } { args } {
 	::pmac::cs-try mega { large small } {
+	    set ::mega::largeBladeBrake 1
+	    set ::mega::smallBladeBrake 1
+
 	    shutter reset   {}         reset   {}
 	    shutter science TimerStart science {}
+
+	    set ::mega::largeBladeBrake 0
+	    set ::mega::smallBladeBrake 0
 	}
     }
 
     msg_srvcoro PMACMEGA dark { exptime } {
+puts dark
 	::pmac::cs-try mega { large small } {
 	    clk_set $exptime
 	    shutter-guide/cover
@@ -163,12 +182,14 @@
     }
 
     msg_srvcoro PMACMEGA guide {} {
+puts guide
 	::pmac::cs-try mega { large small } {
 	    shutter guide {} guide {}
 	}
     }
 
     msg_srvcoro PMACMEGA cover { } {
+puts cover
 	::pmac::cs-try mega { large small }  {
 	    shutter cover {} cover {}
 	}

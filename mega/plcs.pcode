@@ -1,7 +1,13 @@
 
 defn plc exopsuretime { } {
     if ( [exposing] = 1 )
-	[timeleft] = ([exptimer] + 8388607) / [CYCLES_PER_MSEC]
+	p2 = ([exptimer] + 8388607) / [CYCLES_PER_MSEC]
+
+	if ( p2 < 0 )
+	    [timeleft] = 0
+	else
+	    [timeleft] = p2
+	endif
     endif
 }
 
@@ -51,7 +57,7 @@ defn plc MegaInit { } {
     [largeBladeEncoderEnbl] = 1
     [smallBladeEncoderEnbl] = 1
     [wfsMEncoderEnbl]       = 1
-    [wfsMEncoderEnbl]       = 1
+    [wfsFocusEncoderEnbl]   = 1
 
     disable plc [MegaInit]
 }
@@ -68,8 +74,8 @@ defn plc MegaWatcher { } {
     if ( [smallBladeEncoderEnbl] = 0 )
 	 [smallBladeHomed] = 0
     endif
-    if ( [wfsFEncoderEnbl] = 0 )
-	 [wfsFHomed] = 0
+    if ( [wfsFocusEncoderEnbl] = 0 )
+	 [wfsFocusHomed] = 0
     endif
     if ( [wfsMEncoderEnbl] = 0 )
 	 [wfsMHomed] = 0

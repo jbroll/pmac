@@ -1,10 +1,11 @@
 
 namespace eval pmac {
+    variable Programs {}
     namespace eval ::preprocess {}
 
     namespace export {[a-z]*}
 
-    proc programs { args } { lappend ::preprocess::runList {*}$args }
+    proc programs { args } { lappend ::preprocess::Programs {*}$args }
     proc axisvar  { code } { append ::PMACAxisVariables   $code }
     proc globvar  { code } { append ::PMACGlobalVariables $code }
 

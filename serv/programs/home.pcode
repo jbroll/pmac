@@ -89,13 +89,8 @@ defn prog Home {Axis} {
 	endif
 
 
- 	if ( [${Axis}Scale] > 0 )
-	    [${Axis}PLimPos] = [${Axis}PLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
-	    [${Axis}MLimPos] = [${Axis}MLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
-	else
-	    [${Axis}PLimPos] = [${Axis}LastLimPos] - [${Axis}PLimPos]    - [${Axis}HomeOff]
-	    [${Axis}MLimPos] = [${Axis}LastLimPos] - [${Axis}MLimPos]    - [${Axis}HomeOff]
-	endif
+	[${Axis}PLimPos] = [${Axis}PLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
+	[${Axis}MLimPos] = [${Axis}MLimPos]    - [${Axis}LastLimPos] - [${Axis}HomeOff]
 
 	[${Axis}Homed]      = 1
 	[${Axis}Desired]    = [${Axis}Actual]

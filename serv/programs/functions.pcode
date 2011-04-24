@@ -102,14 +102,26 @@ defn func ChekBrakePower {Axis} {
 defn func ChekDesired {Axis} {
     if ([${Axis}HasLimits] = 1 or [${Axis}HasCamLimits] = 1)		; Has Limits
 	if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software PLimit
+	  if ( [${Axis}PLimPos] > [${Axis}MLimPos] ) 			; Brian suggested this code!!
 	    if ([${Axis}Desired] > [${Axis}PLimPos])			; Plimit in bounds
 		[ProgError [${Axis}Coord] [ErrMoveRange]]
 	    endif
+	  else
+	    if ([${Axis}Desired] < [${Axis}PLimPos])			; Plimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	  endif
 	endif
 	if ([${Axis}HomeToMLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software MLimit
+	  if ( [${Axis}PLimPos] > [${Axis}MLimPos] ) 		
 	    if ([${Axis}Desired] < [${Axis}MLimPos])			; MLimit in bounds
 		[ProgError [${Axis}Coord] [ErrMoveRange]]
 	    endif
+	  else
+	    if ([${Axis}Desired] > [${Axis}MLimPos])			; MLimit in bounds
+		[ProgError [${Axis}Coord] [ErrMoveRange]]
+	    endif
+	  endif
 	endif
     endif
 }

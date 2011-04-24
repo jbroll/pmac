@@ -3,6 +3,7 @@ pmac::axdef wfsM {
 }
 
 pmac::axset wfsM {
+	iFlagMode   =DLR#100001
 	iInPosBand   =      80
 
 	iPropGain    = 4000000
@@ -18,4 +19,6 @@ pmac::axset wfsM {
 	HomeSpeed    =      50
 	FlagSpeed    =      10
 	LimNudge     =       2
+
+	HomeOff     =        2
 }

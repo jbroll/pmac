@@ -150,7 +150,7 @@ namespace eval pmac {
 
 	set delay 0.05
 	foreach cs $args {
-	    set ::${setup}::${cs}Timeout  30
+	    set ::${setup}::${cs}BrakeTimer  [expr [set ::${setup}::${cs}BrakeTimeout] * [preprocess::CYCLES_PER_MSEC] * 1000]
 	    set ::${setup}::${cs}Error	   0
 	    set ::${setup}::${cs}Check	   0
 	    set ::${setup}::${cs}Busy	   1

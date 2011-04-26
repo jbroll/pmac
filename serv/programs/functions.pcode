@@ -36,7 +36,7 @@ defn func ReleaseBrake { cName } {
 
 	if ( [${Axis}Brake] = 0 )
      	    [${cName}BrakeTmp]  = 1
-	    [${cName}BrakeTimer]=[${cName}BrakeTimeout]
+	    [${cName}BrakeTimer]=[${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
 	    [${Axis}Brake]=1
 	endif
     }]

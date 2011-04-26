@@ -24,4 +24,6 @@ pmac::axset smallBlade {
 	FlagSpeed   =  25
 	HomeOff     =  211.2
 	LimNudge    =  20
+
+	Tol          =       0.050
 }

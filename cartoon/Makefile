@@ -1,5 +1,10 @@
 
-all: cartoon-mega 
+all: cartoon-mega cartoon-mmirs
 
 cartoon-mega : cartoon-mega.tcl wheel.tcl canvas-msg.tcl canvas.tcl ngon.tcl 2d.tcl
 	xinc cartoon-mega.tcl > cartoon-mega
+	chmod +x cartoon-mega
+
+cartoon-mmirs : cartoon-mmirs.tcl wheel.tcl canvas-msg.tcl canvas.tcl ngon.tcl 2d.tcl
+	xinc cartoon-mmirs.tcl > cartoon-mmirs
+	chmod +x cartoon-mmirs

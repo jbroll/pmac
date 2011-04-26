@@ -136,7 +136,6 @@ namespace eval preprocess {
     # function: var
     # purpose : Variable "macro" for PMAC functions.
     proc var {name value} {
-puts "VAR $name $value"
 	# Same as defn with no args.
 	#
 	defn var $name { } $value

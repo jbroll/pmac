@@ -13,6 +13,7 @@ source $top/mega/mega-sources.tcl
 
 source $top/mega/msg.tcl
 
+source $top/mmirs/shim.tcl
 
 set ::env(PMACMEGA) $::env(PMACMEGACAM)
 
@@ -37,6 +38,21 @@ if { $::env(HOST) eq "chomp" } {
     source filter.tcl
     source shutter.tcl
 
+    shim ::abort { { cs {} } } {
+	if { $cs eq {} } {
+	    shim:next abort large
+	    shim:next abort large
+	    shim:next abort small
+	    shim:next abort top
+	    shim:next abort bot
+	    shim:next abort wfs
+	    shim:next abort wfsF
+	} else {
+	    shim:next abort $cs
+	}
+    } 
+
+
     foreach letter { l s t b m f } busy { {} 2 3 4 5 6 } cs { large small top bot wfs wfsF } axis { Blade Blade Wheel Wheel M ocus } { 
 	set Letter [string toupper $letter]
 
@@ -54,6 +70,8 @@ if { $::env(HOST) eq "chomp" } {
 	proc ::PMACMEGA.${letter}move { server sock msgid cmd args } [subst {
 	    return \[::PMACMEGA.${cs}${axis}  \$server \$sock \$msgid \$cmd {*}\$args]
 	}]
+
+	msg_srvproc PMACMEGA ${letter}abort {} [list ::abort $cs]
     }
 
     set fdirty 0
@@ -66,6 +84,8 @@ if { $::env(HOST) eq "chomp" } {
     msg_publish PMACMEGA date_st0  date_st0   
     msg_publish PMACMEGA estop     mega::EStop
 
+    set ::mega::EStopErrorState 0
+
 
     pmac::start   [lindex $argv 0] mega PMACMEGA $pmac
     msg_allow  PMACMEGA *
@@ -73,5 +93,7 @@ if { $::env(HOST) eq "chomp" } {
 
     lookup-flt t topWheel ::mega::topWheelSlot ::mega::topBusy {} {}
     lookup-flt b botWheel ::mega::botWheelSlot ::mega::botBusy {} {}
+
+    #set ::PMAC_DEBUG 1
 
     vwait forever

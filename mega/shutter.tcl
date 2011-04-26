@@ -1,4 +1,7 @@
 
+    set ::mega::guide_is_cover 1
+
+
     msg_srvproc PMACMEGA filtdb { } {
        global Filters
 
@@ -20,7 +23,7 @@
 
 	set columns { cover guide reset close2 close science2 science }
 
-	foreach b { 0 1 } L { small large } {
+	foreach b { 0 1 } L { small large } fudge { -1 1 } {
 	    foreach $columns [lindex [starbase_select Shutter $columns where { $inst == $::instid && $blade == $b } use b] 0] { break }
 
 	    starbase_new    T { NAME pos }
@@ -33,7 +36,7 @@
 
 	    lookupTable mega ${L}Blade
 	    ::pmac::updatenames mega $L Blade
-	    set ::${L}Guide [lookup mega ${L}Blade guide]
+	    set ::${L}Guide [expr [lookup mega ${L}Blade guide] + $fudge]
 	}
     }
 
@@ -51,6 +54,8 @@
     msg_publish PMACMEGA guide	::mega::guide
     msg_publish PMACMEGA gvalid	::mega::gvalid
 
+    trace add variable ::mega::largeBladeActual write shutter-gvalid
+    trace add variable ::mega::smallBladeActual write shutter-gvalid
 
 	array set State {
 	        {}	-1
@@ -70,7 +75,7 @@
     msg_srvproc PMACMEGA init      { instid } { set ::instid $instid }
     msg_srvproc PMACMEGA guide_off { }        { set ::mega::guide 0  }
 
-    proc shutter-gvalid { blade letter name indx op } {
+    proc shutter-gvalid { name indx op } {
 	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::largeGuide && $::mega::smallBladeActual >= $::smallGuide }] 
     }
 
@@ -86,8 +91,17 @@
 	set ::mega::statel $::State($L)
 	set ::mega::states $::State($S)
     }
+
+    proc shutter-guide/cover-check {} {
+	if { $::mega::guide || $::mega::guide_is_cover } {
+	    return [expr [largeBlade-check guide] || [smallBlade-check guide]]
+	} else {
+	    return [expr [largeBlade-check cover] || [smallBlade-check cover]]
+	}
+    }
+
     proc shutter-guide/cover {} {
-	if { $::mega::guide } {
+	if { $::mega::guide || $::mega::guide_is_cover } {
 	    shutter guide {} guide {}
 	} else {
 	    shutter cover {} cover {}
@@ -105,7 +119,30 @@
     msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
-	coroutine open_short-coro autoclose
+	coroutine open_short-coro autoclose science
+    }
+    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
+	set ::date_st0 [clock format [clock seconds]]
+	clk_set $exptime
+	coroutine open_short-coro autoclose guide
+    }
+
+    msg_srvcoro PMACMEGA autoclose { { start science } } {
+	::pmac::cs-try mega { large small } {
+	    set ::mega::largeBladeBrake 1
+	    set ::mega::smallBladeBrake 1
+	    after 100
+
+	    shutter $start TimerStart $start  {}
+
+	    shutter $start TimerStop  close  TimerWait
+	    shutter $start {}         close2 {}
+
+	    shutter-guide/cover
+
+	    set ::mega::largeBladeBrake 0
+	    set ::mega::smallBladeBrake 0
+	}
     }
 
     msg_srvcoro PMACMEGA open_long { exptime } {
@@ -117,29 +154,17 @@
 	}
     }
 
-    msg_srvcoro PMACMEGA autoclose {} {
-	::pmac::cs-try mega { large small } {
-	    set ::mega::largeBladeBrake 1
-	    set ::mega::smallBladeBrake 1
-
-	    shutter science TimerStart science  {}
-	    shutter science {}         close  TimerWait
-	    shutter close2  {}         close2 {}
-
-	    shutter-guide/cover
-
-	    set ::mega::largeBladeBrake 0
-	    set ::mega::smallBladeBrake 0
-	}
-    }
-
     msg_srvcoro PMACMEGA reset {} {
+	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
+
 	::pmac::cs-try mega { large small } {
-	    shutter reset TimerStop    reset {}
+	    shutter reset {}    reset {}
 	}
     }
 
     msg_srvcoro PMACMEGA pause {} {
+	set ::mega::exposeMode 0
+
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
@@ -153,6 +178,8 @@
     }
 
     msg_srvcoro PMACMEGA { cont cont-proc } { args } {
+	set ::mega::exposeMode 1
+
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
@@ -166,30 +193,38 @@
     }
 
     msg_srvcoro PMACMEGA dark { exptime } {
-puts dark
+	clk_set $exptime
+	clk_start
+	if { ![shutter-guide/cover-check] } { return }
+
 	::pmac::cs-try mega { large small } {
-	    clk_set $exptime
 	    shutter-guide/cover
-	    clk_start
 	}
     }
 
     msg_srvcoro PMACMEGA dark_cont {} {
+	clk_start
+	if { ![shutter-guide/cover-check] } { return }
+
 	::pmac::cs-try mega { large small } {
 	    shutter-guide/cover
-	    clk_start
 	}
     }
 
     msg_srvcoro PMACMEGA guide {} {
-puts guide
+	set ::mega::guide 1
+
+	if { ![largeBlade-check guide]			\
+	  && ![smallBlade-check guide] } { return }
+
 	::pmac::cs-try mega { large small } {
 	    shutter guide {} guide {}
 	}
     }
 
     msg_srvcoro PMACMEGA cover { } {
-puts cover
+	if { ![largeBlade-check cover] && ![smallBlade-check cover] } { return }
+
 	::pmac::cs-try mega { large small }  {
 	    shutter cover {} cover {}
 	}

@@ -86,8 +86,8 @@ layout -in . -subst {
 	    & @ {} - - ! ::khm khome - - ! sky - ! led -
 	    & @ {}
 	    [axisbox PMACMEGA "WFS" 			\
-			    wfs     {   wfsM M }	\
-			    wfs     {   wfsF F }]
+			    wfs   {  wfsM     M }	\
+			    wfsF  {  wfsFocus Focus }]
 	}
 	page Debug { [debug PMACMEGA] }
     }
@@ -135,6 +135,8 @@ bind $::cmd <KeyPress-Return> {
     }
 
 set ::EStopErrorState 0
+set ::EStop           0
+
     proc estop { args } {
 	if { $::EStop == $::EStopErrorState } {
 	    $::wEStop configure -background red
@@ -183,6 +185,6 @@ cordsub PMACMEGA bot	Wheel
 cordsub PMACMEGA large	Blade
 cordsub PMACMEGA small	Blade
 
-cordsub PMACMEGA wfs M
-cordsub PMACMEGA wfs F
+cordsub PMACMEGA wfs  M
+cordsub PMACMEGA wfsF ocus
 

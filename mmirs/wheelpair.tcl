@@ -96,6 +96,7 @@ proc wheelpair { setup server name wheels { cases {} } } {
 
     msg_srvcoro $server $name { where } [string map	\
 	        [list CASES $cases @name $name @setup $setup @w1 [lindex $wheels 0] @w2 [lindex $wheels 1]] {
+
 	switch -regexp $where {
 	 {.*,.*} {
 	    set pos1 [lindex [split $where ,] 0]
@@ -112,8 +113,18 @@ proc wheelpair { setup server name wheels { cases {} } } {
 	 CASES
 	}
 
-	set move1 [@w1Wheel-check $pos1]
-	set move2 [@w2Wheel-check $pos2]
+	try {
+	    set move1 [@w1Wheel-check $pos1]
+	    set move2 [@w2Wheel-check $pos2]
+	} on error message {
+	    lassign [list $pos1 $pos2] pos2 pos1	; # Swap?
+
+	    try { set move1 [@w1Wheel-check $pos1]
+	          set move2 [@w2Wheel-check $pos2]
+	    } on error ignore {
+		error $message
+	    }
+	}
 
 	if { !$move1 && !$move2 } {
 	    return

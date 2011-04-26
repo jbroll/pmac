@@ -20,6 +20,8 @@ if { $::env(HOST) eq "chomp" } {
     set pmac pmacmmirs
 }
 
+puts $pmac
+
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac
 
@@ -350,8 +352,7 @@ if { 0 } {
     set ::tA 0
     msg_publish PMACMMIRS tA tA
 
-    proc ::update-tA { args } { set ::tA [expr (288 - $::mmirs::pickoffStageActual) * (405.0 / 288)]
-    	puts "tA: $::tA" } 
+    proc ::update-tA { args } { set ::tA [expr (288 - $::mmirs::pickoffStageActual) * (405.0 / 288)] } 
 
     trace variable ::mmirs::pickoffStageActual w { update-tA }
 

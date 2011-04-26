@@ -1,7 +1,9 @@
 
-    msg_publish PMACMEGA k	::mega::k
-    msg_publish PMACMEGA tA	tA
+
     set ::tA 400
+    msg_publish PMACMEGA tA	    tA
+    msg_publish PMACMEGA k	    ::mega::k
+    msg_publish PMACMEGA poweredwfs ::mega::poweredwfs
 
     set ::mega::homedk 1
 
@@ -39,10 +41,18 @@
 		variable _homedwfs 0
 	}
     }
+    proc ::updateWFSPowered args {
+	if { ![set ::mega::poweredwfs [expr $::mega::WFSCamPwr && $::mega::WFSPleoraPwr]] } {
+	    set ::mega::homedk     0
+	    set ::mega::homedwfs   0
+	}
+    }
     trace variable ::mega::WFSStatusBits w ::updateWFS
     trace variable ::mega::wfsMHomed     w ::updateWFSHomed
     trace variable ::mega::wfsFHomed     w ::updateWFSHomed
     trace variable ::mega::homedk        w ::updateWFSHomed
+    trace variable ::mega::WFSCamPwr	 w ::updateWFSPowered
+    trace variable ::mega::WFSPleoraPwr	 w ::updateWFSPowered
 
     msg_srvproc PMACMEGA wfspower { onoff } {
 	if { $onoff } { set onoff on
@@ -53,17 +63,11 @@
 	    on	{
 		set ::mega::WFSCamPwr    1
 		set ::mega::WFSPleoraPwr 1
-
-		set ::mega::poweredwfs 1
-		    }
+	    }
 
 	    off	{
 		set ::mega::WFSCamPwr    0
 		set ::mega::WFSPleoraPwr 0
-
-		set ::mega::poweredwfs 0
-		set ::mega::homedk     0
-		set ::mega::homedwfs   0
 	    }
 
 	    default {

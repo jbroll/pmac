@@ -35,39 +35,57 @@ source $top/mmirs/wheelpair.tcl
 
     }
 
-    msg_srvcoro PMACMEGA tbscan {} {
-catch {
+    msg_srvcoro PMACMEGA  scant { } { tbscan t }
+    msg_srvcoro PMACMEGA  scanb { } { tbscan b }
+
+    msg_srvcoro PMACMEGA tbscan { { which {} } } {
 	starbase_read Filters $::env(runlib)/filterdb.tab
+
+	set top [expr { $which eq "top" || $which eq {} }]
+	set bot [expr { $which eq "bot" || $which eq {} }]
 
 	set ::mega::BarcodePwr 1 
 	after  1000
 
-	starbase_new NIKT { NAME pos }
-	starbase_new NIKB { NAME pos }
+	set cs {}
+	if { $top } {
+	    starbase_new NIKT { NAME pos }
+	    starbase_new SERT { NAME pos }
+	    starbase_new ID_T { NAME pos }
+	    lappend $cs top
+	}
 
-	starbase_new SERT { NAME pos }
-	starbase_new SERB { NAME pos }
+	if { $bot } {
+	    starbase_new SERB { NAME pos }
+	    starbase_new NIKB { NAME pos }
+	    starbase_new ID_B { NAME pos }
+	    lappend $cs bot
+	}
 
-	starbase_new ID_T { NAME pos }
-	starbase_new ID_B { NAME pos }
 
 	set barcodes {}
 
-	::pmac::cs-try mega { top bot }  {
+	::pmac::cs-try mega $cs {
 	    for {set fnum 1} {$fnum <= 5} {incr fnum} {
-		topWheel bcr$fnum NoWait
-		botWheel bcr$fnum NoWait
+		if { $top } { topWheel bcr$fnum NoWait }
+		if { $bot } { botWheel bcr$fnum NoWait }
 
-	        ::pmac::cs-while-not-done mega top bot
+	        ::pmac::cs-while-not-done mega {*}$cs
 
 
 		set ::X 1; after 1000 "set ::X 0"; vwait ::X 	;# This is so the simulator works!
 
 		foreach w { t b } W { T B } bcr { 1 2 } {
+		    if { $w eq "t" && !$top } { continue } 
+		    if { $w eq "b" && !$bot } { continue } 
+
 		    set bar [msg_cmd MAGMBCR "barcode$bcr read" 10000]
 
 		    if { $bar eq "bad read" || $bar eq  "no read" } {
-			set name open
+			set name emp
+			set nick open
+
+			starbase_rowapp NIK$W -1 [list $nick   $name]
 		    } else {
 			lassign [lindex [starbase_select Filters { fullname nickname serial# }	\
 						  where { $barcode == $bar } use bar] 0] 		\
@@ -94,14 +112,17 @@ catch {
 	
 	set ::mega::BarcodePwr 0
 
-	starbase_write ID_T /data/mmti/etc/mega/topWheel_flt.tab
-	starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
+	if { $top } {
+	    starbase_write SERT /data/mmti/etc/mega/topWheel_ser.tab
+	    starbase_write ID_T /data/mmti/etc/mega/topWheel_flt.tab
+	    starbase_write NIKT /data/mmti/etc/mega/topWheel_nick.tab
+	}
 
-	starbase_write SERT /data/mmti/etc/mega/topWheel_ser.tab
-	starbase_write SERB /data/mmti/etc/mega/botWheel_ser.tab
+	if { $bot } {
+	    starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
+	    starbase_write SERB /data/mmti/etc/mega/botWheel_ser.tab
+	    starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
+	}
 
-	starbase_write NIKT /data/mmti/etc/mega/topWheel_nick.tab
-	starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
-} reply; puts $reply
     }
 

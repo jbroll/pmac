@@ -9,6 +9,10 @@ defn plc exopsuretime { } {
 	    [timeleft] = p2
 	endif
     endif
+
+    if ( [exposeMode] > 0 ) 
+	[elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+    endif
 }
 
 defn plc IndexButtons { } {

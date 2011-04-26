@@ -299,11 +299,19 @@ proc ::pmac::server { option setup server pmac } {
 		append  AxisArgs "\$$Axis "
 		append  CSAxArgs "$cName$Axis \$$Axis "
 
+		# Construct a msg command for each axis motion.  It is a coroutine so that
+		# motions will execute in parallel and preserve a simple logic and 
+		# error return path to the caller.
+		#
 		msg_srvcoro $PSERV [list $cName$Axis $cName$Axis-proc] { desired args } [subst {
 		    if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
 
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis \$desired wait {*}\$args }
 		}]
+
+		# Construct a global command for each axis motion.  Callable from any interal 
+		# routine, including the above msg entry point.
+		#
 		proc ::$cName$Axis [list desired { wait wait } [list type [::preprocess::${cName}${Axis}MoveType]]] [subst {
 		    if { \$desired eq "home" } {
 			pmac::home $setup $cName $Axis
@@ -321,6 +329,9 @@ proc ::pmac::server { option setup server pmac } {
 			::pmac::cs-while-not-done $setup $cName
 		    }
 		}]
+
+		# Construct a proc to check if a move is OK
+		#
 		proc ::$cName$Axis-check [list $Axis [list type [::preprocess::${cName}${Axis}MoveType]]] [subst {
 		    try {
 			if { \$$Axis eq "home" } {
@@ -338,7 +349,7 @@ proc ::pmac::server { option setup server pmac } {
 			    }
 			    default {
 				if { abs(\$::${setup}::${cName}${Axis}Actual - \$$Axis) < \$::${setup}::${cName}${Axis}Tol } {
-				    puts "$Axis : null move to \$$Axis requested"
+				    puts "$cName$Axis : null move to \$$Axis requested"
 				    return 0
 				}
 			    }
@@ -495,6 +506,7 @@ proc ::pmac::server { option setup server pmac } {
 				upvar ::${setup}::${cName}\${Axis}Pos Pos
 				upvar ::${setup}::${cName}\${Axis}Tol Tol
 
+
 				if { abs(\$Pos - \[set \$Axis]) >= \$Tol } {
 				    set null 0
 				}
@@ -517,13 +529,9 @@ proc ::pmac::server { option setup server pmac } {
 	    trace variable ::${setup}::${cName}Error w "::seterrmsg $setup $cName ${cName}ErrMsg"
 	}
 
-	    msg_srvproc $PSERV abort { cs } [subst {
-		pmac::abort \$cs
-
-		set ::${setup}::\${cs}Busy   0
-		set ::${setup}::\${cs}Done   1
-
-		return {}
+	    msg_srvproc $PSERV abort { args } [subst {
+		pmac::abort {*}\$args
+		csclear {*}\$args
 	    }]
 	    msg_srvproc $PSERV csclear { cs } [subst {
 		catch { rename \[set ::\${cs}Handler] {} }

@@ -35,9 +35,9 @@ proc wheel { c w params tab } {
 		foreach { x y } [rt $radius $WHEEL] break
 
 		$shape $c $x $y $sx $sy -rot [expr atan2($x,$y)/$DEG2RAD] -fill [lindex $color $row-1] -outline $outline
-		if { $text && $NAME ne "open" } { txti $c {*}[rt [expr $radius] $WHEEL] $server:${w}Name$n,$NAME }
+		if { $text && $NAME ne "open" } { txti $c {*}[rt [expr $radius] $WHEEL] $server:${w}Name$n,$NAME -font { default 12 } }
 	    }
-	    txti $c 0 0 $server:${w}Name,unk -font { default 14 bold }
+	    txti $c 0 0 $server:${w}Name,unk -font { default 18 bold }
 	}
     }
 }

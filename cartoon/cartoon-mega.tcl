@@ -77,9 +77,9 @@ csys $c 0 -125 camera -scale .65 {
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 
-txti $c -30 225 $mega:exptime,0.0  -font { default 16 bold }
+txti $c -30 225 $mega:expsecs,0.0  -font { default 16 bold }
 txti $c   0 225 /                  -font { default 16 bold }
-txti $c  30 225 $mega:exptotal,0.0 -font { default 16 bold }
+txti $c  30 225 $mega:totsecs,0.0 -font { default 16 bold }
 
 
 set params {

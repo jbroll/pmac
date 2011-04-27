@@ -68,17 +68,7 @@ defn prog MoveAxisTimerstoplargeBlade {} {
 
 
 defn func largeBladeAxisPreMove {} {
-    if ( [exposeMode] > 1 ) 
-	if ( [exposeMode] = 2 )
-	    [tottimer] = 8388600
-	    [exposeMode] = 1
-	endif
-
-	[exposing] = 1
-	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607
-    endif
-
-    [shutterSync] = 0
+    [shutterSync] == 0		; Tell the small blade to go
 }
 
 defn prog MoveAxisTimerwaitsmallBlade {} {
@@ -90,12 +80,25 @@ defn prog MoveAxisTimerwaitsmallBlade {} {
 defn func smallBladeAxisPreMove {} { 
     while ( [shutterSync] = 1 ) wait
 
+    Dwell 0
+    Dwell 0
+
+    if ( [exposeMode] = 2 )			; Start the exposure
+	[tottimer]   = 8388600
+	[exposeMode] = 1
+    
+	[exptimer]   = [timeleft] * [CYCLES_PER_MSEC] - 8388607
+	[exposing]   = 1
+    endif
+
+
     if ( [shutterWait] = 1 )
-	while ( [exptimer] !=  -8388608 ) wait
+	while ( [exptimer] !=  -8388608 ) wait	; Wait for the Timer
+
 	[shutterWait]  = 0
 	if ( [exposeMode] = 0 ) 
 	    [timestop] = [tottimer]
-	    [elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+	    [elapsed]  = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
 	    [exposing] = 0
 	endif
 

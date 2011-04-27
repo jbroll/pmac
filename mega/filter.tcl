@@ -3,6 +3,7 @@ source $top/mmirs/wheelpair.tcl
 
     wheelpair mega PMACMEGA filter { top bot }
 
+    msg_publish PMACMEGA  fltnname [msg_published PMACMEGA filterName]
     msg_publish PMACMEGA tfltnname [msg_published PMACMEGA topName]
     msg_publish PMACMEGA bfltnname [msg_published PMACMEGA botName]
 

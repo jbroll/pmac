@@ -77,7 +77,8 @@
     }
 
     proc cmd-kmove { bits pos { timeout 100 } } {
-	set end [expr [clock seconds] + $timeout]
+	set time [clock seconds]
+	set end  [expr [clock seconds] + $timeout]
 
 	set ::mega::WFSSelectBits $bits
 

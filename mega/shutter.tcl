@@ -30,7 +30,7 @@
 	    foreach column $columns {
 		starbase_rowapp T -1 [list $column [set $column]]
 	    }
-	    starbase_write T /data/mmti/etc/mega/{L}Blade_ref.tab
+	    starbase_write T /data/mmti/etc/mega/${L}Blade_ref.tab
 
 	    unset T
 
@@ -116,12 +116,12 @@
 	}
     }
 
-    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
+    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 	coroutine open_short-coro autoclose science
     }
-    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
+    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 	coroutine open_short-coro autoclose guide

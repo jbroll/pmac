@@ -260,7 +260,7 @@ defn nocmd HomeDetentWheel {Axis} {
         [${Axis}DetentCurPos] = [RawPosition  ${Axis}]
 
         ; consider homed if detent difference equals home width
-        if (ABS( ([${Axis}DetentCurPos] - [${Axis}DetentPrePos]) - [${Axis}DetentHomeWid] ) < ([${Axis}DetentTol] * 2))
+        if ( ABS( ([${Axis}DetentCurPos] - [${Axis}DetentPrePos]) - [${Axis}DetentHomeWid] ) < 1 )
             [${Axis}DetentHomeStp] = 0
         else
             if ([${Axis}DetentCurPos] - [${Axis}DetentStart] > 400.0)

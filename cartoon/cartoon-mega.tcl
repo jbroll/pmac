@@ -50,7 +50,7 @@ csys $c 0 -125 camera -scale .65 {
 	    0     288
 	    387   288
 	    387  -364
-    } -scale 1 -fill $mega:largeBladeOLop@ShutterColors,black
+    } -scale 1 -fill $mega:smallBladeOLop@ShutterColors,black
 
     poly $c $mega:l,0    0 {
 	    0    -402

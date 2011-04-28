@@ -61,7 +61,7 @@ namespace eval preprocess {
 
 			    # Type long, copy X-reference to DP, Y-reference to DP+1.
 			    } else {
-				error "Don't to this use int or double"
+				error "Don't use this use int or double"
 			    }
 		    }
 		    factor	{

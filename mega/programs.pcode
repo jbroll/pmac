@@ -52,53 +52,53 @@ defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
 
-defn prog MoveAxisTimerstartlargeBlade {} {
-    call [MoveAxisAbslargeBlade]
-}
-defn prog MoveAxisTimerstoplargeBlade {} {
-    [exposeMode] = 0
-
-    ; Elapsed time is computed here because mice expects it to 
-    ; be avaliable.  It is recomputed below when the shutter
-    ; actually closes
-    ;
-    [elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
-    call [MoveAxisAbslargeBlade]
-}
-
-
 defn func largeBladeAxisPreMove {} {
-    if ( [exposeMode] > 1 ) 
-	if ( [exposeMode] = 2 )
-	    [tottimer] = 8388600
-	    [exposeMode] = 1
-	endif
-
-	[exposing] = 1
-	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607
-    endif
-
-    [shutterSync] = 0
+    [shutterSync] == 0					; Tell the small blade to go
 }
 
-defn prog MoveAxisTimerwaitsmallBlade {} {
-    [shutterWait] = 1
-
-    call [MoveAxisAbssmallBlade]
-}
-
+# Logic Bomb
+#		shutterSync	exposeMode	shutterWait
+# open_long		1		2		0
+# open_short		1		2		1
+# autoclose		1		0		1
+# pause			1		0		0
+# continue		1		1		0
+#
+# small move		0		X		X
+#
 defn func smallBladeAxisPreMove {} { 
-    while ( [shutterSync] = 1 ) wait
-
-    if ( [shutterWait] = 1 )
-	while ( [exptimer] !=  -8388608 ) wait
-	[shutterWait]  = 0
-	if ( [exposeMode] = 0 ) 
-	    [timestop] = [tottimer]
-	    [elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
-	    [exposing] = 0
+    if ( [shutterSync] = 1 )
+	if ( [shutterWait] = 1 ) 			; The shutter is going to close
+							; pre compute the elapsed.
+	    [elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
 	endif
 
+	while ( [shutterSync] = 1 ) wait		; Wait until the large blade moves
+
+	if ( [exposeMode] > 0 )				; Start/Resume the exposure now that the large 
+							; blade is moving.
+	    [exptimer]   = [timeleft] * [CYCLES_PER_MSEC] - 8388607
+
+	    if ( [exposeMode] = 2 )			; Start exposure elapsed timer
+		[tottimer]   = 8388600
+		[exposing]   = 1			; Now exposing
+		[exposeMode] = 1 - [shutterWait]	; If shutter closing (open_short) exposeMode = 0
+	    endif
+	endif
+
+
+	if ( [shutterWait] = 1 )
+	    while ( [exptimer] !=  -8388608 ) wait	; Wait for the Timer
+
+	    [shutterWait]  = 0
+
+	    if ( [exposeMode] = 0 ) 
+		[timestop] = [tottimer]
+		[elapsed]  = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+	    endif
+	endif
+
+	[exposing] = [exposeMode]			; exposeMode is 1 or 0
     endif
 }
 

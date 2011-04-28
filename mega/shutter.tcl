@@ -83,8 +83,8 @@
 	set ::mega::shutterSync 1		; # Force a small/large move sync
 
 						; # Call the small blade first
-	::smallBlade $S nowait {*}$sMode	; # so it is waiting at Sync
-	::largeBlade $L nowait {*}$lMode	
+	::smallBlade $S nowait 			; # so it is waiting at Sync
+	::largeBlade $L nowait 
 
 	::pmac::cs-while-not-done mega small large
 
@@ -111,37 +111,10 @@
     msg_srvcoro PMACMEGA { shutter shutter-proc } { small { large {} } args } {
 	if { $large eq {} } { set large $small }
 
+	set ::mega::shutterWait 0
+
 	::pmac::cs-try mega { large small } {
 	    shutter $small {} $large {}
-	}
-    }
-
-    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
-	set ::date_st0 [clock format [clock seconds]]
-	clk_set $exptime
-	coroutine open_short-coro autoclose science
-    }
-    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
-	set ::date_st0 [clock format [clock seconds]]
-	clk_set $exptime
-	coroutine open_short-coro autoclose guide
-    }
-
-    msg_srvcoro PMACMEGA autoclose { { start science } } {
-	::pmac::cs-try mega { large small } {
-	    set ::mega::largeBladeBrake 1
-	    set ::mega::smallBladeBrake 1
-	    after 100
-
-	    shutter $start TimerStart $start  {}
-
-	    shutter $start TimerStop  close  TimerWait
-	    shutter $start {}         close2 {}
-
-	    shutter-guide/cover
-
-	    set ::mega::largeBladeBrake 0
-	    set ::mega::smallBladeBrake 0
 	}
     }
 
@@ -150,7 +123,38 @@
 	clk_set $exptime
 
 	::pmac::cs-try mega { large small } {
-	    shutter science TimerStart science {}
+	    shutter science {} science {}
+	}
+    }
+
+    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
+	set ::date_st0 [clock format [clock seconds]]
+
+	clk_set $exptime
+	coroutine open_short-coro autoclose science
+    }
+    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occured in coro.
+	set ::date_st0 [clock format [clock seconds]]
+
+	clk_set $exptime
+	coroutine open_short-coro autoclose guide
+    }
+
+    msg_srvcoro PMACMEGA autoclose { { start science } } {
+	set ::mega::shutterWait 1				; # The shutter is going to close
+
+	::pmac::cs-try mega { large small } {
+	    set ::mega::largeBladeBrake 1
+	    set ::mega::smallBladeBrake 1
+	    after 100
+
+	    shutter $start {}  close  {}
+	    shutter $start {}  close2 {}
+
+	    shutter-guide/cover
+
+	    set ::mega::largeBladeBrake 0
+	    set ::mega::smallBladeBrake 0
 	}
     }
 
@@ -168,6 +172,7 @@
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
+	    after 100
 
 	    shutter close TimerStop close {}
 	    shutter-guide/cover
@@ -183,9 +188,10 @@
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
+	    after 100
 
-	    shutter reset   {}         reset   {}
-	    shutter science TimerStart science {}
+	    shutter reset   {} reset   {}
+	    shutter science {} science {}
 
 	    set ::mega::largeBladeBrake 0
 	    set ::mega::smallBladeBrake 0

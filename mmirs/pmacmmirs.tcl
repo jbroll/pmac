@@ -1,6 +1,6 @@
 #!/bin/env tclkit8.6
 #
-set top ..
+set top /data/mmti/src/pmac
 
 source $top/serv/server.tcl
 source $top/mmirs/mmirs.conf
@@ -19,8 +19,6 @@ if { $::env(HOST) eq "chomp" } {
 } else {
     set pmac pmacmmirs
 }
-
-puts $pmac
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac

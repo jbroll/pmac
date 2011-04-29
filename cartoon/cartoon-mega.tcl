@@ -27,11 +27,11 @@ grid  [canvas::init .c]
 set ::ActiveColors  { orange grey }
 set ::ShutterColors { yellow black }
 
-expstatus CCDMEGACAM
+expstatus  CCDMEGACAM
 
 set mega PMACMEGA
 
-shutter $c 0 -125 .65 $mega
+shutter $c 0 -125 .65 16 $mega
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 

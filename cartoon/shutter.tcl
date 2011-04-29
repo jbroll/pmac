@@ -1,7 +1,8 @@
 
 proc wfsx { value } { expr $value*2 }
+set ::ShutterColors { yellow black }
 
-proc shutter { c x y s mega } {
+proc shutter { c x y s f mega } {
     csys $c $x $y camera -scale $s {
 	rect $c 0    0 266 258 -fill blue
 	rect $c 0  170  64  28 -fill blue
@@ -42,7 +43,7 @@ proc shutter { c x y s mega } {
 		txti $c 0 0 "WFS" -font { times 20 }
 	    }
 	}
-	txti $c -100 0 :expstatus,None -fill red -font { default 16 bold } -anchor sw
+	txti $c -105 0 :expstatus,None -fill red -font [list default $f bold] -anchor sw
     }
 }
 

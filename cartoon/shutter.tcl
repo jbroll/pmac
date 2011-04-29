@@ -38,7 +38,7 @@ proc shutter { c x y s mega } {
 	} -scale 1 -fill $mega:largeBladeOLop@ShutterColors,black
 
 	csys $c 460 0 wfs -scale { -1 1 } {
-	    rect $c $mega:wfsMActual!wfsx,0 0 250 250 -fill orange {
+	    rect $c $mega:m!wfsx,0 0 250 250 -fill orange {
 		txti $c 0 0 "WFS" -font { times 20 }
 	    }
 	}

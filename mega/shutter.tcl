@@ -133,7 +133,7 @@
 	    set ::mega::smallBladeBrake 1
 	    after 100
 
-	    shutter $start TimerStart $start  {}
+	    shutter $start {} $start  {}
 
 	    shutter $start TimerStop  close  TimerWait
 	    shutter $start {}         close2 {}
@@ -150,7 +150,7 @@
 	clk_set $exptime
 
 	::pmac::cs-try mega { large small } {
-	    shutter science TimerStart science {}
+	    shutter science {} science {}
 	}
     }
 
@@ -185,7 +185,7 @@
 	    set ::mega::smallBladeBrake 1
 
 	    shutter reset   {}         reset   {}
-	    shutter science TimerStart science {}
+	    shutter science {} science {}
 
 	    set ::mega::largeBladeBrake 0
 	    set ::mega::smallBladeBrake 0

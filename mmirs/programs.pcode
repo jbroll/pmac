@@ -328,7 +328,8 @@ defn nocmd HomeDoubleFlags {Axis} {
     ; zero if we're at a minus flag
     ;
     if ([${Axis}TriggerFlagM] = 1 )
-        [HomeZ $Axis]
+	F([${Axis}FeedRate])
+	[SingleMove $Axis 5]
     endif
 
     ; max if we're at compression
@@ -382,9 +383,12 @@ defn prog HomegateValve { } [HomeDoubleFlags gateValve]
 #
 defn nocmd MoveDoubleRedundantFlags {Axis} {
     Lin Abs
+    [ChekHome      $Axis]
     [MoveInit [${Axis}Coord]]
     [ChekTriggersAgree $Axis]
 
+
+    F([${Axis}FeedRate])
     [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
     [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
 
@@ -405,14 +409,6 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 	endif
     endif
 
-    ; Moving from open (or near open) past the Baffle 
-    ; requires a check to see if the switch works.
-    ;
-    if ( [${Axis}Actual]  < 1.0			\
-     and [${Axis}Desired] > [BafflePos]		\
-     and [BaffleOverride] = 0 )
-	[SingleMove $Axis 1.0]
-    endif
 
     if ( [${Axis}Actual]  < [BafflePos]-0.5	\
      and [${Axis}Desired] > [BafflePos]    	\
@@ -427,6 +423,7 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
     if ( [${Axis}Actual]  < [BafflePos]		\
      and [${Axis}Desired] > [BafflePos]		\
      and [BaffleOverride] = 0 )
+	F([${Axis}FeedRate])
 	[SingleMove $Axis [BafflePos]]
 	Dwell 1000
     endif
@@ -442,23 +439,23 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
     endif
 	
 
-    p3 = [${Axis}Desired]
+    [gateValveTemp] = [${Axis}Desired]
 
     if ( [${Axis}Actual]  < [${Axis}TriggerNear]	\
      and [${Axis}Desired] > [${Axis}TriggerNear] ) 
-	p3 = [${Axis}TriggerNear]
+	[gateValveTemp] = [${Axis}TriggerNear]
     endif
     if ( [${Axis}Actual]  > ([${Axis}TriggerMax] - [${Axis}TriggerNear])	\
      and [${Axis}Desired] < ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
-	p3 = ([${Axis}TriggerMax] - [${Axis}TriggerNear])
+	[gateValveTemp] = ([${Axis}TriggerMax] - [${Axis}TriggerNear])
     endif
 
     ; Moves to and within the middle can be fast
     ; NB: funky pmac comparisons!
     ;
-    if ( p3 !> [${Axis}TriggerNear]				\
-     and p3 !< ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
-        [SingleMove $Axis p3]
+    if ( [gateValveTemp] !> [${Axis}TriggerNear]				\
+     and [gateValveTemp] !< ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
+        [SingleMove $Axis [gateValveTemp]]
     endif
 	
     ; Not Arrived?
@@ -466,19 +463,24 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
     if ( [${Axis}Desired] > [${Axis}TriggerNear]		\
       or [${Axis}Desired] < ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
 
-	; Desired == 0 or Desired == 165 means special open of close move.
+[dbg1] == 666
+[dbg2] == [gateValveDesired]
+
+	; Desired == 0 or Desired == 169 means special open of close move.
 	;
 	if ( [${Axis}Desired] = 0 or [${Axis}Desired] = [${Axis}TriggerMax] )
 	    RAPID ABS
+[dbg3] == 667
 
 	    [${Axis}TriggerMove] = 1
 	    [${Axis}iFlagMode  ] = [${Axis}iFlagMode] | DLR#020000
 
 	    if ( [${Axis}Desired] = 0 ) 
+[dbg4] == 668
 		; move to open
 		;
-		[${Axis}TriggerDesired] = -1
-		[${Axis}TriggerPostMv ] = -1
+		[${Axis}TriggerDesired] = -3
+		[${Axis}TriggerPostMv ] = -4
 
 		if ( [${Axis}TriggerFlagM] = 0 )
 		     [${Axis}iHomeFlag] = [MHomeLimFlag]
@@ -486,10 +488,11 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 		endif
         	PSET [${Axis}AxisLetter](0)
 	    else
+[dbg5] == 669
 		; Move to CLOSE
 		;
 		[${Axis}TriggerDesired] = [${Axis}TriggerMax] + 2
-		[${Axis}TriggerPostMv ] = ABS([${Axis}TriggerPostMv])
+		[${Axis}TriggerPostMv ] = 1
 
 		if ([${Axis}TriggerFlagP] = 0)
 		    [${Axis}iHomeFlag] = [PHomeLimFlag]
@@ -506,6 +509,7 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 		endif
 	    endif
 	else
+[dbg6] == 670
 	    ; Move around in the end zone at end zone speed.
 	    ;
 	    F([${Axis}HomeSpeed])

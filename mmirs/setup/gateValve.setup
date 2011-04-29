@@ -1,3 +1,4 @@
+
 pmac::axdef gateValve {
     var gateValveScale     2525.0
 
@@ -68,7 +69,7 @@ pmac::axset gateValve {
 	HasTrigger    = 1
 	TriggerDir    = 1
 	TriggerNear   = 162
-	TriggerMax    = 165
+	TriggerMax    = 169
 	TriggerSCur   = 10
 	TriggerType   = 2
 	TriggerPostMv = 0.041

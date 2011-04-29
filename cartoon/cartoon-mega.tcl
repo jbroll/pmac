@@ -11,6 +11,8 @@ source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 
+source shutter.tcl
+
 source /data/mmti/src/guide/stars/expstatus.tcl
 
 namespace import canvas::rmov canvas::amov canvas::draw
@@ -29,51 +31,7 @@ expstatus CCDMEGACAM
 
 set mega PMACMEGA
 
-proc wfsx { value } { expr $value*2 }
-
-
-csys $c 0 -125 camera -scale .65 {
-    rect $c 0    0 266 258 -fill blue
-    rect $c 0  170  64  28 -fill blue
-    rect $c 0 -170  64  28 -fill blue
-
-    poly $c $mega:s,0    0 {
-	    0    -364
-	    0    -221
-	    203  -221
-	    203  -153
-	    0    -153
-	    0     153
-	    203   153
-	    203   221
-	    0     221
-	    0     288
-	    387   288
-	    387  -364
-    } -scale 1 -fill $mega:smallBladeOLop@ShutterColors,black
-
-    poly $c $mega:l,0    0 {
-	    0    -402
-	    0    -221
-	    -203 -221
-	    -203 -153
-	    0    -153
-	    0     153
-	    -203  153
-	    -203  221
-	    0     221
-	    0     403
-	    -387  403
-	    -387 -402
-    } -scale 1 -fill $mega:largeBladeOLop@ShutterColors,black
-
-    csys $c 460 0 wfs -scale { -1 1 } {
-	rect $c $mega:wfsMActual!wfsx,0 0 250 250 -fill orange {
-	    txti $c 0 0 "WFS" -font { times 20 }
-	}
-    }
-    txti $c -100 0 :expstatus,None -fill red -font { default 16 bold } -anchor sw
-}
+shutter $c 0 -125 .65 $mega
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 

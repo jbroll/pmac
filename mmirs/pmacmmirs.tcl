@@ -171,8 +171,6 @@ if { $::env(HOST) eq "chomp" } {
 	shim:next ::$wheel $where $wait Det
     }
 
-    set ::BafflePos 6
-
     msg_srvcoro PMACMMIRS dettest { wheel } { 
 	setlist {axName fullName} [$self GetAndCheck Detent Axis $wheel]
 
@@ -363,8 +361,7 @@ if { 0 } {
     msg_publish PMACMMIRS mosToggleSwitch mosToggleSwitch
     msg_publish PMACMMIRS mosDirty 	         mosDirty
 
-
-#source dewar
+    set ::BafflePos 11.5
 
 pmac::start   [lindex $argv 0] mmirs PMACMMIRS $pmac
 msg_allow  PMACMMIRS *

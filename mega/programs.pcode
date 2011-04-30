@@ -17,7 +17,6 @@ defn nocmd HomeH {Axis} {
 		; find the two closest home positions
 		[Home $Axis]
 		[${Axis}HomeH_Rd] = [${Axis}PosCapture]
-		[dbg0] = [${Axis}HomeH_Rd]
 
 		[Home $Axis]
 		[${Axis}HomeH_Rd] = ([${Axis}PosCapture] - [${Axis}HomeH_Rd]) / 200.0
@@ -53,7 +52,7 @@ defn prog HomebotWheel { } [HomeH botWheel]
 
 
 defn prog MoveAxisTimerstoplargeBlade {} {
-    [exposeMode] = 0
+    [exposeMode] = 1
 
     ; Elapsed time is computed here because mice expects it to 
     ; be avaliable.  It is recomputed below when the shutter
@@ -66,9 +65,9 @@ defn prog MoveAxisTimerstoplargeBlade {} {
 
 defn func largeBladeAxisPreMove {} {
     if ( [exposeMode] > 1 ) 
-	if ( [exposeMode] = 2 )
+	if ( [exposeMode] = 3 )
 	    [tottimer] = 8388600
-	    [exposeMode] = 1
+	    [exposeMode] = 2
 	endif
 
 	[exposing] = 1
@@ -80,6 +79,7 @@ defn func largeBladeAxisPreMove {} {
 
 defn prog MoveAxisTimerwaitsmallBlade {} {
     [shutterWait] = 1
+    [exposeMode]  = 1
 
     call [MoveAxisAbssmallBlade]
 }
@@ -87,15 +87,18 @@ defn prog MoveAxisTimerwaitsmallBlade {} {
 defn func smallBladeAxisPreMove {} { 
     while ( [shutterSync] = 1 ) wait
 
-    if ( [shutterWait] = 1 )
-	while ( [exptimer] !=  -8388608 ) wait
-	[shutterWait]  = 0
-	if ( [exposeMode] = 0 ) 
+    if ( [exposeMode] > 0 )
+	if ( [shutterWait] = 1 )
+	    while ( [exptimer] !=  -8388608 ) wait
+	    [shutterWait]  = 0
+	endif
+
+	if ( [exposeMode] = 1 ) 
 	    [timestop] = [tottimer]
 	    [elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
 	    [exposing] = 0
-	endif
 
+	    [exposeMode] = 0
+	endif
     endif
 }
-

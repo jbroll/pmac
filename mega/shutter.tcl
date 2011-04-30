@@ -109,6 +109,8 @@
     }
 
     msg_srvcoro PMACMEGA { shutter shutter-proc } { small { large {} } args } {
+	set exposeMode 0
+
 	if { $large eq {} } { set large $small }
 
 	::pmac::cs-try mega { large small } {
@@ -117,11 +119,17 @@
     }
 
     msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
+	set ::mega::exposing   0
+	set ::mega::exposeMode 3
+
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 	coroutine open_short-coro autoclose science
     }
     msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
+	set ::mega::exposing   0
+	set ::mega::exposeMode 3
+
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 	coroutine open_short-coro autoclose guide
@@ -146,6 +154,9 @@
     }
 
     msg_srvcoro PMACMEGA open_long { exptime } {
+	set ::mega::exposing   0
+	set ::mega::exposeMode 3
+
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 
@@ -155,6 +166,8 @@
     }
 
     msg_srvcoro PMACMEGA reset {} {
+	set ::mega::exposeMode 0
+
 	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
 
 	::pmac::cs-try mega { large small } {
@@ -163,7 +176,7 @@
     }
 
     msg_srvcoro PMACMEGA pause {} {
-	set ::mega::exposeMode 0
+	set ::mega::exposeMode 2
 
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
@@ -175,16 +188,17 @@
 	    set ::mega::largeBladeBrake 0
 	    set ::mega::smallBladeBrake 0
 	}
+	set ::mega::exposeMode 2
     }
 
     msg_srvcoro PMACMEGA { cont cont-proc } { args } {
-	set ::mega::exposeMode 1
+	set ::mega::exposeMode 2
 
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
 
-	    shutter reset   {}         reset   {}
+	    shutter reset   {} reset   {}
 	    shutter science {} science {}
 
 	    set ::mega::largeBladeBrake 0
@@ -212,6 +226,7 @@
     }
 
     msg_srvcoro PMACMEGA guide {} {
+	set ::mega::exposeMode 0
 	set ::mega::guide 1
 
 	if { ![largeBlade-check guide]			\
@@ -223,6 +238,7 @@
     }
 
     msg_srvcoro PMACMEGA cover { } {
+	set ::mega::exposeMode 0
 	if { ![largeBlade-check cover] && ![smallBlade-check cover] } { return }
 
 	::pmac::cs-try mega { large small }  {

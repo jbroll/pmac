@@ -3,8 +3,6 @@
     msg_publish PMACMEGA timeleft  ::mega::timeleft 
 
     msg_srvproc PMACMEGA clk_set { exptime } {
-	set ::mega::exposing 0
-	set ::mega::exposeMode 2
 
 	set ::mega::timeleft $exptime
 	set ::mega::total    $exptime

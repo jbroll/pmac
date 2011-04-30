@@ -103,12 +103,36 @@ defn plc Monitor { cName cNumber } {
 	endif
 }
 
+defn plc EStoper {} {
+    if ( [EStop] != [EStopErrorState] )
+	[EStopped] = 0
+    endif
+
+    if ( [EStop] = [EStopErrorState] and [EStopped] = 0 ) 
+	[foreachCoord {
+	    [foreachCSMotor $cName {
+		ADDRESS #$mNumber
+		COMMAND "K"
+		[${Axis}AmpEnbl] = 0
+	    }]
+	}]
+
+	[EStopped] = 1
+    endif
+}
 
 defn plc BusyWatchdog { } {
 	; disable amp if CS not Busy and program not running
-	[foreachCoord {
-	if ( [${cName}Busy] = 0 and [${cName}Running] = 0 ) ; for CS $cName
-
+    [foreachCoord {
+	if ( [EStop] = [EStopErrorState] ) 
+	    [foreachCSMotor $cName {
+		ADDRESS #$mNumber
+		COMMAND "K"
+                [${Axis}AmpEnbl] = 0
+            }]
+	endif
+	    
+	if ( ([${cName}Busy] = 0 and [${cName}Running] = 0) or [EStop] = [EStopErrorState] ) ; for CS $cName
 	    [foreachCSMotor $cName {
 		; kill if not open loop and not amp override for motor $mName
 		if ( [${Axis}OLop] = 0 and [AmpOverride] = 0)
@@ -117,5 +141,5 @@ defn plc BusyWatchdog { } {
 		endif
 	    }]
 	endif
-	}]
+    }]
 }

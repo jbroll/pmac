@@ -322,6 +322,7 @@ defn nocmd HomeDoubleFlags {Axis} {
     ;
     ; PRE
     ;
+    [ChekEStop      $Axis]
     [${Axis}HomeChecks]
     [HomeInit $Axis]
 
@@ -383,6 +384,7 @@ defn prog HomegateValve { } [HomeDoubleFlags gateValve]
 #
 defn nocmd MoveDoubleRedundantFlags {Axis} {
     Lin Abs
+    [ChekEStop      $Axis]
     [ChekHome      $Axis]
     [MoveInit [${Axis}Coord]]
     [ChekTriggersAgree $Axis]

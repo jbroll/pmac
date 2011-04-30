@@ -7,6 +7,8 @@ package require recv
 
 load   /data/mmti/lib/libtclsignal.so
 
+package require sha1
+
 source $top/serv/pmac.tcl
 source $top/serv/pmac-sim.tcl
 
@@ -234,6 +236,11 @@ proc ::pmac::server { option setup server pmac } {
 	    }
 	    exit
 	}
+    }
+
+    if { [pmac:command $::PMAC [preprocess::SHA1]] != $::PMAC_HASH } {
+	puts stderr "WARNING! : PMAC programs don't match!!"
+	puts stderr ""
     }
 
     set PSERV $server

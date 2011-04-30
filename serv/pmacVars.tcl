@@ -187,6 +187,7 @@ set ::PMACAxisVariables {
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
 set ::PMACGlobalVariables {
+	PVar   SHA1	       pmac
 	PVar   PosCount        pmac
 	PVar   DelayLoop       pmac
 	PVar   GatherData      pmac

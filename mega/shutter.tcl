@@ -118,6 +118,18 @@
 	}
     }
 
+    msg_srvcoro PMACMEGA open_long { exptime } {
+	set ::mega::exposing   0
+	set ::mega::exposeMode 3
+
+	set ::date_st0 [clock format [clock seconds]]
+	clk_set $exptime
+
+	::pmac::cs-try mega { large small } {
+	    shutter science {} science {}
+	}
+    }
+
     msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
 	set ::mega::exposing   0
 	set ::mega::exposeMode 3
@@ -135,16 +147,20 @@
 	coroutine open_short-coro autoclose guide
     }
 
+    msg_srvproc PMACMEGA { autoclose auroclose-proc } { { start science } } {
+	coroutine autoclose-coro autoclose science
+    }
+
     msg_srvcoro PMACMEGA autoclose { { start science } } {
+	set ::mega::shutterWait 1
+
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
 	    after 100
 
-	    shutter $start {} $start  {}
-
-	    shutter $start TimerStop  close  TimerWait
-	    shutter $start {}         close2 {}
+	    shutter $start {}  close  {}
+	    shutter $start {}  close2 {}
 
 	    shutter-guide/cover
 
@@ -153,19 +169,8 @@
 	}
     }
 
-    msg_srvcoro PMACMEGA open_long { exptime } {
-	set ::mega::exposing   0
-	set ::mega::exposeMode 3
-
-	set ::date_st0 [clock format [clock seconds]]
-	clk_set $exptime
-
-	::pmac::cs-try mega { large small } {
-	    shutter science {} science {}
-	}
-    }
-
     msg_srvcoro PMACMEGA reset {} {
+	set ::mega::exposing   0
 	set ::mega::exposeMode 0
 
 	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
@@ -176,13 +181,13 @@
     }
 
     msg_srvcoro PMACMEGA pause {} {
-	set ::mega::exposeMode 2
+	set ::mega::exposeMode 1
 
 	::pmac::cs-try mega { large small } {
 	    set ::mega::largeBladeBrake 1
 	    set ::mega::smallBladeBrake 1
 
-	    shutter close TimerStop close {}
+	    shutter close {} close {}
 	    shutter-guide/cover
 
 	    set ::mega::largeBladeBrake 0

@@ -51,18 +51,6 @@ defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
 
-defn prog MoveAxisTimerstoplargeBlade {} {
-    [exposeMode] = 1
-
-    ; Elapsed time is computed here because mice expects it to 
-    ; be avaliable.  It is recomputed below when the shutter
-    ; actually closes
-    ;
-    [elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
-    call [MoveAxisAbslargeBlade]
-}
-
-
 defn func largeBladeAxisPreMove {} {
     if ( [exposeMode] > 1 ) 
 	if ( [exposeMode] = 3 )
@@ -70,18 +58,16 @@ defn func largeBladeAxisPreMove {} {
 	    [exposeMode] = 2
 	endif
 
-	[exposing] = 1
 	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607
+	[exposing] = 1
+    endif
+
+    if ( [shutterWait] = 1 )
+	[elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
+	[exposeMode] = 1
     endif
 
     [shutterSync] = 0
-}
-
-defn prog MoveAxisTimerwaitsmallBlade {} {
-    [shutterWait] = 1
-    [exposeMode]  = 1
-
-    call [MoveAxisAbssmallBlade]
 }
 
 defn func smallBladeAxisPreMove {} { 
@@ -91,13 +77,15 @@ defn func smallBladeAxisPreMove {} {
 	if ( [shutterWait] = 1 )
 	    while ( [exptimer] !=  -8388608 ) wait
 	    [shutterWait]  = 0
+
+	    [timestop]     = [tottimer]
+	    [elapsed]      = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+
+	    [exposeMode]   = 1
 	endif
 
 	if ( [exposeMode] = 1 ) 
-	    [timestop] = [tottimer]
-	    [elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
-	    [exposing] = 0
-
+	    [exposing]   = 0
 	    [exposeMode] = 0
 	endif
     endif

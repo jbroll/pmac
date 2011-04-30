@@ -132,7 +132,7 @@ defn plc BusyWatchdog { } {
             }]
 	endif
 	    
-	if ( ([${cName}Busy] = 0 and [${cName}Running] = 0) or [EStop] = [EStopErrorState] ) ; for CS $cName
+	if ( [${cName}Busy] = 0 and [${cName}Running] = 0 ) ; for CS $cName
 	    [foreachCSMotor $cName {
 		; kill if not open loop and not amp override for motor $mName
 		if ( [${Axis}OLop] = 0 and [AmpOverride] = 0)

@@ -268,10 +268,10 @@ namespace eval preprocess {
 	    beautify
 
 	    set ::PMAC_SHA1 [sha1::sha1 $::PMAC_CODE]
-	    set ::PMAC_HASH 0x[string range $::PMAC_SHA1 0 7]
+	    set ::PMAC_HASH [string range $::PMAC_SHA1 0 7]
 
 	    append ::PMAC_CODE "\n\n; SHA1 $::PMAC_SHA1\n" 
-	    append ::PMAC_CODE "[preprocess::SHA1] = $PMAC_HASH\n"
+	    append ::PMAC_CODE "[preprocess::SHA1] = \$$::PMAC_HASH\n"
     }
 
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - #

@@ -238,8 +238,11 @@ proc ::pmac::server { option setup server pmac } {
 	}
     }
 
-    if { [pmac:command $::PMAC [preprocess::SHA1]] != $::PMAC_HASH } {
-	puts stderr "WARNING! : PMAC programs don't match!!"
+    set hash [expr 0x$::PMAC_HASH + 0]
+    set sha1 [pmac:command $::PMAC [preprocess::SHA1]]
+
+    if { $sha1 != $hash } {
+	puts stderr "WARNING! : PMAC programs don't match!! : expect 0x$::PMAC_HASH : got $sha1"
 	puts stderr ""
     }
 

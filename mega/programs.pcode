@@ -17,7 +17,6 @@ defn nocmd HomeH {Axis} {
 		; find the two closest home positions
 		[Home $Axis]
 		[${Axis}HomeH_Rd] = [${Axis}PosCapture]
-		[dbg0] = [${Axis}HomeH_Rd]
 
 		[Home $Axis]
 		[${Axis}HomeH_Rd] = ([${Axis}PosCapture] - [${Axis}HomeH_Rd]) / 200.0
@@ -52,53 +51,52 @@ defn prog HometopWheel { } [HomeH topWheel]
 defn prog HomebotWheel { } [HomeH botWheel]
 
 
-defn func largeBladeAxisPreMove {} {
-    [shutterSync] == 0					; Tell the small blade to go
-}
-
 # Logic Bomb
 #		shutterSync	exposeMode	shutterWait
-# open_long		1		2		0
-# open_short		1		2		1
-# autoclose		1		0		1
-# pause			1		0		0
-# continue		1		1		0
+# open_long		1		3		0
+# open_short		1		3		1
+# autoclose		1		1		1
+# pause			1		1		0
+# continue		1		2		0
 #
-# small move		0		X		X
+# small move		0		0		X
 #
-defn func smallBladeAxisPreMove {} { 
-    if ( [shutterSync] = 1 )
-	if ( [shutterWait] = 1 ) 			; The shutter is going to close
-							; pre compute the elapsed.
-	    [elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
+defn func largeBladeAxisPreMove {} {
+    if ( [exposeMode] > 1 ) 
+	if ( [exposeMode] = 3 )
+	    [tottimer] = 8388600
+	    [exposeMode] = 2
 	endif
 
-	while ( [shutterSync] = 1 ) wait		; Wait until the large blade moves
-
-	if ( [exposeMode] > 0 )				; Start/Resume the exposure now that the large 
-							; blade is moving.
-	    [exptimer]   = [timeleft] * [CYCLES_PER_MSEC] - 8388607
-
-	    if ( [exposeMode] = 2 )			; Start exposure elapsed timer
-		[tottimer]   = 8388600
-		[exposing]   = 1			; Now exposing
-		[exposeMode] = 1 - [shutterWait]	; If shutter closing (open_short) exposeMode = 0
-	    endif
-	endif
-
-
-	if ( [shutterWait] = 1 )
-	    while ( [exptimer] !=  -8388608 ) wait	; Wait for the Timer
-
-	    [shutterWait]  = 0
-
-	    if ( [exposeMode] = 0 ) 
-		[timestop] = [tottimer]
-		[elapsed]  = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
-	    endif
-	endif
-
-	[exposing] = [exposeMode]			; exposeMode is 1 or 0
+	[exptimer] = [timeleft] * [CYCLES_PER_MSEC] - 8388607
+	[exposing] = 1
     endif
+
+    if ( [shutterWait] = 1 )
+	[elapsed] = int((8388600 - [tottimer] + ([exptimer] + 8388607)) / [CYCLES_PER_MSEC])
+	[exposeMode] = 1
+    endif
+
+    [shutterSync] = 0
 }
 
+defn func smallBladeAxisPreMove {} { 
+    while ( [shutterSync] = 1 ) wait
+
+    if ( [exposeMode] > 0 )
+	if ( [shutterWait] = 1 )
+	    while ( [exptimer] !=  -8388608 ) wait
+	    [shutterWait]  = 0
+
+	    [timestop]     = [tottimer]
+	    [elapsed]      = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+
+	    [exposeMode]   = 1
+	endif
+
+	if ( [exposeMode] = 1 ) 
+	    [exposing]   = 0
+	    [exposeMode] = 0
+	endif
+    endif
+}

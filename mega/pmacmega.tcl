@@ -94,6 +94,6 @@ if { $::env(HOST) eq "chomp" } {
     lookup-flt t topWheel ::mega::topWheelSlot ::mega::topBusy {} {}
     lookup-flt b botWheel ::mega::botWheelSlot ::mega::botBusy {} {}
 
-    #set ::PMAC_DEBUG 1
+    set ::PMAC_DEBUG 1
 
     vwait forever

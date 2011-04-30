@@ -10,7 +10,7 @@ defn plc exopsuretime { } {
 	endif
     endif
 
-    if ( [exposeMode] > 0 ) 
+    if ( [exposeMode] > 1 ) 
 	[elapsed] = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
     endif
 }

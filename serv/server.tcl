@@ -266,6 +266,8 @@ proc ::pmac::server { option setup server pmac } {
 
 
     msg_srvproc $PSERV pmac { args } { pmac:command $::PMAC $args }
+    msg_publish $PSERV ::PMAC_SHA1
+    msg_publish $PSERV ::PMAC_HASH
 
 
 #

@@ -36,14 +36,17 @@ source $top/mmirs/wheelpair.tcl
 
     }
 
-    msg_srvcoro PMACMEGA  scant { } { tbscan t }
-    msg_srvcoro PMACMEGA  scanb { } { tbscan b }
+    msg_srvcoro PMACMEGA  scant { } { tbscan top }
+    msg_srvcoro PMACMEGA  scanb { } { tbscan bot }
 
     msg_srvcoro PMACMEGA tbscan { { which {} } } {
+
 	starbase_read Filters $::env(runlib)/filterdb.tab
 
 	set top [expr { $which eq "top" || $which eq {} }]
 	set bot [expr { $which eq "bot" || $which eq {} }]
+
+puts "TBSCAN $which : $top : $bot"
 
 	set ::mega::BarcodePwr 1 
 	after  1000
@@ -53,18 +56,21 @@ source $top/mmirs/wheelpair.tcl
 	    starbase_new NIKT { NAME pos }
 	    starbase_new SERT { NAME pos }
 	    starbase_new ID_T { NAME pos }
-	    lappend $cs top
+	    lappend cs top
 	}
 
 	if { $bot } {
-	    starbase_new SERB { NAME pos }
 	    starbase_new NIKB { NAME pos }
+	    starbase_new SERB { NAME pos }
 	    starbase_new ID_B { NAME pos }
-	    lappend $cs bot
+	    lappend cs bot
 	}
 
 
 	set barcodes {}
+
+
+puts $cs
 
 	::pmac::cs-try mega $cs {
 	    for {set fnum 1} {$fnum <= 5} {incr fnum} {
@@ -120,8 +126,8 @@ source $top/mmirs/wheelpair.tcl
 	}
 
 	if { $bot } {
-	    starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
 	    starbase_write SERB /data/mmti/etc/mega/botWheel_ser.tab
+	    starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
 	    starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
 	}
 

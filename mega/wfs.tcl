@@ -1,5 +1,6 @@
 
 
+    set ::mega::poweredwfs 0
     set ::tA 400
     msg_publish PMACMEGA tA	    tA
     msg_publish PMACMEGA k	    ::mega::k

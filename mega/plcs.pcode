@@ -1,4 +1,5 @@
 
+
 defn plc exopsuretime { } {
     if ( [exposing] = 1 )
 	p2 = ([exptimer] + 8388607) / [CYCLES_PER_MSEC]
@@ -15,11 +16,31 @@ defn plc exopsuretime { } {
     endif
 }
 
-defn plc IndexButtons { } {
-    [IndexButton topWheel]
-    [IndexButton botWheel]
-}
 
+
+
+newError ErrFilterLoad   "Filter load switch is on"
+
+defn nocmd FilterLoadMoveCheck { Axis } {
+    ; Check if the load index in on
+    ;
+    if ( [IndexToggle] = 1 and [IndicesBypass] != [MoveAxisAbs[${Axis}Coord]Wheel] ) 
+	[ProgError [${Axis}Coord] [ErrFilterLoad]]
+    endif
+}
+defn func topWheelMoveChecks {} [FilterLoadMoveCheck topWheel]
+defn func botWheelMoveChecks {} [FilterLoadMoveCheck botWheel]
+
+
+defn nocmd FilterLoadHomeCheck { Axis } {
+    ; Check if the load index in on
+    ;
+    if ( [IndexToggle] = 1 ) 
+	[ProgError [${Axis}Coord] [ErrFilterLoad]]
+    endif
+}
+defn func topWheelHomeChecks {} [FilterLoadHomeCheck topWheel]
+defn func botWheelHomeChecks {} [FilterLoadHomeCheck botWheel]
 
 defn func IndexButton  { Axis } {
     if ( [IndexToggle]        = 1	\
@@ -39,6 +60,8 @@ defn func IndexButton  { Axis } {
 		    [${Axis}Desired] = [${Axis}Desired] + [${Axis}IndexMove]
 	    endif
 
+	    [[${Axis}Coord]Done] = 0
+
 	    ; address, kill, abort, move
 	    ADDRESS &[${Axis}CNumber]
 	    COMMAND^K
@@ -50,10 +73,19 @@ defn func IndexButton  { Axis } {
 		    ; wait
 	    endwhile
 
-	    [IndicesBypass  ] = 0
+	    COMMAND^K
+	    [IndicesBypass     ] = 0
+	    [[${Axis}Coord]Busy] = 0
+
 	    [${Axis}FeedRate] = [${Axis}IndexFRBackup]
     endif
 }
+
+defn plc IndexButtons { } {
+    [IndexButton topWheel]
+    [IndexButton botWheel]
+}
+
 
 defn plc MegaInit { } {
     [topWheelEncoderEnbl]   = 1
@@ -65,6 +97,7 @@ defn plc MegaInit { } {
 
     disable plc [MegaInit]
 }
+
 defn plc MegaWatcher { } {
     if ( [topWheelEncoderEnbl] = 0 )
 	 [topWheelHomed] = 0

@@ -370,8 +370,8 @@ namespace eval preprocess {
 	    defn func RunCheckLimitStuff { } { }
 	    foreach {cName motors} $defs {
 		    foreach {mName mNumber} $motors {
-			    defn func $cName${mName}HomeChecks { } { }
-			    defn func $cName${mName}MoveChecks { } { }
+			    if { [info commands $cName${mName}HomeChecks] eq {} } { defn func $cName${mName}HomeChecks { } { } }
+			    if { [info commands $cName${mName}MoveChecks] eq {} } { defn func $cName${mName}MoveChecks { } { } }
 		    }
 	    }
 

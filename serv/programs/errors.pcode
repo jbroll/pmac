@@ -32,8 +32,6 @@ newError ErrBrakeIL        "brake interlock triggered"
 newError ErrHallIL         "hall interlock triggered"
 newError ErrEncoderIL      "encoder interlock triggered"
 
-newError ErrIndexToggled   "index switch toggled"
-
 newError ErrTimedOut       "program timed out"
 newError ErrNotRunning     "program not running"
 

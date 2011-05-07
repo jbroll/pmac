@@ -1,3 +1,4 @@
+
 defn func MultiTrigger {cName} {
 	[join [foreachCSMotor $cName \
 		{[${Axis}AxisLetter]([${Axis}TriggerDesired])^([${Axis}TriggerPostMv])}
@@ -74,7 +75,6 @@ defn prog Movefocus { } [MoveCamAbs focusCam LVDTmm]
 
 # - - - - - - - - - - - - - - - - - - - - - - #
 defn func MoveDetent {Axis} {
-    [dbg8] = 130
     ; if within flag, move out
     ;
     if ([${Axis}DetentFlag] = 1)
@@ -123,10 +123,7 @@ defn func MoveDetent {Axis} {
     [${Axis}iJogSpeed     ] = [${Axis}Scale] * [${Axis}DetentSpeed] / 1000
     [${Axis}iHomeSpeed    ] = [${Axis}Scale] * [${Axis}DetentSpeed] / 1000
 
-[dbg6] = [${Axis}DetentCalib]
-
     if ([${Axis}DetentCalib] = 1)
-    [dbg7] = 151
         [${Axis}iHomeTrig     ] = [${Axis}DetentEntTrig]
         [${Axis}TriggerDesired] = [${Axis}Actual] - (1.5 * [${Axis}DetentWidth] * [${Axis}DetentDir])
         [${Axis}TriggerPostMv ] = -0.1 * [${Axis}DetentTol] * [${Axis}DetentDir]
@@ -154,9 +151,6 @@ defn func MoveDetent {Axis} {
         [${Axis}DetentTolA] = ABS( [${Axis}DetentAwayLimA] - [${Axis}DetentNearLimA] )
         [${Axis}DetentTolB] = ABS( [${Axis}DetentAwayLimB] - [${Axis}DetentNearLimB] )
         [${Axis}DetentTol ] = ([${Axis}DetentTolA] + [${Axis}DetentTolB]) / 2.0
-    [dbg7] = 152
-    else
-    [dbg7] = 170
     endif
 
     ;
@@ -300,7 +294,9 @@ newError ErrBadTrigger "redundant triggers disagree, refusing to move"
 newError ErrOutOfBound "requested position out of safe bounds, refusing to move"
 newError ErrGValveEnbl "gate valve disabled, check mos-camera interlock"
 
+newError ErrNoLimitAtHome "gate valve mlimit not on after home to open"
 newError ErrClosing    "must be in open position to close"
+newError ErrMFlag      "Cannot open with open flag on (MLimBit). Must home!"
 newError ErrNotDown    "expected to see baffle down : switch broken?"
 newError ErrNotUp      "baffle not up cannot close"
 newError ErrBaffHome   "baffle sticky during home : DO NOT REPEAT"
@@ -318,20 +314,47 @@ defn func ChekTriggersAgree {Axis} {
 }
 
 defn nocmd HomeDoubleFlags {Axis} {
-
-    ;
-    ; PRE
-    ;
     [ChekEStop      $Axis]
     [${Axis}HomeChecks]
     [HomeInit $Axis]
 
     ; zero if we're at a minus flag
     ;
-    if ([${Axis}TriggerFlagM] = 1 )
+    if ( [${Axis}MLimBit] = 1 )
+	Lin Inc
 	F([${Axis}FeedRate])
-	[SingleMove $Axis 5]
+	[SingleMove $Axis 6]
+	[WaitForCS gate]
+
+	if ( [${Axis}MLimBit] = 1 )
+	    [ProgError [${Axis}Coord] [ErrLimitAtHome]]
+	endif
+
+        [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+        [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
+
+	Rapid Inc
+
+	; move to open
+	;
+	[${Axis}TriggerDesired] = -7
+	[${Axis}TriggerPostMv ] = -4
+
+	[${Axis}TriggerMove] = 1
+        [${Axis}iHomeTrig] = [${Axis}MHomeLimTrig]
+	[${Axis}iHomeFlag] = [MHomeLimFlag]
+
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] | DLR#020000
+	[MultiTrigger [${Axis}Coord]]
+	[${Axis}iFlagMode] = [${Axis}iFlagMode] & DLR#FDFFFF
+
+	if ( [${Axis}MLimBit] = 0 )
+	    [ProgError [${Axis}Coord] [ErrNoLimitAtHome]]
+	endif
+
+	PSET [${Axis}AxisLetter](0)
     endif
+
 
     ; max if we're at compression
     ;
@@ -342,8 +365,6 @@ defn nocmd HomeDoubleFlags {Axis} {
     ; home to plim,ulim,compress(hlim) if neither + or - flags
     ; coordinate gatevalve direction with interlock
     ;
-    [ILockGVClosing] = 1
-
     if ( [${Axis}TriggerFlagM] = 0	\
      and [GVCompressFlag] = 0 )
 	if ([${Axis}TriggerFlagP] = 0)
@@ -360,21 +381,12 @@ defn nocmd HomeDoubleFlags {Axis} {
     [${Axis}PLimPos] = [${Axis}TriggerMax]
     [ChekTriggersAgree $Axis]
 
-    ;
-    ; POST
-    ;
-    [ILockGVClosing] = 0
-
     [${Axis}Homed]      = 1
     [MoveDone  [${Axis}Coord]]
 }
 
 defn prog HomegateValve { } [HomeDoubleFlags gateValve]
 
-#TODO:
-#    if ([ILockGVEnbld] = 0 and [${Axis}Coord] = [gateValveCoord] and [${Axis}Desired] != 1)
-#        [ProgError [${Axis}Coord] [ErrGValveEnbl]]
-#    endif
 
 # M H U P
 # 1 0 ? 0 - Normal open position - U unstable.
@@ -389,18 +401,17 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
     [MoveInit [${Axis}Coord]]
     [ChekTriggersAgree $Axis]
 
-
     F([${Axis}FeedRate])
     [${Axis}iHomeSpeed  ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
     [${Axis}iJogSpeed   ] = [${Axis}Scale] * [${Axis}TriggerSpeed] / 1000
 
     ; coordinate gatevalve direction with interlock
     ;
-    if ([${Axis}Desired] > [${Axis}Actual])
-	[ILockGVClosing] = 1
-    else
-	[ILockGVClosing] = 0
-    endif
+#    if ([${Axis}Desired] > [${Axis}Actual])
+#	[ILockGVClosing] = 1
+#    else
+#	[ILockGVClosing] = 0
+#    endif
 
     ; Moving in the closing direction from a posiiton other than "open"`
     ; is bad unless BaffleOrerride.
@@ -440,7 +451,6 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 	endif
     endif
 	
-
     [gateValveTemp] = [${Axis}Desired]
 
     if ( [${Axis}Actual]  < [${Axis}TriggerNear]	\
@@ -465,32 +475,29 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
     if ( [${Axis}Desired] > [${Axis}TriggerNear]		\
       or [${Axis}Desired] < ([${Axis}TriggerMax] - [${Axis}TriggerNear]) )
 
-[dbg1] == 666
-[dbg2] == [gateValveDesired]
-
 	; Desired == 0 or Desired == 169 means special open of close move.
 	;
 	if ( [${Axis}Desired] = 0 or [${Axis}Desired] = [${Axis}TriggerMax] )
 	    RAPID ABS
-[dbg3] == 667
 
 	    [${Axis}TriggerMove] = 1
 	    [${Axis}iFlagMode  ] = [${Axis}iFlagMode] | DLR#020000
 
 	    if ( [${Axis}Desired] = 0 ) 
-[dbg4] == 668
 		; move to open
 		;
-		[${Axis}TriggerDesired] = -3
+		[${Axis}TriggerDesired] = -8
 		[${Axis}TriggerPostMv ] = -4
 
 		if ( [${Axis}TriggerFlagM] = 0 )
+		     [${Axis}iHomeTrig] = [${Axis}MHomeLimTrig]
 		     [${Axis}iHomeFlag] = [MHomeLimFlag]
 		     [MultiTrigger [${Axis}Coord]]
+		else 
+		    [ProgError [${Axis}Coord] [ErrMFlag]]
 		endif
         	PSET [${Axis}AxisLetter](0)
 	    else
-[dbg5] == 669
 		; Move to CLOSE
 		;
 		[${Axis}TriggerDesired] = [${Axis}TriggerMax] + 2
@@ -511,7 +518,6 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 		endif
 	    endif
 	else
-[dbg6] == 670
 	    ; Move around in the end zone at end zone speed.
 	    ;
 	    F([${Axis}HomeSpeed])
@@ -525,7 +531,7 @@ defn nocmd MoveDoubleRedundantFlags {Axis} {
 
     ; coordinate gatevalve direction with interlock
     ;
-    [ILockGVClosing] = 0
+    #[ILockGVClosing] = 0
 
     ;
     ; POST

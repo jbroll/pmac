@@ -95,7 +95,7 @@ namespace eval pmac {
 		pmac:error [pmac:command $::PMAC "&${number}A"]
 	    }
 	    set ::${setup}::${cs}Done 1
-	    error $message
+	    error "$cs : $message"
 	}
     }
 
@@ -133,7 +133,7 @@ namespace eval pmac {
 	} on error message {
 	    pmac:error [pmac:command $::PMAC "&${number}A"]
 	    set ::${setup}::${cs}Done 1
-	    error $message
+	    error "$cs : $message"
 	}
     }
 
@@ -226,7 +226,7 @@ namespace eval pmac {
 	}
 
 	if { $errors ne {} } {
-	    error $errors
+	    error "$errors"
 	}
     }
 
@@ -235,6 +235,10 @@ namespace eval pmac {
 
 	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]
 
+	# Not in a co-routine
+	# Handler is defined
+	# Handler has not just been que'd up.
+	#
 	if { [info coroutine] eq {} && [info commands [set ::${cName}Handler]] ne {} && [set ::[set ::${cName}Handler]] eq {} } {
 	    set ::[set ::${cName}Handler] [after idle "set ::[set ::${cName}Handler] {}; [set ::${cName}Handler]"]
 	}

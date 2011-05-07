@@ -2,6 +2,6 @@
 #
 
   msgset PMACMMIRS gateValveMLimPos -1
-  msgset PMACMMIRS gateValvePLimPos  165
+  msgset PMACMMIRS gateValvePLimPos  169
 
   msgset PMACMMIRS gateValveHomed 1

@@ -61,7 +61,8 @@ proc ::pmac::simulate { setup } {
 		set ::${setup}::${cs}${Axis}HLimBit  1
 		set ::${setup}::${cs}${Axis}ULimBit  1
 		set ::${setup}::${cs}${Axis}MLimBit  1
-		set ::${setup}::${cs}${Axis}OLop     1
+		set ::${setup}::${cs}${Axis}OLop     0
+		set ::${setup}::${cs}${Axis}Running  0
 		set ::${setup}::${cs}${Axis}Brake    0
 
 		set ::${setup}::EStop    		 0
@@ -159,6 +160,7 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}Desired	Desired
 		    upvar ::${setup}::${cs}${axis}FeedRate	FeedRate
 		    upvar ::${setup}::${cs}${axis}Commanded     Commanded
+		    upvar ::${setup}::${cs}${axis}Running       Running
 
 		    upvar ::${setup}::${cs}${axis}VelZero   	VelZero
 		    upvar ::${setup}::${cs}${axis}InPos     	InPos
@@ -183,6 +185,8 @@ proc ::pmac::simulate { setup } {
 
 		#puts stderr "Start Servo $setup $cs $axis $inc"
 
+		set Running 1
+
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
 	    }
 	    set ::${setup}::${cs}InPosition   	0
@@ -195,23 +199,28 @@ proc ::pmac::simulate { setup } {
 	    after 250 "set ::${setup}::${cs}${axis}Brake   0"
 	}
 	proc ::pmac::sim-abort { setup cs args } {
-	    catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
+	    #catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
 
-	    foreach axis $args { set ::${setup}::${cs}${axis}OLop    0 }
+	    foreach axis $args {
+		set ::${setup}::${cs}${axis}OLop    0
+		set ::${setup}::${cs}${axis}Running 0
+	    }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
-	    #puts stderr "Servo $setup $cs $axis"
+	    puts stderr "Servo $setup $cs $axis"
 
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
 		    upvar ::${setup}::${cs}${axis}Commanded Commanded
 
+		    upvar ::${setup}::${cs}${axis}OLop		OLop
 		    upvar ::${setup}::${cs}${axis}AmpEnbl	Enable
 		    upvar ::${setup}::${cs}${axis}VelZero      VelZero
 		    upvar ::${setup}::${cs}${axis}InPos          InPos
+		    upvar ::${setup}::${cs}${axis}Running      Running
 
-	    if { $Enable } {
+	    if { $Enable && $Running && !$OLop } {
 		set Actual [expr { $rotary ? mod360($Commanded) : $Commanded }]
 
 		if { abs($Actual - $Target) <= abs($inc) 
@@ -229,6 +238,22 @@ proc ::pmac::simulate { setup } {
 		    return
 		}
 	    } else {
+		if { !$Running } {
+		    set VelZero 1
+
+		    set ::${setup}::${cs}Error [preprocess::ErrNotRunning]
+		    set ::${setup}::${cs}Done 1
+
+		    return
+		}
+		if { $OLop } {
+		    set VelZero 1
+
+		    set ::${setup}::${cs}Error [preprocess::ErrOpenLoop]
+		    set ::${setup}::${cs}Done 1
+
+		    return
+		}
 		if { abs($Actual - $Commanded) >= $inc*4 } {
 		    set Actual $Target
 		    set VelZero 1

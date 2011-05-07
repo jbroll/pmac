@@ -1,6 +1,6 @@
 source $env(MSGINIT)/tel_allow.rc
 source $env(MSGINIT)/msg_allow.rc
 
-set BafflePos	6
+set BafflePos	11.5
 
 

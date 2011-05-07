@@ -242,7 +242,7 @@ proc ::pmac::server { option setup server pmac } {
     set sha1 [pmac:command $::PMAC [preprocess::SHA1]]
 
     if { $sha1 != $hash } {
-	puts stderr "WARNING! : PMAC programs don't match!! : expect 0x$::PMAC_HASH : got $sha1"
+	puts stderr "WARNING! : PMAC programs don't match!! : expect $hash : got $sha1"
 	puts stderr ""
     }
 
@@ -294,6 +294,7 @@ proc ::pmac::server { option setup server pmac } {
 	foreach { cName Axes } [set ::preprocess::[string toupper $setup]] {
 	    set cNumber [preprocess::${cName}CSNumber]
 	    set ::${cName}Handler {}
+	    set ::${setup}::${cName}BrakeTimeout 300
 	    set ::${setup}::${cName}LastDone 0
 	    trace variable ::${setup}::${cName}Done w "::pmac::cs-handle-done $setup $cName"
 
@@ -546,8 +547,7 @@ proc ::pmac::server { option setup server pmac } {
 		csclear {*}\$args
 	    }]
 	    msg_srvproc $PSERV csclear { cs } [subst {
-		catch { rename \[set ::\${cs}Handler] {} }
-		set ::\${cs}Handler {}
+		#catch { rename \[set ::\${cs}Handler] {} }
 
 		set ::${setup}::\${cs}Busy   0
 		set ::${setup}::\${cs}Done   1

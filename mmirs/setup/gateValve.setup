@@ -54,7 +54,7 @@ pmac::axset gateValve {
 
 	SkipChecks    = 1
 	HasLimits     = 1
-	HomeToMLimit  = 0
+	HomeToMLimit  = 1
 	HomeToPLimit  = 1
 	HomeToHLimit  = 1
 	HomeToULimit  = 1

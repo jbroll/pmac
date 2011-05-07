@@ -137,6 +137,7 @@ set ::PMACAxisVariables {
 	PVar   DesiredDir       pmac 
 
 	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
+	MPtr    DesiredVelocity {pmac factor}   D 0x00086 0x80
 	MPtr    CommandedCts    {pmac factor}   D 0x00088 0x80
 	MPtr    ActualCts       {pmac factor}   D 0x0008B 0x80
 	MPtr    TargetCts       {pmac factor}   D 0x000C7 0x80

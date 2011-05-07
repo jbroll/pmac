@@ -23,7 +23,7 @@
 	ERR007	"Buffer already in use"
 	ERR008	"MACRO auxiliary communications error"
 	ERR009	"Program structure error"
-	ERR010	"Both overtravel limits set"
+	ERR010	"Both overtravel limits set : Cable unplugged?"
 	ERR011	"Previous move not completed"
 	ERR012	"A motor in the CS is open loop"
 	ERR013	"A motor in the CS is not activated"

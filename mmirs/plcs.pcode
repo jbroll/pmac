@@ -1,10 +1,13 @@
 
-## - - - - - - - - - - - - - - - - - - - - - - #
-# MC
-#newError ErrILockFault "mos-camera dewars interlock fault, closing gate valve"
 
 defn plc InterlockManager { } {
-	[ILockGVClosed] = [gateValvePLimBit] & [gateValveHLimBit]
+    if ( [gateValveDesiredVelocity] !> 0 ) 
+	[ILockGVClosing] = 0
+    else 
+	[ILockGVClosing] = 1
+    endif
+
+    [ILockGVClosed]  = [gateValvePLimBit] & [gateValveHLimBit]
 }
 
 # - - - - - - - - - - - - - - - - - - - - - - #

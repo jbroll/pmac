@@ -345,6 +345,9 @@ if { 0 } {
 	msg_publish PMACMMIRS ${wheel}ID ::mmirs::${wheel}Name
     }
 
+    set ::gvalid 1
+    msg_publish PMACMMIRS gvalid gvalid
+
     set ::tA 0
     msg_publish PMACMMIRS tA tA
 
@@ -361,7 +364,8 @@ if { 0 } {
     msg_publish PMACMMIRS mosToggleSwitch mosToggleSwitch
     msg_publish PMACMMIRS mosDirty 	         mosDirty
 
-    set ::BafflePos 11.5
+    set ::mmirs::BafflePos      11.5
+    set ::mmirs::BaffleOverride 0
 
 pmac::start   [lindex $argv 0] mmirs PMACMMIRS $pmac
 msg_allow  PMACMMIRS *

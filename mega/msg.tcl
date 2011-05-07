@@ -513,22 +513,22 @@ proc msg_uplevel { code args } {
 	uplevel #0 $code $args
 }
 
-proc msg_subscribe { server name var { code {} } { update {} } { timeout {} } { sync sync } } {
+proc msg_subscribe { server name var { code {} } { update 1 } { timeout {} } { sync sync } } {
 	msg_debug CSub: $server $name
 	upvar #0 $server S
-
-	if { ![string compare $update {}] } {
-		set update 1
-	}
 
 	if { [string compare $code {}] != 0 } {
 		trace variable ::$var w [list msg_uplevel $code]
 	}
 
-	if { ![info exists S($var)] } {
+	if { ![info exists S($name)] } {
 	    set S($name) $var
 	    lappend S(+subs) [list $name $var $code $update]
 	    if { $S(up) } { catch { msg_cmd $server "sub $name $update" $timeout $sync } }
+	} else {
+	    if { $S($name) ne $var } {
+		puts stderr "msg_subscribe $server : $name already mapped to $S($name) : cannot remap to $var"
+	    }
 	}
 }
 

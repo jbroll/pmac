@@ -6,8 +6,16 @@ mega/mega-sources.tcl
 mega/megacam.tcl-junk
 mega/pmacmega
 mmirs/mmirs-sources.tcl
-mmirs/mmx
+
+engui/mmx
+engui/mcx
+engui/bbx
+
 mmirs/pmacmmirs
 pmacio/lib/
+
+cartoon/cartoon-mega
+cartoon/cartoon-mmirs
+
 junk/
 

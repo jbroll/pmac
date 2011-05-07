@@ -1,0 +1,78 @@
+#!/bin/sh
+#
+wheel=$1
+
+Type=Dex
+
+if [ "$wheel" = "" ] ; then
+    echo "uasge : wheel-test <wheel>"	1>&2
+    exit
+fi
+
+cs=`msgcmd PMACMMIRS unmap ${wheel}CSNumber`
+
+#msgset PMACMMIRS ${wheel}WheelTriggerSpeed 1
+#msgset PMACMMIRS ${wheel}WheelDetentSpeed  3
+#msgset PMACMMIRS ${wheel}WheelFeedRate     18
+
+#msgset PMACMMIRS ${wheel}WheelAccTime 200
+#msgset PMACMMIRS ${wheel}WheelAccSCur 100
+#msgset PMACMMIRS ${wheel}WheeliMaxVel 2000
+
+
+
+export MSGTIMEOUT=240
+
+echo "pos	m	h	Det	date"				| tee -a $wheel.log
+echo "---	-	-	---	----"				| tee -a $wheel.log
+
+for seed in 1 2 3 4 5 6 7 8 9 10 11  ; do
+    echo "Wheel Test $wheel - $seed"
+    randtable -s $seed < /data/mmti/etc/mmirs/${wheel}Wheel_ref.tab	\
+    | grep -v home							\
+    | (
+	    HEADER=`headline -u`
+
+	    while read $HEADER ; do
+		    NAME=`echo $NAME | awk '{ sub(/[.]/, ""); print $1 }'`
+
+		    start=$SECONDS
+		    begin=`./mmirs get ${wheel}WheelActual`
+		    echo -n "$NAME	"
+		    X=`msgcmd PMACMMIRS ${wheel}Wheel $NAME $Type`
+		    if [ "$X" != "" ] ; then
+			echo $X
+			exit 1
+		    fi
+		    finis=`./mmirs get ${wheel}WheelActual`
+
+		    time=`calc "$SECONDS - $start" | fldtotable X | headoff X%.0f`
+		    rate=`calc "abs($begin - $finis)/$time" | fldtotable X | headoff X%.2f`
+		    sleep 2
+		    P=`msgget PMACMMIRS ${wheel}WheelMLimBit`
+		    #P=1
+		    M=`msgget PMACMMIRS ${wheel}WheelHLimBit`
+
+		    A=`msgget PMACMMIRS ${wheel}WheelActual`
+
+		    Ent=`./mmirs pmac "&${cs}Q106" | fldtotable X | headoff X%.3f`
+		    Ext=`./mmirs pmac "&${cs}Q107" | fldtotable X | headoff X%.3f`
+		    Avg=`./mmirs pmac "&${cs}Q105" | fldtotable X | headoff X%.3f`
+		    Wid=`calc "abs($Ext - $Ent)"   | fldtotable X | headoff X%.3f`
+
+		    echo "$P	$M	$A	`date`	$Ent	$Ext	$Avg	$Wid	$time	$rate"		| tee -a $wheel.log
+
+		    if [ $P != 1 -o $M != 1 ] ; then
+			echo "Not in Detent?"
+			exit 1
+		    fi
+
+		    sleep 0
+	    done
+    )
+
+    if [ $? != 0 ] ; then
+	exit
+    fi
+done
+

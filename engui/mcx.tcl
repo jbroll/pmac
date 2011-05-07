@@ -4,11 +4,6 @@ package require Tk
 
 set env(PMACMEGA) $env(PMACMEGACAM)
 
-source msgstat.tcl
-source tweak.tcl
-source axisbox.tcl
-source debug.tcl
-
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 source /data/mmti/src/mmtitcl/unix.tcl
@@ -18,6 +13,14 @@ source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/msg/msg.tcl
+source /data/mmti/src/guide/stars/layout-msg.tcl
+
+source msgstat.tcl
+source estop.tcl
+source tweak.tcl
+source axisbox.tcl
+source debug.tcl
+
 
     msg_client PMACMEGA
 
@@ -56,8 +59,8 @@ layout -in . -subst {
 
 	  msg_stat PMACMEGA MEGA "puts {srvinit pmacmega restart}" 
 		= ServoClock >> = ServoClock2 >>
-		@ {     }
-		@ ::wEStop EStop -width 12
+		@ {    }
+		[estop PMACMEGA]
 	& @ {}
     }
 

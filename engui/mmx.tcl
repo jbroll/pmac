@@ -2,10 +2,6 @@
 #
 package require Tk
 
-source msgstat.tcl
-source tweak.tcl
-source axisbox.tcl
-source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
@@ -16,6 +12,15 @@ source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/msg/msg.tcl
+source /data/mmti/src/guide/stars/layout-msg.tcl
+
+source msgstat.tcl
+source estop.tcl
+source tweak.tcl
+source axisbox.tcl
+source debug.tcl
+
+
 
     msg_client PMACMMIRS
 
@@ -53,6 +58,7 @@ layout -in . -subst {
 	    . -entry.width 8
 
 	  msg_stat PMACMMIRS MMIRS "puts {srvinit pmacmmirs restart}"  = ServoClock >> = ServoClock2 >> 
+	  [estop PMACMMIRS]
 	& @ {}
     }
 
@@ -152,7 +158,7 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
 
-proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs" 2000 }
+proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs"    2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }
 
 

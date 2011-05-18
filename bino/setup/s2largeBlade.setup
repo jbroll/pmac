@@ -1,10 +1,10 @@
 
-pmac::axdef shutter2Upper {
-    var shutter2UpperScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+pmac::axdef s2largeBlade {
+    var s2largeBladeScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
 }
 
 
-pmac::axset shutter2Upper {
+pmac::axset s2largeBlade {
         Brake       ->  Y:DLR#78204,23
         AmpEnbl     ->  X:DLR#78205,14
 	

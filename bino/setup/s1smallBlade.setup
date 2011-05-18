@@ -1,10 +1,10 @@
 
-pmac::axdef shutter2Lower {
-    var shutter2LowerScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+pmac::axdef s1smallBlade {
+    var s1smallBladeScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
 }
 
 
-pmac::axset shutter2Lower {
+pmac::axset s1smallBlade {
         Brake       ->  Y:DLR#78204,23
         AmpEnbl     ->  X:DLR#78205,14
 	

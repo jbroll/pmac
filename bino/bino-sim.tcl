@@ -10,14 +10,14 @@ set ::bino::filterElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 UL
 set  ::bino::grating1ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
 set ::bino::grating1TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::bino::shutter1UpperLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::shutter1LowerLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::s1largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::s1smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set  ::bino::grating2ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
 set ::bino::grating2TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::bino::shutter2UpperLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::shutter2LowerLimits(Names)    { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::s2largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::s2smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::guide1XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::guide2XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }

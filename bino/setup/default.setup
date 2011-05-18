@@ -10,6 +10,9 @@ proc defaultVars {a} {
 
 	var ${a}PLimitFlip   1
 	var ${a}MLimitFlip  -1
+        var ${a}ULimitFlip   1
+        var ${a}HLimitFlip   1
+
 
 	var ${a}HomeToLimits "P M H"
 
@@ -34,7 +37,6 @@ pmac::axset default {
 	LimNudge     =       5
 	Tol          =       0.005
 	HasLimits    =       1
-	LimitFlip    =       1
 
 	iErrDecel    =    1024
 	iMaxVel      =      64
@@ -46,9 +48,6 @@ pmac::axset default {
 	iBigStepLim  =   41943
 	iInPosCounts =      30
 	iHoldDecel   =    6578
-
-        ULimitFlip   =	1
-        HLimitFlip   =	1
 
         MLimitMove   =	0
         PLimitMove   =	0

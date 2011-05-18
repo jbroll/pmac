@@ -47,8 +47,8 @@ proc wheelpair { setup server name wheels { cases {} } } {
 		set ::${setup}::${wheel}WheelNameS$i ${slot}-short
 		set ::${setup}::${wheel}WheelNameL$i ${slot}-long
 
-		lappend List [list ${item}-short ::${setup}::${wheel}WheelNameS$i]
-		lappend List [list ${item}-long  ::${setup}::${wheel}WheelNameL$i]
+		lappend List [list ${item}-short $item ::${setup}::${wheel}WheelNameS$i]
+		lappend List [list ${item}-long  $item ::${setup}::${wheel}WheelNameL$i]
 	     } 
 	     default {
 		lappend List [list $slot $item ::${setup}::${wheel}WheelName$i]

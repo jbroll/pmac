@@ -221,7 +221,7 @@ namespace eval pmac {
 
 	foreach cs $cslist { 
 	    if { [set error [set ::${setup}::${cs}Error]] } {
-		lappend errors $::ErrorMap($error)
+		lappend errors "$cs : $::ErrorMap($error)"
 	    }
 	}
 

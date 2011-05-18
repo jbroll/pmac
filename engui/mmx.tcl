@@ -162,9 +162,9 @@ proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs"    2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }
 
 
-cordsub PMACMMIRS mos	Wheel
+cordsub PMACMMIRS mos		Wheel
 cordsub PMACMMIRS dekker	Wheel
-cordsub PMACMMIRS grism	Wheel
+cordsub PMACMMIRS grism		Wheel
 cordsub PMACMMIRS filter1	Wheel
 cordsub PMACMMIRS filter2	Wheel
 

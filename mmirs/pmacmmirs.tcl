@@ -75,9 +75,9 @@ if { $::env(HOST) eq "chomp" } {
 
 	shim:next mosWheel-check {*}$args
     }
-    shim     mosWheel { where { wait wait } { type Det } } { detwheel     mosWheel $where $wait $type }
+    shim     mosWheel { where { wait wait } { type Dex } } { detwheel     mosWheel $where $wait $type }
     shim   grismWheel { where { wait wait } { type Det } } { detwheel   grismWheel $where $wait $type }
-    shim  dekkerWheel { where { wait wait } { type Det } } { detwheel  dekkerWheel $where $wait $type }
+    shim  dekkerWheel { where { wait wait } { type Dex } } { detwheel  dekkerWheel $where $wait $type }
     shim filter1Wheel { where { wait wait } { type Det } } { detwheel filter1Wheel $where $wait $type }
     shim filter2Wheel { where { wait wait } { type Det } } { detwheel filter2Wheel $where $wait $type }
 

@@ -17,7 +17,7 @@ source $top/mmirs/shim.tcl
 # Environment
 #
 if { $::env(HOST) eq "chomp" } {
-    set pmac pmacbino
+    set pmac pmacbinoA
 } else {
     set pmac pmacmmirs
 }

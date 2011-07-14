@@ -250,7 +250,6 @@ proc ::pmac::server { option setup server pmac } {
 
     puts "Mapping [string length $::PMAC_SCAN] vars"
 
-
     foreach { name } [array names ::PMAC_VARS] {
 	set place [lindex $::PMAC_VARS($name) 0]
 

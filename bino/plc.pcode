@@ -34,8 +34,8 @@ defn plc BinoInit {} {
 	[guide2XPWM]		= 1
 	[guideSXPWM]		= 1
 
-	Acc11IO_1	      = %DLR%0F
-	Acc11IO_1o1	      = %DLR%0F
+	[Acc11IO_1]	      = %DLR%0F
+	[Acc11IO_1o1]	      = %DLR%0F
 
 	disable plc [BinoInit]
 }

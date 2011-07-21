@@ -314,7 +314,7 @@ namespace eval preprocess {
 	 default {
 	     set mem X
 	     set off 0
-	     set bit [string map { plim 16 mlin 17 user 18 home 19 } $bit]
+	     set bit [string map { home 16 plim 17 mlim 18 user 19 } $bit]
 	 }
 	}
 

@@ -24,7 +24,7 @@ namespace eval pmac {
 
 	    ::pmac::allowset 0
 
-	    set n     350
+	    set n     300
 	    set first 0
 	    while { $first < [llength $List] } {
 		set scan [string range $Scan $first [expr $first + $n-1]]

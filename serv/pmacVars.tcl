@@ -119,7 +119,6 @@ set ::PMACAxisVariables {
 
 	PVar	LastLimPos	pmac
 
-	MStar	Brake		pmac
 	MStar	BrakeSave	pmac
 
 	DPVar	Homed           map	int
@@ -156,7 +155,7 @@ set ::PMACAxisVariables {
 	PVar   Commanded        pmac
 	PVar   Target           pmac
 
-	MStar	AmpEnbl		pmac
+	MStar	AmpEnbl		copy
 	PVar	AmpDelay	pmac
 
 	PVar    Desired         pmac

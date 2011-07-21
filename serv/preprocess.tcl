@@ -402,7 +402,7 @@ namespace eval preprocess {
 		    axset default [set preprocess::default-setup]
 
 		    # Foreach axis.
-		    foreach {mName mNumber} $motors {
+		    foreach { mName mNumber } $motors {
 			    set fullName $cName$mName
 
 			    lappend ::AllMotors $cName $cNumber $mName $mNumber
@@ -431,6 +431,7 @@ namespace eval preprocess {
 			    var ${cNumber}$aL         $fullName ;# reverse lookup
 
 			    # Generate axis pmac variables.
+			    #
 			    PMACVariables $fullName $mNumber
 
 			    lappend Motors $mName $mNumber
@@ -448,6 +449,15 @@ namespace eval preprocess {
 	    PMACVariables
 
 	    MPtr    ServoClock2     copy    X 0x00000 0x0  0 24 S
+    }
+
+    proc CSHasBrakes { cName } {
+	set reply 0
+	foreach axis [${cName}Axes] {
+	    if { [info command ::preprocess::${cName}${axis}Brake] ne {} } { set reply 1 }
+ 	}
+
+	set reply
     }
 
     variable runList  { }

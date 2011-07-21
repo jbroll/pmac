@@ -4,6 +4,31 @@ append ::PreConfigBody ""
 
 defn func PreConfig { } {
 
+	 i125 = DLR#78200
+	 i225 = DLR#78208
+	 i325 = DLR#78210
+	 i425 = DLR#78218
+	 i525 = DLR#78300
+	 i625 = DLR#78308
+	 i725 = DLR#78310
+	 i825 = DLR#78318
+	 i925 = DLR#79200
+	i1025 = DLR#79208
+	i1125 = DLR#79210
+	i1225 = DLR#79218
+	i1325 = DLR#79300
+	i1425 = DLR#79308
+	i1525 = DLR#79310
+	i1625 = DLR#79318
+	i1725 = DLR#7A200
+	i1825 = DLR#7A208
+	i1925 = DLR#7A210
+	i2025 = DLR#7A218
+	i2125 = DLR#7A300
+	i2225 = DLR#7A308
+	i2325 = DLR#7A310
+	i2425 = DLR#7A318
+
 	[PMACCardNumber] = 0
 	[SerialPortMode] = 0
 	[CtlPanelDisabl] = 1
@@ -14,6 +39,7 @@ defn func PreConfig { } {
 	[ProgListingFrm] = 2
 
 	A
+	close
 	close
 	endgather
 	delete gather
@@ -26,7 +52,7 @@ defn func PreConfig { } {
 		[${cName}Error]          =  0
 	}]
 	[foreachMotor {
-		[${Axis}Brake      ] = 0
+		[? { [info command ${Axis}Brake] ne {} } { [${Axis}Brake      ] = 0 }]
 		[${Axis}EncoderEnbl] = 1
 	}]
 

@@ -83,7 +83,6 @@ set ::PMACAxisVariables {
 	PVar	HasLimits       pmac
 	PVar	HasCamLimits    pmac
 	PVar	HomeSpeed       pmac
-	PVar	FlagSpeed       pmac
 
 	PVar	HomeOff         pmac
 	PVar	HomeAfter       pmac
@@ -119,7 +118,10 @@ set ::PMACAxisVariables {
 
 	PVar	LastLimPos	pmac
 
-	MStar	BrakeSave	pmac
+	PVar	BrakeSave	pmac
+	PVar	BrakeHeldState	pmac
+	PVar	BrakeFreeState	pmac
+
 
 	DPVar	Homed           map	int
 	DPVar	HomePos         map     double
@@ -319,7 +321,6 @@ set ::PMACGlobalVariables {
 		PVar   ${cName}BrakeTimeout	pmac
 		PVar   ${cName}BrakeOverride	pmac
 		PVar   ${cName}BrakeTmp		pmac
-
 	}]
 
 

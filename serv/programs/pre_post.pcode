@@ -3,7 +3,6 @@
 append ::PreConfigBody ""
 
 defn func PreConfig { } {
-
 	 i125 = DLR#78200
 	 i225 = DLR#78208
 	 i325 = DLR#78210
@@ -28,6 +27,56 @@ defn func PreConfig { } {
 	i2225 = DLR#7A308
 	i2325 = DLR#7A310
 	i2425 = DLR#7A318
+
+	 i103  = DLR#3501
+	 i203  = DLR#3502
+	 i303  = DLR#3503
+	 i403  = DLR#3504
+	 i503  = DLR#3505
+	 i603  = DLR#3506
+	 i703  = DLR#3507
+	 i803  = DLR#3508
+	 i903  = DLR#3509
+	i1003  = DLR#350A
+	i1103  = DLR#350B
+	i1203  = DLR#350C
+	i1303  = DLR#350D
+	i1403  = DLR#350E
+	i1503  = DLR#350F
+	i1603  = DLR#3510
+	i1703  = DLR#3511
+	i1803  = DLR#3512
+	i1903  = DLR#3513
+	i2003  = DLR#3514
+	i2103  = DLR#3515
+	i2203  = DLR#3516
+	i2403  = DLR#3517
+	i2403  = DLR#3518
+
+	 i104  = DLR#3501
+	 i204  = DLR#3502
+	 i304  = DLR#3503
+	 i404  = DLR#3504
+	 i504  = DLR#3505
+	 i604  = DLR#3506
+	 i704  = DLR#3507
+	 i804  = DLR#3508
+	 i904  = DLR#3509
+	i1004  = DLR#350A
+	i1104  = DLR#350B
+	i1204  = DLR#350C
+	i1304  = DLR#350D
+	i1404  = DLR#350E
+	i1504  = DLR#350F
+	i1604  = DLR#3510
+	i1704  = DLR#3511
+	i1804  = DLR#3512
+	i1904  = DLR#3513
+	i2004  = DLR#3514
+	i2104  = DLR#3515
+	i2204  = DLR#3516
+	i2304  = DLR#3517
+	i2404  = DLR#3518
 
 	[PMACCardNumber] = 0
 	[SerialPortMode] = 0

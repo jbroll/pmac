@@ -28,11 +28,6 @@ source debug.tcl
 layout.register msg_stat -positional 3
 set mosBrakeOverride    0
 
-proc iota { fr to { in 1 } } {
-    for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
-    set res
-}
-
 
 proc update-names { axis args } {
     [set ::L$axis] configure -values [set ::${axis}Names]

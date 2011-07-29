@@ -5,7 +5,7 @@ lappend auto_path /data/mmti/tcl
 
 msg_client BINO
 
-if { [catch { msg_cmd BINO "grating-changer $argv" 180000 } reply] } {
+if { [catch { msg_cmd BINO "filter-changer $argv" 180000 } reply] } {
 	puts $errorInfo
 } else {
 	puts $reply

@@ -1,0 +1,17 @@
+#!/data/mmti/bin/tclsh8.5
+#
+
+lappend auto_path /data/mmti/tcl
+
+msg_client BINO
+
+set which [lindex $argv 0]
+set argv  [lrange $argv 1 end]
+
+if { [catch { msg_cmd BINO "grating${which}-changer $argv" 180000 } reply] } {
+	puts $errorInfo
+} else {
+	puts $reply
+}
+	
+

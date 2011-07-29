@@ -36,9 +36,9 @@ defn func ReleaseBrake { cName } {
       [? { [info command ${Axis}Brake] ne {} } {
 	[${Axis}BrakeSave] = [${Axis}Brake]
 
-	if ( [${Axis}Brake] = 0 )
-     	    [${cName}BrakeTmp]  = 1
-	    [${Axis}Brake]=1	; Release $Axis Brake
+	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )
+     	     [${cName}BrakeTmp] = 1
+	     [${Axis}Brake] = [${Axis}BrakeFreeState]	; Release $Axis Brake
 	endif
      }]
     }]
@@ -53,7 +53,7 @@ defn func ForceBrake {cName} {
   [? [CSHasBrakes $cName] {
     [foreachCSMotor $cName {
       [? { [info command ${Axis}Brake] ne {} } {
-	[${Axis}Brake] = 0; Force $Axis brake
+	[${Axis}Brake] = [${Axis}BrakeHeldState]; Force $Axis brake
       }]
     }]
   }]

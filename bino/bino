@@ -4,7 +4,13 @@
  export MSGTIMEOUT=90
 
 case $x in
-    set) msg$x  PMACBINO $*	;;
+    set)
+	if [ "$2" = "" ] ; then
+    	    msgget  PMACBINO $*	
+	else
+ 	    msg$x  PMACBINO $*
+	fi
+	;;
     get) msg$x  PMACBINO $*	;;
      *)  msgcmd PMACBINO $x $*	;;
 esac

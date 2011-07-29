@@ -22,17 +22,17 @@ proc defaultVars {a} {
 }
 
 pmac::axset default {
-	iFlagMode   =	DLR#1
-
 	iMotorActive =       1
-	Homed        =       0
+	iFlagMode   =	     1
 
-	HomeAfter    =       0
-	HomeOff      =       0
+	Homed        =       0
 
 	HomeToPLimit =       1
 	HomeToMLimit =       1
 	HomeToHLimit =       1
+
+	HomeAfter    =       0
+	HomeOff      =       0
 
 	LimNudge     =       5
 	Tol          =       0.005
@@ -53,4 +53,7 @@ pmac::axset default {
         PLimitMove   =	0
         ULimitMove   =	0
         HLimitMove   =	0
+
+	BrakeHeldState = 0
+	BrakeFreeState = 1
 }

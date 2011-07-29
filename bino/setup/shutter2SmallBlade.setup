@@ -1,0 +1,27 @@
+
+pmac::axdef shutter2SmallBlade {
+    	var shutter2SmallBladeScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+}
+
+
+pmac::axset shutter2SmallBlade {
+        AmpEnbl     ->  X:DLR#7931D,14
+	
+	iMaxVel     =     500
+	iMaxAcc     =    1200
+	iFolError   =   32000
+	iInPosBand  =    2000
+
+	iPropGain   =   20000
+	iDerivGain  =     200
+	iVelFeed    =     200
+	iIntegGain  =    2000
+
+	AccTime     =      75
+	AccSCur     =      25
+	FeedRate    =       6
+
+	HomeOff     =       1
+	HomeSpeed   =       4
+	LimNudge    =       1
+}

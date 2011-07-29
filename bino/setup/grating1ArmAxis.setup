@@ -1,38 +1,30 @@
 pmac::axdef grating1ArmAxis {
     var grating1ArmAxisScale    [expr 32786 * 1.66666666667]
+    var grating1ArmAxisHomeToLimits "M"
 }
 
 pmac::axset grating1ArmAxis {
-	Brake       ->  [::pmac::acc24 1 1 dir]
-	AmpEnbl	    ->  X:%DLR%78215,14
-
-	iMotorActive=	   1
-	iFlagAddr   =	%DLR%78210
-	iDACOut     =	%DLR%78212
-
-	iPosFeedback=	%DLR%3503
-	iVelFeedback=	%DLR%3503
+	AmpEnbl	    ->  X:%DLR%7820D,14
 
 	iMaxVel     =   1000
 	iMaxAcc     =   1200
 	iFolError   =   8000
-	iFolWarning =   8000
-	iDeadFactor =      0
 	iInPosBand  =   2000
 
 	iPropGain   =  32000
 	iDerivGain  =    200
 	iVelFeed    =    200
 	iIntegGain  =  10000
-	iIntegLim   = 419400
 
 	AccTime     =    500
 	AccSCur     =     50
-	FeedRate    =     20
+	FeedRate    =     10
 
-	HomeOff     =    295
+	HomeOff     =      2
 	HomeSpeed   =     10
 	LimNudge    =      1
+
 	HomeToPLimit=	   0
-	HomeToMLimit=	   1
+
+	iDecodeCtl  =	   7
 }

@@ -37,12 +37,38 @@ proc paste { args } {
     return $reply
 }
 
+proc limit { var w { colors { green red } } { text {} } args } {
+    foreach w [set ::$w] {
+	$w configure -background [lindex $colors [set ::$var]]
+	if { $text ne {} } {
+	    $w configure -text [lindex $text [set ::$var]]
+	}
+    }
+}
+proc lrake { var w { colors { green red } } { text {} } args } {
+    foreach w [set ::$w] {
+	$w configure -background [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]]
+	if { $text ne {} } {
+	    $w configure -text [lindex $text [expr [set ::$var] == [set ::${var}FreeState]]]
+	}
+    }
+}
+
+proc abrak { w list } {
+puts $list
+    foreach var $list {
+	set value [expr ![set ::$var]]
+	set ::$var $value
+	msg_set PMACBINO $var $value
+    }
+}
+
 
 proc axiscol { server cs axis tag } {
     subst {
 
 
-	! ::_${axis}OLop $tag -command "tweak $cs $axis" - - -
+	! ::_${axis}OLop $tag -command "tweak $server $cs $axis" - - -
 	= ${axis}Name >>                       		 - - -
 	= ${axis}Pos >>                        		 - - -
 	= ${axis}Actual >>                     		 - - -
@@ -65,7 +91,7 @@ proc axisbox { server assembly args } {
 	lappend brakes ${cs}BrakeOverride
     }
 
-    set ::${assembly}BrakeOverride 0
+    set brakes [lsort -uniq $brakes]
 
     set reply [subst {
     	. -entry.width 3 -sticky news
@@ -76,7 +102,7 @@ proc axisbox { server assembly args } {
 	& @ Actual 		  -
 	& @ Limits		  -
 	& @ Temp		  -
-	& ! ::${assembly}brk Brake -width 5 -command "abrak %w ${assembly}BrakeOverride { $brakes }" -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak %w { $brakes }" -
 	& x 			  x
 	& @ {}			  -
 	& @ {}			  -
@@ -126,7 +152,7 @@ proc axissub { server axis } {
 	 }
 	}
     }
-    msg_subscribe $server ${axis}Brake     ${axis}Brake     "limit ${axis}Brake ${axis}brk  { green red } {}"
+    msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }"
     msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"
     msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1
     msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }
@@ -135,4 +161,7 @@ proc axissub { server axis } {
 
     msg_subscribe $server ${axis}PLimPos    ${axis}PLimPos   { vformat %.3f }	1
     msg_subscribe $server ${axis}MLimPos    ${axis}MLimPos   { vformat %.3f }	1
+
+    msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1
+    msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1
 }

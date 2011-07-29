@@ -10,12 +10,9 @@ set sock [pmac:connect [lindex $argv 0]]
 
 set line 0
 
-set ::until {}
-
 proc copy:line { file sock } {
     if { [gets $file line] < 0 } {
-	if { $::until ne {} } { close stdin
-	} else  	      { exit 1 	}
+	exit 1
     }
 
     set line [string trim [regsub {;.*$} [string map { \t {} } $line] {}]]
@@ -23,19 +20,20 @@ proc copy:line { file sock } {
 
     if { [string length $line] } {
         pmac:sendline $sock $line
-	if { [catch { pmac:error [pmac:getbuf $sock { "\r" "\n" }] } reply] } {
+	if { [catch { pmac:error [pmac:getbuf $sock { \r \n \006 {} }] } reply] } {
 	    puts "$::line : $reply : $line"
 	} else {
 	    if { [string length $reply] } {
 		puts $reply
 	    }
 	}
+	flush stdout
     }
 }
 
 proc pmac:read { sock } { 
     while { [set ready [pmac:ready $sock]] } {
-	puts [pmac:getbuf $sock { "\r" "\n" }]
+	puts [pmac:getbuf $sock { \r \n \006 \n }]
     }
 
     after 5 "pmac:read $sock"

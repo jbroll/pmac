@@ -19,10 +19,7 @@ defn plc BinoInit {} {
 	[grating2slot4PinsUnLock] = 1
 
 	[grating1ArmPWM]       = 1
-	[grating1TiltPWM]      = 1
-
 	[grating2ArmPWM]       = 1
-	[grating2TiltPWM]      = 1
 
 	[maskArmPWM]          = 1
 	[maskElevPWM]         = 1
@@ -65,7 +62,7 @@ defn plc Bits {} {
 	[grating2slot1PinsAreUnLocked] = [grating2slot1PinAUnLocked] + [grating2slot1PinBUnLocked] * 2
 	[grating2slot2PinsAreUnLocked] = [grating2slot2PinAUnLocked] + [grating2slot2PinBUnLocked] * 2
 	[grating2slot3PinsAreUnLocked] = [grating2slot3PinAUnLocked] + [grating2slot3PinBUnLocked] * 2
-	[grating1slot4PinsAreUnLocked] = [grating2slot4PinAUnLocked] + [grating2slot4PinBUnLocked] * 2
+	[grating2slot4PinsAreUnLocked] = [grating2slot4PinAUnLocked] + [grating2slot4PinBUnLocked] * 2
 
 	[grating2AllPinsAreLocked    ] = [grating2slot1PinsAreLocked]      \
 				       + [grating2slot2PinsAreLocked] *  4 \

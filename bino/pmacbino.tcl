@@ -22,6 +22,11 @@ if { $::env(HOST) eq "chomp" } {
     set pmac pmacmmirs
 }
 
+  if { [lindex $argv 0] eq "-pmac" } {
+	set pmac [lindex $argv 1]
+	set argv [lrange $argv 2 end]
+  }
+
   msg_server PMACBINO
   pmac::server  [lindex $argv 0] bino PMACBINO $pmac
 
@@ -63,13 +68,6 @@ if { $::env(HOST) eq "chomp" } {
 	msg_publish PMACBINO  grating2	::bino::grating2
 	msg_publish PMACBINO  mask	::bino::mask
 
- 	pmac:command $::PMAC "i7210=7"
- 	pmac:command $::PMAC "i7216=3"
- 	pmac:command $::PMAC "i7220=0"
-
- 	pmac:command $::PMAC "i7310=7"
- 	pmac:command $::PMAC "i7320=3"
-	
 	pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
 	set ::bino::maskArmBrakeTimeout		30
@@ -80,100 +78,116 @@ if { $::env(HOST) eq "chomp" } {
 	set ::bino::grating2TiltBrakeTimeout	30
 
 	rename grating1ArmAxis  	     _grating1ArmAxis
-	rename grating1TiltAxis 	     _grating1TiltAxis
+	rename grating2ArmAxis  	     _grating2ArmAxis
+	rename grating1ArmAxis-check  	     _grating1ArmAxis-check
+	rename grating2ArmAxis-check  	     _grating2ArmAxis-check
 
-	proc grating1ArmAxis-check { where args } {
-	    set enga $::bino::grating1ArmAxisEngage
-	    set tilt $::bino::grating1TiltAxisHomed
+	proc   grating1ArmAxis        { args } { gratingArmAxis        1 {*}$args }
+	proc   grating2ArmAxis        { args } { gratingArmAxis        2 {*}$args }
+	proc   grating1ArmAxis-check  { args } { gratingArmAxis-check  1 {*}$args }
+	proc   grating2ArmAxis-check  { args } { gratingArmAxis-check  2 {*}$args }
+
+	rename grating1TiltAxis 	     _grating1TiltAxis
+	rename grating2TiltAxis 	     _grating2TiltAxis
+	rename grating1TiltAxis-check 	     _grating1TiltAxis-check
+	rename grating2TiltAxis-check 	     _grating2TiltAxis-check
+
+	proc   grating1TiltAxis       { args } { gratingTiltAxis       1 {*}$args }
+	proc   grating2TiltAxis       { args } { gratingTiltAxis       2 {*}$args }
+	proc   grating1TiltAxis-check { args } { gratingTiltAxis-check 1 {*}$args }
+	proc   grating2TiltAxis-check { args } { gratingTiltAxis-check 2 {*}$args }
+
+	proc gratingArmAxis-check { which where args } {
+	    set enga [set ::bino::grating${which}ArmAxisEngage]
+	    set tilt [set ::bino::grating${which}TiltAxisHomed]
 
 	    switch { $where } {
 		home {
 		    if { $enga } {
 			if { !$tilt } {
-			    error "Engaged flag is set cannot home arm"
+			    error "grating$which: Engaged flag is set cannot home arm"
 			} else {
-			    grating1Tilt empty
+			    grating${which}Tilt empty
 			}
 		    }
 		}
 		default {
-		    set slot [::bino::grating1-changer current]
+		    set slot [::bino::grating${which}-changer current]
 		    switch $slot {
 			empty   {
 			    set pins 0
-			    set frame $::bino::grating1FramePresent]
+			    set frame [set ::bino::grating${which}FramePresent]
 			    if { $frame } {
 				error "Cannot move arm to empty with frame on turntable"
 			    }
 			}
 			default {
-			    if { $::bino::grating1ArmAxisEngage] 		\
+			    if { [set ::bino::grating${which}ArmAxisEngage] 		\
 			     && ( $args eq "hold" || $args eq "select" ) } {
 				set pins 0
 			    } else {
-				if { [catch { set pins [set ::bino::grating1${slot}PinsAreLocked] }] } {
-				    error "Cannot move arm when not at a slot"
+				if { [catch { set pins [set ::bino::grating${which}${slot}PinsAreLocked] }] } {
+				    error "grating$which: Cannot move arm when not at a slot"
 				}
 			    }
-			    set frame [getVar grating1FramePresent]
-			    set slotx [getVar grating1${slot}Frame]
+			    set frame [set ::bino::grating${which}FramePresent]
+			    set slotx [set ::bino::grating${which}${slot}Frame]
 
 			    if { $frame && $slotx } {
-				error "Cannot move arm if frame on turntable and frame in current slot"
+				error "grating$which: Cannot move arm if frame on turntable and frame in current slot"
 			    }
 			}
 		    }
 		    if { $pins } {
-			error "Cannot move arm if pins for [grating-changer current] are not out"
+			error "grating$which: Cannot move arm if pins for [grating${which}-changer current] are not out"
 		    }
 		}
 	    }
-	    _grating1ArmAxis-check  $where {*}$args
+	    _grating${which}ArmAxis-check $where {*}$args
 	}
 
-	proc grating1TiltAxis-check { where args } {
-	    set actual $::bino::grating1ArmAxisActual
-	    set status $::bino::grating1ArmAxisName]
+	proc gratingTiltAxis-check { which where args } {
+	    set actual [set ::bino::grating${which}ArmAxisActual]
+	    set status [set ::bino::grating${which}ArmAxisName]
 
-	    switch { $status } {
-		operate -
-		select  {
-		}
+	    switch $status {
+		operate - select  { }
 		default {
-		    error "grating1 Arm not in the operate or select position"
+		    error "grating${which} Arm not in the operate or select position"
 		}
 	    }
 
-	    set arm  $::bino::grating1ArmAxisHomed
-	    if { !$enga && !$arm } {
-		error "grating1Arm not homed?"
+	    set arm  [set ::bino::grating${which}ArmAxisHomed]
+
+	    if { !$arm } {
+		error "grating${which}Arm not homed?"
 	    }
 
-	    set enga $::bino::grating1ArmAxisEngage
-	    set load $::bino::grating1ArmAxisLoad
+	    set enga [set ::bino::grating${which}ArmAxisEngage]
+	    set load [set ::bino::grating${which}ArmAxisLoad]
 
 	    if { !$load && ! $enga } {
 		error "grating arm load or engage fiducial must be set"
 	    }
 
 	    
-	    if { $::bino::grating1AllPinsAreLocked } {
-		error "all grating 1 pins must in inserted to move tilt : $::bino::grating1AllPinsAreLocked"
+	    if { [set ::bino::grating${which}AllPinsAreLocked] } {
+		error "all grating ${which} pins must in inserted to move tilt : [set ::bino::grating${which}1AllPinsAreLocked]"
 	    }
 
-	    _grating1TiltAxis-check  $where {*}$args
+	    _grating${which}TiltAxis-check  $where {*}$args
 	}
 
-	proc grating1ArmAxis  { where } { _grating1ArmAxis $where }
-	proc grating1TiltAxis { where } {
-	    _grating1TiltAxis $where
+	proc gratingArmAxis   { which where args } { _grating${which}ArmAxis $where {*}$args }
+	proc gratingTiltAxis { which where args } {
+	    _grating${which}TiltAxis $where {*}$args
 
 	    switch $where {
 		home {
-		    set frame $::bino::grating1FramePresent
+		    set frame [set ::bino::grating${which}FramePresent]
 
 		    if { !$frame } { 
-		        ::bino::grating-changer current empty
+		        ::bino::grating${which}-changer current empty
 		    }
 		}
 	    }
@@ -221,6 +235,8 @@ if { $::env(HOST) eq "chomp" } {
 	    _maskElevAxis  $where {*}$args
 	}
 	
+set ::PMAC_DEBUG 1
+
 pmac::start  [lindex $argv 0] bino PMACBINO $pmac
 msg_allow  PMACBINO *
 msg_up     PMACBINO

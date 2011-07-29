@@ -2,6 +2,12 @@
 #
 package require Tk
 
+source /data/mmti/src/mmtitcl/unix.tcl
+source /data/mmti/src/mmtitcl/handy.tcl
+source /data/mmti/src/mmtitcl/layout.tcl
+source /data/mmti/src/mmtitcl/layout-optmenu.tcl
+source /data/mmti/src/mmtitcl/template.tcl
+
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
@@ -9,11 +15,24 @@ source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
-source /data/mmti/src/mmtitcl/unix.tcl
-source /data/mmti/src/mmtitcl/handy.tcl
-source /data/mmti/src/mmtitcl/layout.tcl
-source /data/mmti/src/mmtitcl/layout-optmenu.tcl
-source /data/mmti/src/mmtitcl/template.tcl
+    set ::EStopErrorState 0
+    set ::EStop           0
+
+    proc estop { args } {
+	if { $::EStop == $::EStopErrorState } {
+	    $::wEStop configure -background red
+	} else {
+	    $::wEStop configure -background green
+	}
+    }
+
+    proc encok { args } {
+	if { !$::EncOK } {
+	    $::wEncOK configure -background red
+	} else {
+	    $::wEncOK configure -background green
+	}
+    }
 
 
 source /data/mmti/src/msg/msg.tcl
@@ -85,10 +104,10 @@ proc sidebox { g } {
 
 	    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
 	    [axisbox PMACBINO grating$g	\
-			grating${g}Arm 	[list grating${g}ArmAxis  Arm   ]	\
-			grating${g}Tilt	[list grating${g}TiltAxis Tilt  ]	\
-			shutter${g} 	[list shutter${g}Upper    Upper ]	\
-			shutter${g} 	[list shutter${g}Lower    Lower ] ]
+			grating${g} 	 [list grating${g}ArmAxis    Arm ]	\
+			grating${g}	 [list grating${g}TiltAxis   Tilt]	\
+			shutter${g}Small [list shutter${g}SmallBlade Small]	\
+			shutter${g}Large [list shutter${g}LargeBlade Large] ]
     }
 }
 
@@ -106,7 +125,7 @@ proc guiderbox { g } {
     msg_client PMACBINO
 
 
-layout -in . {
+layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 5
 
@@ -114,7 +133,7 @@ layout -in . {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> 
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ {    } @ ::wEStop EStop @ ::wEncOK EncOK ~ Safe2Move -variable Safe2Move -command safe2move
 	& @ {}
     }
 
@@ -182,7 +201,7 @@ layout -in . {
 }
 
 bind $::cmd <KeyPress-Return> {
-   set ::reply [msg_cmd PMACBINO "command $::command" 10000]
+   set ::reply [msg_cmd PMACBINO "pmac $::command" 10000]
    set ::command {}
 }
 
@@ -213,27 +232,6 @@ bind $::cmd <KeyPress-Return> {
 
 	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
     }
-    proc limit { var w { colors { green red } } { text {} } args } {
-	foreach w [set ::$w] {
-	    $w configure -background [lindex $colors [set ::$var]]
-	    if { $text ne {} } {
-		$w configure -text [lindex $text [set ::$var]]
-	    }
-	}
-    }
-    proc limit { var w { colors { green red } } { text {} } args } {
-        foreach w [set ::$w] {
-            set value [set ::$var]
-
-            if { $value ne {} } {
-                $w configure -background [lindex $colors $value]
-                if { $text ne {} } {
-                    $w configure -text [lindex $text $value]
-                }
-            }
-        }
-    }
-
     proc move { line args } {
 	foreach axis $args {
 		set where [set ::$axis$line]
@@ -245,15 +243,6 @@ bind $::cmd <KeyPress-Return> {
 	msg_cmd PMACBINO "move $command" 30000
     }
 
-    proc abrak { assembly list } {
-	set value [expr ![set ::$assembly]]
-	set ::$assembly $value
-	foreach var $list {
-	    set value [expr ![set ::$var]]
-	    set ::$var $value
-	    msg_set PMACBINO $var $value
-        }
-    }
     proc brake { list } {
 	foreach var $list {
 	    set value [expr ![set ::$var]]
@@ -311,7 +300,7 @@ bind $::cmd <KeyPress-Return> {
 proc home { axis } {
     puts "$axis home"
 
-    msg_cmd PMACBINO "$axis home" 90000
+    msg_cmd PMACBINO "$axis home" 120000
 }
 
 cordsub PMACBINO mask		ArmAxis ElevAxis
@@ -325,13 +314,22 @@ cordsub PMACBINO guide1		X Focus
 cordsub PMACBINO guide2		X Focus
 cordsub PMACBINO guideS		X Focus
 cordsub PMACBINO filter		ArmAxis ElevAxis
-cordsub PMACBINO shutter1	Upper Lower
-cordsub PMACBINO shutter2	Upper Lower
+cordsub PMACBINO shutter1Small	Blade
+cordsub PMACBINO shutter1Large	Blade
+cordsub PMACBINO shutter2Small	Blade
+cordsub PMACBINO shutter2Large	Blade
 
-trace variable maskBrakeOverride     w { limit    maskBrakeOverride    maskbrk      { green red } {} }
-trace variable grating1BrakeOverride w { limit gratingBrakeOverride grating1brk      { green red } {} }
+msg_subscribe PMACBINO EStop		EStop		estop .1
+msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
+msg_subscribe PMACBINO Safe2Move	Safe2Move	{}    .1
+
+trace variable maskBrakeOverride     w { limit    maskBrakeOverride    maskbrk       { green red } {} }
+trace variable grating1BrakeOverride w { limit grating1BrakeOverride grating1brk      { green red } {} }
+trace variable grating2BrakeOverride w { limit grating2BrakeOverride grating1brk      { green red } {} }
+
 set maskBrakeOverride    0
-set gratingBrakeOverride 0
+set grating1BrakeOverride 0
+set grating2BrakeOverride 0
 
 
 proc print { value name indx op } {

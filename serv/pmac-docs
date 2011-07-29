@@ -1,0 +1,71 @@
+#!/usr/bin/env tclkit8.5
+#
+
+source /data/mmti/src/mmtitcl/starbase.tcl
+
+namespace eval pmac {
+    proc axes { conf definition } {
+	set conf [string tolower $conf]
+
+	puts "<b>PMAC Default Values</b><br>"
+	source $::setup/default.setup
+
+	foreach { cs axes } $definition {
+	    foreach { axis motor } $axes {
+		puts "<b>PMAC Values for : $cs$axis</b><br>"
+		source $::setup/$cs$axis.setup
+
+		if { [file exists /data/mmti/etc/$conf/$cs${axis}_ref.tab] } {
+		    puts "<pre>"
+		    puts "<b>  Named axis positions</b><br>"
+		    starbase_read X /data/mmti/etc/$conf/$cs${axis}_ref.tab
+		    hdr Name Position
+		    starbase_foreachrow X -colvars {
+			row $NAME $Axis
+		    }
+		    puts "</pre>"
+		}
+	    }
+	}
+	exit
+    }
+
+    proc axset { name body } {
+	puts "<pre>"
+	puts "<b>  PMAC Variables</b><br>"
+	hdr Name Value
+	foreach line [split $body \n] {
+	    foreach { name value } [split [string map { -> = } $line] =] {
+		if { [string trim $name] eq {} } { continue } 
+		row $name $value
+	    }
+	}
+	puts "</pre>"
+    }
+
+    proc axdef { name body } {
+	puts " <pre>"
+	puts "<b>  Axis definitions</b><br>"
+
+	hdr Name Value
+	eval $body
+	puts "</pre>"
+    }
+
+    proc var { name value } {
+	row $name $value
+    }
+
+    proc row { name value } {
+	puts [string map { DLR# $ %DLR% $ } "[format %30s [string trim $name]] [format %15s [string trim $value]]"]
+    }
+    proc hdr { name value } {
+	puts " <b>"
+	row $name $value
+	puts "</b>"
+    }
+}
+
+set setup [lindex $argv 1]
+
+source [lindex $argv 0]

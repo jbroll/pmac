@@ -1,0 +1,20 @@
+#!/usr/bin/env tclkit8.6
+#
+
+lappend auto_path /data/mmti/lib/tcllib-1.13/modules /data/mmti/lib
+
+package require rest
+
+source /data/mmti/lib/tcllib-1.13/modules/rest/gdocs
+
+set name  [lindex $argv 0]
+set pass  [lindex $argv 1]
+set title [lindex $argv 2]
+set file  [lindex $argv 3]
+set mime  [lindex $argv 4]
+
+gdocs::set_static_args -token [gdocs::auth -Email $name -Passwd $pass]
+
+gdocs::upload -- [list {Content-Type application/atom+xml} [gdocs::create_doc_metadata -title $title]]  \
+                 [list "Content-Type $mime" [read [open $file]]]
+

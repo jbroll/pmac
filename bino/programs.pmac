@@ -1,0 +1,56 @@
+
+# Logic Bomb
+#		shutterSync	exposeMode	shutterWait
+# open_long		1		3		0
+# open_short		1		3		1
+# autoclose		1		1		1
+# pause			1		1		0
+# continue		1		2		0
+#
+# small move		0		0		X
+#
+defn func largeBladeAxisPreMove { cs } {
+    if ( [${cs}exposeMode] > 1 ) 
+	if ( [${cs}exposeMode] = 3 )
+	    [${cs}tottimer] = 8388600
+	    [${cs}exposeMode] = 2
+	endif
+
+	[${cs}exptimer] = [${cs}timeleft] * [CYCLES_PER_MSEC] - 8388607
+	[${cs}exposing] = 1
+    endif
+
+    if ( [${cs}shutterWait] = 1 )
+	[${cs}elapsed] = int((8388600 - [${cs}tottimer] + ([${cs}exptimer] + 8388607)) / [CYCLES_PER_MSEC])
+	[${cs}exposeMode] = 1
+    endif
+
+    [${cs}shutterSync] = 0
+}
+
+defn func smallBladeAxisPreMove { cs } { 
+    while ( [${cs}shutterSync] = 1 ) wait
+
+    if ( [${cs}exposeMode] > 0 )
+	if ( [${cs}shutterWait] = 1 )
+	    while ( [${cs}exptimer] !=  -8388608 ) wait
+	    [${cs}shutterWait]  = 0
+
+	    [${cs}timestop]     = [${cs}tottimer]
+	    [${cs}elapsed]      = int((8388600 - [${cs}tottimer]) / [CYCLES_PER_MSEC])
+
+	    [${cs}exposeMode]   = 1
+	endif
+
+	if ( [${cs}exposeMode] = 1 ) 
+	    [${cs}exposing]   = 0
+	    [${cs}exposeMode] = 0
+	endif
+    endif
+}
+
+defn func shuttter1largeBladeAxisPreMove [largeBladeAxisPreMove shutter1]
+defn func shuttter1smallBladeAxisPreMove [smallBladeAxisPreMove shutter1]
+defn func shuttter2largeBladeAxisPreMove [largeBladeAxisPreMove shutter2]
+defn func shuttter2smallBladeAxisPreMove [smallBladeAxisPreMove shutter2]
+

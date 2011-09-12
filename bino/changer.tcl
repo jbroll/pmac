@@ -66,7 +66,7 @@ oo::class create changer {
 
 	    my slot    $slot
 	    set  current  $slot
-	    set ::$command $current
+	    set ::${setup}::$command $current
 	    my save-state
 
 	    if { $hold } { my arm	hold }
@@ -165,7 +165,8 @@ oo::class create changer {
 
     method move { what where } {
 	try { 
-	    $what $where
+	    $what-check $where
+	    $what       $where
 	} on error message {
 	    pmac::cs-offline $setup {*}$cslist
 	    error $message

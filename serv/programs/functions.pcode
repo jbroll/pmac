@@ -5,6 +5,9 @@
 defn func RawPosition { Axis } {								  \
     (([${Axis}ActualCts  ] + [${Axis}BiasCts]) / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
 }
+defn func RawCounts { Axis } {								  \
+    ([${Axis}ActualCts  ] / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
+}
 
 defn func SetError { cName err } {
     if ( [${cName}Error] = [Err_ALLOK] )

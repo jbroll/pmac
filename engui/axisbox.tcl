@@ -54,15 +54,29 @@ proc lrake { var w { colors { green red } } { text {} } args } {
     }
 }
 
-proc abrak { w list } {
-puts $list
+proc abrak { ass list } {
+    set value [expr ![set ::${ass}BrakeOverride]]
+
     foreach var $list {
-	set value [expr ![set ::$var]]
-	set ::$var $value
-	msg_set PMACBINO $var $value
+	set ::${ass}BrakeOverride $value
+	msg_set PMACBINO $var     $value
     }
 }
+proc sbrak { ass list args } {
+    set over 0
 
+    foreach var $list {
+	if { [set ::$var] } { set over 1; break }
+    }
+
+    set ::${ass}BrakeOverride $over
+}
+proc xbrak { ass args } {
+    [set ::${ass}brk] configure -background [lindex { green red } [set ::${ass}BrakeOverride]]
+}
+
+proc stop { server cs   } { msg_cmd $server "abort $cs"    2000 }
+proc home { server axis } { msg_cmd $server "$axis home" 120000 }
 
 proc axiscol { server cs axis tag } {
     subst {
@@ -75,8 +89,8 @@ proc axiscol { server cs axis tag } {
 	@ ::${axis}pl " + " @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - "
 	= ${axis}MotorTemp >> - -                   -
 	! ::${axis}brk  "Held" -command "brake ${axis}Brake"   - - -
-	! ::${axis}home "Home" -command "home $axis" - - -
-	! "Stop" -command "stop $cs" - - -
+	! ::${axis}home "Home" -command "home $server $axis" - - -
+	! "Stop" -command "stop $server $cs" - - -
 					      
 	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis"
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
@@ -86,11 +100,13 @@ proc axiscol { server cs axis tag } {
     }
 }
 proc axisbox { server assembly args } {
+    set ::${assembly}BrakeOverride 0
+
     set brakes {}
     foreach { cs axes } $args {
 	lappend brakes ${cs}BrakeOverride
+	set ::${cs}BrakeOverride 0
     }
-
     set brakes [lsort -uniq $brakes]
 
     set reply [subst {
@@ -102,7 +118,7 @@ proc axisbox { server assembly args } {
 	& @ Actual 		  -
 	& @ Limits		  -
 	& @ Temp		  -
-	& ! ::${assembly}brk Brake -width 5 -command "abrak %w { $brakes }" -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak $assembly { $brakes }" -
 	& x 			  x
 	& @ {}			  -
 	& @ {}			  -
@@ -116,6 +132,12 @@ proc axisbox { server assembly args } {
 	set reply [paste $reply [axiscol $server $cs {*}$axes]]
     }
 
+
+    foreach { cs axes } $args {
+	trace variable ::${cs}BrakeOverride w "sbrak { $brakes }"
+    }
+    trace variable ::${assembly}BrakeOverride w "xbrak $assembly"
+
     #puts " ----------------------"
     #puts $reply
     #puts " ----------------------"
@@ -124,6 +146,7 @@ proc axisbox { server assembly args } {
 }
 
 proc cordsub { server cs args } {
+    msg_subscribe $server ${cs}BrakeOverride ${cs}BrakeOverride
     msg_variable  $server ${cs}BrakeOverride ${cs}BrakeOverride rw
     msg_subscribe $server ${cs}Status        ${cs}Status 
 
@@ -152,6 +175,12 @@ proc axissub { server axis } {
 	 }
 	}
     }
+
+    set ::${axis}BrakeHeldState 0
+    set ::${axis}BrakeFreeState 1
+
+    msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1
+    msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1
     msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }"
     msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"
     msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1
@@ -162,6 +191,4 @@ proc axissub { server axis } {
     msg_subscribe $server ${axis}PLimPos    ${axis}PLimPos   { vformat %.3f }	1
     msg_subscribe $server ${axis}MLimPos    ${axis}MLimPos   { vformat %.3f }	1
 
-    msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1
-    msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1
 }

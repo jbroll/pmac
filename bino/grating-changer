@@ -1,0 +1,26 @@
+#!/data/mmti/bin/tclsh8.5
+#
+
+lappend auto_path /data/mmti/tcl
+
+msg_client BINO
+
+set g $1	; shift
+
+
+case $g in 
+ 1) ;;
+ 2) ;;
+ *)
+	echo "must indicate grating 1 or 2" 1>&2
+	exit
+ ;;
+esac
+
+if { [catch { msg_cmd BINO "grating$g-changer $argv" 180000 } reply] } {
+	puts $errorInfo
+} else {
+	puts $reply
+}
+	
+

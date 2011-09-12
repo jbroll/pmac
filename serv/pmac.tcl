@@ -165,6 +165,7 @@ namespace eval pmac {
 		}
 	    }
 	}
+
 	after [expr { int($delay*1000) }]
 
 	foreach cs $args {

@@ -20,7 +20,7 @@ pmac::axset grating2ArmAxis {
 	AccSCur     =     50
 	FeedRate    =     20
 
-	HomeOff     =      5
+	HomeOff     =      2
 	HomeSpeed   =     15
 	LimNudge    =      1
 

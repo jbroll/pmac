@@ -1,6 +1,6 @@
 
 pmac::axdef maskElevAxis {
-    var maskElevAxisScale 36000
+    var maskElevAxisScale 18000
 
     var maskElevAxisHomeToLimits "P M"
 }
@@ -11,20 +11,22 @@ pmac::axset maskElevAxis {
 	iMaxVel     =   1000
 	iMaxAcc     =   1200
 	iFolError   =   7000
-	iInPosBand  =     20
+	iInPosBand  =    100
 
-	iPropGain   = 120000
+	iPropGain   =  40000
 	iDerivGain  =   1000
 	iVelFeed    =   1000
 	iIntegGain  =  20000
 
 	AccTime     =   1000
 	AccSCur     =    250
-	FeedRate    =     10
+	FeedRate    =     15
 
-	HomeOff     =      2
-	HomeAfter    =     2
-	HomeSpeed   =      5
+	HomeOff     =     24.5
+	HomeAfter    =     0
+	HomeSpeed   =     10
 
 	LimNudge    =      5
+
+ 	iDecodeCtl  =      5
 }

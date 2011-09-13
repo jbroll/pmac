@@ -13,6 +13,8 @@ proc ::pmac::simulate { setup } {
 	if { [info proc ::${setup}::sim-setup] ne "" } {
 	    ::${setup}::sim-setup
 	}
+	set ::pmac::programs([preprocess::SHA1]) "expr 0x$::PMAC_HASH + 0"
+
 	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
 	    set number [preprocess::${cs}CSNumber]
 

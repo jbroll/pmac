@@ -35,42 +35,78 @@ proc ::mega::sim-kmove { bits } {
     after 10000 "set ::mega::WFSStatusBits $bits"
 }
 
-proc ::mega::sim-largeBladeTimerStart {} {
-    set ::mega::shutterSync 0
-    set ::mega::exposing    1
-    set ::mega::exptimer [expr $::mega::timeleft * [preprocess::CYCLES_PER_MSEC] - 8388607]
+proc ::mega::largeBladeAxisPreMove { setup cs axis inc rotary } {
+	upvar ::${setup}::exposeMode	exposeMode
+	upvar ::${setup}::shutterWait	shutterWait
+	upvar ::${setup}::shutterSync	shutterSync
+	upvar ::${setup}::exptimer	exptimer
+	upvar ::${setup}::ttotimer	tottimer
+	upvar ::${setup}::exposing	exposing
+	upvar ::${setup}::elapsed	elapsed
 
-    ::pmac::sim-move mega large Abs Blade
+    if { $exposeMode > 1 } {
+	if { $exposeMode == 3 } {
+	    set tottimer   8388600
+	    set exposeMode       2
+	}
+
+	set exptimer [expr [set ::${setup}::timeleft] * [preprocess::CYCLES_PER_MSEC] - 8388607]
+	set exposing 1
+    }
+
+    if { $shutterWait } {
+	set elapsed [expr int((8388600 - $tottimer + ($exptimer + 8388607)) / [preprocess::CYCLES_PER_MSEC])]
+	set exposeMode 1
+    }
+
+    set shutterSync 0
+
+    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
 }
+proc ::mega::smallBladeAxisPreMove { setup cs axis inc rotary } {
+	upvar ::${setup}::exposeMode	exposeMode
+	upvar ::${setup}::shutterWait	shutterWait
+	upvar ::${setup}::shutterSync	shutterSync
+	upvar ::${setup}::exptimer	exptimer
+	upvar ::${setup}::ttotimer	tottimer
+	upvar ::${setup}::exposing	exposing
+	upvar ::${setup}::elapsed	elapsed
 
-proc ::mega::sim-largeBladeTimerStop {} {
-    set ::mega::shutterSync 0
-    set ::mega::exposing    0
+    while { $shutterSync } { vwait ::${setup}::shutterSync }
 
-    ::pmac::sim-move mega large Abs Blade
-}
+    if { $exposeMode > 0 } {
+	if { $shutterWait } {
+	    while { $exptimer !=  -8388608 } { vwait ::${setup}::exptimer }
+	    set shutterWait 0
 
-proc ::mega::sim-smallBladeTimerWait {} {
-    set ::mega::clockcall "::pmac::sim-move mega small Abs Blade"
+	    [timestop]     = [tottimer]
+	    [elapsed]      = int((8388600 - [tottimer]) / [CYCLES_PER_MSEC])
+
+	    [exposeMode]   = 1
+	endif
+
+	if ( [exposeMode] = 1 ) 
+	    [exposing]   = 0
+	    [exposeMode] = 0
+	endif
+    }
+
+    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
 }
 
 proc ::mega::sim-post {} {
     set cs [::preprocess::largeCSNumber]
 
-    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerstartlargeBlade]R)	::mega::sim-largeBladeTimerStart
-    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerstoplargeBlade]R)	::mega::sim-largeBladeTimerStop
-
     set cs [::preprocess::smallCSNumber]
-
-    set ::pmac::programs(&${cs}B[::preprocess::MoveAxisTimerwaitsmallBlade]R)	::mega::sim-smallBladeTimerWait
 
     set ::pmac::programs([::preprocess::WFSSelectBits]=2)	"::mega::sim-kmove 2"
     set ::pmac::programs([::preprocess::WFSSelectBits]=4)	"::mega::sim-kmove 4"
     set ::pmac::programs([::preprocess::WFSSelectBits]=8)	"::mega::sim-kmove 8"
 
     set ::mega::WFSStatusBits 	0
-    set ::mega::WFSCamPwr	1
-    set ::mega::WFSPleoraPwr	1
+
+    catch { set ::mega::WFSCamPwr	1 }	; # Must catch because ::mega::WFSPleoraPwr is not set yet.
+            set ::mega::WFSPleoraPwr	1
 
     ::mega::sim-update 250
 }

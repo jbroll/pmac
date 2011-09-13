@@ -189,7 +189,11 @@ proc ::pmac::simulate { setup } {
 
 		set Running 1
 
-		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+		if { [info commands ::preprocess::${cs}${axis}AxisPreMove] ne {} } {
+		    after idle [list ::${setup}::${cs}${axis}AxisPreMove $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+		} else {
+		    after idle [list                  ::pmac::sim-servo  $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+		}
 	    }
 	    set ::${setup}::${cs}InPosition   	0
 	}

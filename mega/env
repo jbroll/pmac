@@ -5,6 +5,7 @@ export PATH=/home/john/bin:$PATH
 export HOST=`hostname`
 
 export PMACMEGA=.:2345
+export PMACMEGACAM=.:2345
 export TOPSERV=$PMACMEGA
 export WAVESERV=$PMACMEGA
 
@@ -18,3 +19,4 @@ export MAGMBCR=.:4545
 export INSTID=1
 export Location=mag
 
+export CCDMEGACAM=.:4566

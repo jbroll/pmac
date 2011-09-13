@@ -213,9 +213,6 @@ proc ::pmac::simulate { setup } {
 	    }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
-	    puts stderr "Servo $setup $cs $axis"
-
-
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
 		    upvar ::${setup}::${cs}${axis}Commanded Commanded

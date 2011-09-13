@@ -37,9 +37,3 @@
     trace add variable ::mega::timeleft write set-expsecs
     trace add variable ::mega::elapsed write set-elapsecs
 
-
-
-if 0 {
-	set drktimer 838807
-
-}

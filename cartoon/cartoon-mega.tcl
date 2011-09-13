@@ -27,7 +27,7 @@ grid  [canvas::init .c]
 set ::ActiveColors  { orange grey }
 set ::ShutterColors { yellow black }
 
-expstatus  CCDMEGACAM
+expstatus  CCDMEGACAM expstatus
 
 set mega PMACMEGA
 

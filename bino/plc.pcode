@@ -72,3 +72,24 @@ defn plc Bits {} {
 				       + [grating2slot3PinsAreLocked] *  8 \
 				       + [grating2slot4PinsAreLocked] * 16
 }
+
+defn func exopsuretime { tag } {
+    if ( [${tag}exposing] = 1 )
+	p2 = ([${tag}exptimer] + 8388607) / [CYCLES_PER_MSEC]
+
+	if ( p2 < 0 )
+	    [${tag}timeleft] = 0
+	else
+	    [${tag}timeleft] = p2
+	endif
+    endif
+
+    if ( [${tag}exposeMode] > 1 ) 
+	[${tag}elapsed] = int((8388600 - [${tag}tottimer]) / [CYCLES_PER_MSEC])
+    endif
+}
+
+defn plc shutter1 { s1clk } { [exposuretime s1clk] }
+defn plc shutter2 { s2clk } { [exposuretime s2clk] }
+
+

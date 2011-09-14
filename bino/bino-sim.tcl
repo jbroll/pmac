@@ -1,6 +1,11 @@
 
 namespace eval bino {}
 
+set ::bino::s1clktottimer -8388608
+set ::bino::s1clkexptimer -8388608
+set ::bino::s2clktottimer -8388608
+set ::bino::s2clkexptimer -8388608
+
 set    ::bino::maskArmAxisLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
 set   ::bino::maskElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
@@ -177,5 +182,110 @@ proc ::bino::sim-setup-axis { setup cs axis } {
     }
 }
 
-proc ::bino::sim-update {} {}
+
+proc update-clk { setup tag } {
+	upvar ::${setup}::${tag}exposeMode	exposeMode
+	upvar ::${setup}::${tag}shutterWait	shutterWait
+	upvar ::${setup}::${tag}shutterSync	shutterSync
+	upvar ::${setup}::${tag}exptimer	exptimer
+	upvar ::${setup}::${tag}tottimer	tottimer
+	upvar ::${setup}::${tag}exposing	exposing
+	upvar ::${setup}::${tag}timeleft	timeleft
+	upvar ::${setup}::${tag}elapsed		elapsed
+
+    if { [catch {
+	if { [set exptimer [expr $exptimer - ($update * [preprocess::CYCLES_PER_MSEC])]] < -8388608 } {
+	    set exptimer -8388608
+	}
+	if { [set tottimer [expr $tottimer - ($update * [preprocess::CYCLES_PER_MSEC])]] < -8388608 } {
+	    set tottimer -8388608
+	}
+	
+	if { $exposing == 1 } {
+	    set p2 [expr ($exptimer + 8388607) / [preprocess::CYCLES_PER_MSEC]]
+
+	    if { $p2 < 0 } {
+		set timeleft 0
+	    } else {
+		set timeleft $p2
+	    }
+	}
+
+	if { $exposeMode >= 1 } {
+	    set elapsed [expr { int((8388600 - $tottimer) / [preprocess::CYCLES_PER_MSEC]) }]
+	}
+    } reply] } { puts $reply }
+}
+
+proc ::bino::sim-update {} {
+    update-clk bino s1clk 
+    update-clk bino s2clk 
+
+    after $update "::mega::sim-update $update"
+}
+
+proc ::bino::largeBladeAxisPreMove { tag setup cs axis inc rotary } {
+	upvar ::${setup}::${tag}exposeMode	exposeMode
+	upvar ::${setup}::${tag}shutterWait	shutterWait
+	upvar ::${setup}::${tag}shutterSync	shutterSync
+	upvar ::${setup}::${tag}exptimer	exptimer
+	upvar ::${setup}::${tag}tottimer	tottimer
+	upvar ::${setup}::${tag}exposing	exposing
+	upvar ::${setup}::${tag}elapsed	elapsed
+
+    if { $exposeMode > 1 } {
+	if { $exposeMode == 3 } {
+	    set tottimer   8388600
+	    set exposeMode       2
+	}
+
+	set exptimer [expr [set ::${setup}::timeleft] * [preprocess::CYCLES_PER_MSEC] - 8388607]
+	set exposing 1
+    }
+
+    if { $shutterWait } {
+	set elapsed [expr int((8388600 - $tottimer + ($exptimer + 8388607)) / [preprocess::CYCLES_PER_MSEC])]
+	set exposeMode 1
+    }
+
+    set shutterSync 0
+
+    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
+}
+proc ::bino::smallBladeAxisPreMove { tag setup cs axis inc rotary } {
+	upvar ::${setup}::${tag}exposeMode	exposeMode
+	upvar ::${setup}::${tag}shutterWait	shutterWait
+	upvar ::${setup}::${tag}shutterSync	shutterSync
+	upvar ::${setup}::${tag}exptimer	exptimer
+	upvar ::${setup}::${tag}tottimer	tottimer
+	upvar ::${setup}::${tag}exposing	exposing
+	upvar ::${setup}::${tag}elapsed		elapsed
+	upvar ::${setup}::${tag}timestop	timestop
+
+    while { $shutterSync } { vwait ::${setup}::shutterSync }
+
+    if { $exposeMode > 0 } {
+	if { $shutterWait } {
+	    while { $exptimer !=  -8388608 } { vwait ::${setup}::exptimer }
+	    set shutterWait 0
+
+	    set timestop $tottimer
+	    set elapsed  [expr int((8388600 - $tottimer) / [preprocess::CYCLES_PER_MSEC])]
+
+	    set exposeMode 1
+	}
+
+	if { $exposeMode == 1 } {
+	    set exposing   0
+	    set exposeMode 0
+	}
+    }
+
+    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
+}
+
+proc ::bino::s1largeBladeAxisPreMove { args } { largeBladeAxisPreMove s1clk {*}$args }
+proc ::bino::s1smallBladeAxisPreMove { args } { smallBladeAxisPreMove s1clk {*}$args }
+proc ::bino::s2largeBladeAxisPreMove { args } { largeBladeAxisPreMove s2clk {*}$args }
+proc ::bino::s2smallBladeAxisPreMove { args } { smallBladeAxisPreMove s2clk {*}$args }
 

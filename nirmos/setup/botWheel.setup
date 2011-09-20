@@ -1,4 +1,3 @@
-
 pmac::axdef botWheel {
     var ${Axis}Scale          10000.0
     var ${Axis}IsRotary           1

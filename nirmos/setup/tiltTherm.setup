@@ -1,0 +1,39 @@
+pmac::axdef tiltTherm {
+    var tiltThermScale    1333.33333333333333
+
+    var tiltThermHLimitFlip   -1
+    var tiltThermMLimitMove   10
+    var tiltThermHomeToLimits "M H"
+}
+
+pmac::axset tiltTherm {
+	AmpEnbl	    ->  X:%DLR%7830D,14
+
+	iMotorActive=	1
+	iFlagAddr   =	DLR#78308
+	iDACOut     =	DLR#7830A
+	iPosFeedback=	DLR#3506
+	iVelFeedback=	DLR#3506
+
+	iMaxVel     =   1000
+	iMaxAcc     =   1200
+	iFolError   =   7000
+	iFolWarning =   7000
+	iDeadFactor =      0
+	iInPosBand  =     20
+
+	iPropGain   =  60000
+	iDerivGain  =   2000
+	iVelFeed    =   2000
+	iIntegGain  =  40000
+	iIntegLim   = 819400
+
+	AccTime     =    100
+	AccSCur     =     20
+	FeedRate    =    150
+
+	HomeOff     =      0
+	HomeAfter     =    6
+	HomeSpeed   =     25
+	LimNudge    =     10
+}

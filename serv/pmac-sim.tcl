@@ -63,7 +63,7 @@ proc ::pmac::simulate { setup } {
 		set ::${setup}::${cs}${Axis}HLimBit  1
 		set ::${setup}::${cs}${Axis}ULimBit  1
 		set ::${setup}::${cs}${Axis}MLimBit  1
-		set ::${setup}::${cs}${Axis}OLop     0
+		set ::${setup}::${cs}${Axis}OLop     1
 		set ::${setup}::${cs}${Axis}Running  0
 		set ::${setup}::${cs}${Axis}Brake    0
 
@@ -74,8 +74,37 @@ proc ::pmac::simulate { setup } {
 		after idle "if { \$::${setup}::${cs}${Axis}Actual eq {XX} } { set ::${setup}::${cs}${Axis}Actual 0 }"
 		after idle "set ::${setup}::${cs}${Axis}Homed  0; set ::${setup}::${cs}${Axis}Homed  1"
 
+
 		if { [info proc ::${setup}::sim-setup-axis] ne "" } {
 		    ::${setup}::sim-setup-axis $setup $cs $Axis
+		}
+
+		if { [preprocess::${cs}${Axis}HasBrake] } {
+		    if { [info proc ::preprocess::${cs}${Axis}BrakeAxes] eq {} } {
+			proc ::$cs${Axis}SetBrake { state } [subst { set ::${cs}${Axis}Brake \$state }]
+		    } else {
+			proc ::$cs${Axis}SetBrake { state } [subst { 
+			    if { \$state } { set target Free 
+			    } else         { set target Held }
+
+			    [: baxis [::preprocess::${cs}${Axis}BrakeAxes] { 
+				set ::${setup}::${cs}${baxis}Desired \[set ::${setup}::${cs}${baxis}\$target]
+			    }]
+			    ::pmac::sim-move-begin $setup $cs Abs [::preprocess::${cs}${Axis}BrakeAxes]
+
+			    if { \$state } {
+				[: baxis [::preprocess::${cs}${Axis}BrakeAxes] { 
+				    while { \$::${setup}::${cs}${baxis}ULimBit == 0 } { vwait ::${setup}::${cs}${baxis}ULimBit }
+				}]
+			    } else {
+				[: baxis [::preprocess::${cs}${Axis}BrakeAxes] { 
+				    while { \$::${setup}::${cs}${baxis}InPos == 0 } { vwait ::${setup}::${cs}${baxis}InPos }
+				}]
+			    }
+			}]
+		    }
+		} else {
+		    proc ::$cs${Axis}SetBrake { state } {}
 		}
 	    }
 	    foreach type { Abs Inc } {
@@ -139,9 +168,14 @@ proc ::pmac::simulate { setup } {
 		if { !$InPos } { return }
 	    }
 
-	    #puts "InPos on all axes in $cs"
+	    puts "InPos on all axes in $cs"
+	    set ::${setup}::${cs}SimCallBack ""
 
-	    set ::${setup}::${cs}Done 1
+	    foreach axis [preprocess::${cs}Axes] {
+		::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeSave]
+	    }
+
+	    set ::${setup}::${cs}Done 		1
 	    set ::${setup}::${cs}InPosition   	1
 	}
 
@@ -189,6 +223,9 @@ proc ::pmac::simulate { setup } {
 
 		set Running 1
 
+		set ::${setup}::${cs}${axis}BrakeSave [set ::${setup}::${cs}${axis}Brake]
+	        ::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeFreeState]
+
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
 	    }
 	    set ::${setup}::${cs}InPosition   	0
@@ -209,8 +246,7 @@ proc ::pmac::simulate { setup } {
 	    }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
-	    puts stderr "Servo $setup $cs $axis"
-
+	    #puts stderr "Servo $setup $cs $axis"
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
@@ -233,7 +269,7 @@ proc ::pmac::simulate { setup } {
 		    set VelZero 1
 		    set InPos   1
 
-		    #puts "Servo Done on $axis"
+		    #puts "Servo Done on $axis [set ::${setup}::${cs}SimCallBack]"
 
 		    {*}[set ::${setup}::${cs}SimCallBack]
 

@@ -79,6 +79,7 @@ namespace eval pmac {
     }
 
     proc home { setup cs axis } {
+puts "pmac::home $setup $cs $axis"
 	set number  [preprocess::${cs}${axis}CNumber]
 
 	set ::${setup}::${cs}Timeout    120

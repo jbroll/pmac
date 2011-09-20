@@ -98,10 +98,10 @@ layout.define pokewheel { type } {
     row {
 	. -command.prefix "slot $type"
 
-	  ! 0 ! 2 
-	& ! 3 ! 4
-	& ! 5 ! 6 
-	& ! 7 ! 8
+	  ! 0 ! 1 
+	& ! 2 ! 3
+	& ! 4 ! 5 
+	& ! 6 ! 7
     }
 }
 
@@ -144,27 +144,47 @@ layout -in . -subst {
     }
 
     & notebook {
-	page "Start Up" {
-	}
-	page "Mask/Filter" -sticky news {
+	page "  Wheels  " -sticky news {
 	    . -sticky news
 	    . -entry.width 5
 
 	    & @ {}
+	    & @ {} @ Filter - - - - - - - @ Grism - - -
+	    [axisbox PMACNIRMOS wheels    top    { topWheel Top  }	\
+				          bot    { botWheel Bottom }	\
+					  grism  { grismWheel    Grism}]
+	}
+	page  "Wheel Brakes" {
+	    [axisbox PMACNIRMOS wbrakes   top   { topBrake1   Brake1 }	\
+				          top   { topBrake2   Brake2 }	\
+				          bot   { botBrake1   Brake1 }	\
+				          bot   { botBrake2   Brake2 }	\
+					  grism { grismBrake1 Brake1 }	\
+					  grism { grismBrake2 Brake2 }]
+					  
+	}
+	page "   Mask   " {
+	    & @ {}
 	    & x x [frchanger mask   m] - - - - - - - 
-		  [pokewheel top]      - - - 
-		  [pokewheel bot]      - - - 
-		  [pokewheel grism]    - - - 
-
 	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - - - 
 	    & @ {}
 
-	    & @ {} @ Mask - - - - - - - @ Filter - - - - - - - @ Grism - - -
-	    [axisbox PMACNIRMOS frchanger mask   { maskArm  Arm  }	\
-				        mask   { maskElev Elev }	\
-				        filter { topWheel Top  }	\
-				        filter { botWheel Bottom }	\
-					grism  { Wheel    Grism}]
+	    [axisbox PMACNIRMOS mask      mask  { maskArm  Arm      }	\
+				          mask  { maskElev Elev     }	\
+					  mask  { maskGate   Gate   }	\
+				          mask  { maskShield Shield }	\
+				          mask  { maskPins   Pins   }]
+	}
+	page "   Tilt   " {
+	    [axisbox PMACNIRMOS tilt      tilt  { tiltArc Arc }	\
+				          tilt  { tiltBrake1  Brake1 }	\
+				          tilt  { tiltBrake2  Brake2 }	\
+				          tilt  { tiltTherm   Therm  }]
+	}
+	page "Pupil/Fiber" {
+	    [axisbox PMACNIRMOS misc      pupil { pupilArm   Arm }	\
+				          pupil { pupilMask  Mask }	\
+				          fiber { fiberArm   Arm  }]
 	}
     }
 
@@ -232,7 +252,7 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACNIRMOS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACNIRMOS ServoClock2	  ServoClock2	{}	.1
 
-    msg_subscribe PMACNIRMOS mask		  	  mask
+    msg_subscribe PMACNIRMOS mask		    mask
     msg_subscribe PMACNIRMOS maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACNIRMOS maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
     msg_subscribe PMACNIRMOS maskArmAxisLoad        maskArmAxisLoad      	"limit maskArmAxisLoad   maskload { red green } {}"
@@ -242,17 +262,19 @@ bind $::cmd <KeyPress-Return> {
 
 
 cordsub PMACNIRMOS mask		Arm Elev Gate Shield Pins
+cordsub PMACNIRMOS tilt		Arc Brake1 Brake2 Therm
 cordsub PMACNIRMOS pupil	Arm Mask
 cordsub PMACNIRMOS fiber	Arm
 
-cordsub PMACNIRMOS top		Wheel
-cordsub PMACNIRMOS bot		Wheel
-cordsub PMACNIRMOS grism	Wheel
+cordsub PMACNIRMOS top		Wheel Brake1 Brake2
+cordsub PMACNIRMOS bot		Wheel Brake1 Brake2
+cordsub PMACNIRMOS grism	Wheel Brake1 Brake2
+
 
 msg_subscribe PMACNIRMOS EStop		EStop		estop .1
 msg_subscribe PMACNIRMOS Match		Match		match .1
 
-trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
+#trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
 
 set maskBrakeOverride    0
 set grating1BrakeOverride 0

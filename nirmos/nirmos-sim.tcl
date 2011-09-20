@@ -1,17 +1,29 @@
 
 namespace eval nirmos {}
 
-set    ::nirmos::maskArmAxisLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
-set   ::nirmos::maskElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::nirmos::guide1XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::nirmos::guide2XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set   ::nirmos::maskArmLimits(Names)     { MLimBit -1 PLimBit 2000 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
+set   ::nirmos::maskElevLimits(Names)    { MLimBit -1 PLimBit 800  HLimBit 10 ULimBit 280 }
+set   ::nirmos::maskGateLimits(Names)    { MLimBit -1 PLimBit 500  HLimBit 10 ULimBit 280 }
+set   ::nirmos::maskPinsLimits(Names)    { MLimBit -1 PLimBit 3 }
+set   ::nirmos::maskShieldLimits(Names)  { MLimBit -1 PLimBit 200  HLimBit 10 ULimBit 280 }
 
-set ::nirmos::guide1YLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::nirmos::guide2YLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set   ::nirmos::topBrake1Limits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::topBrake2Limits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::botBrake1Limits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::botBrake2Limits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::grismBrake1Limits(Names) { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::grismBrake2Limits(Names) { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
 
-set ::nirmos::guide1FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::nirmos::guide2FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set   ::nirmos::tiltArcLimits(Names)     { MLimBit -1 PLimBit 60 HLimBit 10 }
+set   ::nirmos::tiltBrake1Limits(Names)  { MLimBit -1 PLimBit 3 }
+set   ::nirmos::tiltBrake2Limits(Names)  { MLimBit -1 PLimBit 3 }
+set   ::nirmos::tiltThermLimits(Names)   { MLimBit -1 PLimBit 3 }
+
+set   ::nirmos::pupilArmLimits(Names)    { MLimBit -1 PLimBit 1000 }
+set   ::nirmos::pupilMaskLimits(Names)   { MLimBit -1 PLimBit 1000 }
+set   ::nirmos::fiberArmLimits(Names)    { MLimBit -1 PLimBit 2000 }
+
 
 proc ::nirmos::sim-setpin { slot type name indx op } {
     set ${slot}PinsAre$type [expr [set ${slot}PinA$type] + [set ${slot}PinB$type] * 2]
@@ -64,6 +76,8 @@ proc ::nirmos::sim-setfid { setup axis name indx op } {
 
 	set curr [set ::${setup}::${axis}Limits(Curr)]
 
+puts "setfid : $setup $axis $name $value [lookup-pos $setup ${axis}Limits $value]"
+
 	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value]]] } {
 	    if { $curr ne {} } {
 		set ::${setup}::${axis}$curr 0
@@ -90,7 +104,7 @@ proc ::nirmos::sim-setup-axis { setup cs axis } {
 
 	    set ::${setup}::${cs}${axis}$name 0
 	}
-	set ::${setup}::${cs}${axis}Limits(Names) [lsort -index 1 -real $list]
+	set ::${setup}::${cs}${axis}Limits(Positions) [lsort -index 1 -real $list]
 	set ::${setup}::${cs}${axis}Limits(Curr) {}
 
 	foreach bit $list {

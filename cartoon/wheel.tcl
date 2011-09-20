@@ -12,6 +12,8 @@ proc rt { r t } {
 proc wheel { c w params tab } {
     set DEG2RAD [expr {4*atan(1)*2/360}]
 
+    set wheelcolor {}
+
     set default { server {} outline black text 1 map {} color {} }
 
                                                    dict with default {}
@@ -21,7 +23,7 @@ proc wheel { c w params tab } {
     starbase_read T $tab
 
     csys $c $x $y $w -rot $rotoff -scale { 1 1 } {
-	oval $c 0 0 [expr $size*2] [expr $size*2] -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
+	oval $c 0 0 [expr $size*2] [expr $size*2] -fill $wheelcolor -outline $server:${w}OLop@ActiveColors,black -rot $server:${w}Actual,0 {
 	    set n 0
 	    starbase_foreachrow T -colvars {
 		if { $NAME ne ".home" } { incr n }

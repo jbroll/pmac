@@ -27,6 +27,8 @@ source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/msg/msg.tcl
 
+proc debug-ex { args } { puts $args }
+
 namespace eval preprocess {
     source $top/serv/programs/functions.pcode  
     source $top/serv/programs/home.pcode  

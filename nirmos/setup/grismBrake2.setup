@@ -4,6 +4,9 @@ pmac::axdef grismBrake2 {
     var grismBrake2HLimitFlip   -1
     var grismBrake2MLimitMove   10
     var grismBrake2HomeToLimits "M H"
+
+    var ${Axis}Free	3
+    var ${Axis}Held	0
 }
 
 pmac::axset grismBrake2 {
@@ -36,4 +39,7 @@ pmac::axset grismBrake2 {
 	HomeAfter     =    6
 	HomeSpeed   =     25
 	LimNudge    =     10
+
+    	Free	    = 3
+    	Held        = 0
 }

@@ -10,8 +10,6 @@ pmac::axdef wfsg1Select {
 
 pmac::axset wfsg1Select {
 
-	Brake -> Y:%DLR%78C04,2
-
 	iPropGain     = 10000
 	iDerivGain    =    50
 	iVelFeed      =    50
@@ -25,7 +23,6 @@ pmac::axset wfsg1Select {
 	iHomeAccSCur  =  50
 	iErrDecel     =  50
 
-	FlagSpeed     =   2
 	HomeSpeed     =   5
 	FeedRate      =   5
 

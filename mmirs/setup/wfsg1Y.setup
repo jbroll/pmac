@@ -7,8 +7,6 @@ pmac::axdef wfsg1Y {
 
 pmac::axset wfsg1Y {
 
-	Brake -> Y:%DLR%78C04,1
-
 	iPropGain     = 15000
 	iDerivGain    =     0
 	iVelFeed      =     0
@@ -24,7 +22,6 @@ pmac::axset wfsg1Y {
 
 	HomeOff       =   -3.12
 
-	FlagSpeed     =   2
 	HomeSpeed     =   6
 	FeedRate      =   6
 

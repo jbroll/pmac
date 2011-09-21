@@ -215,5 +215,5 @@
     proc txti { c x y text args }   { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
     proc csys { c x y id   args }   { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
 
-    namespace export init draw erase rmov amov coords size line poly rect oval ngon txti csys
+    namespace export init draw erase rmov amov coords size line poly arc rect oval ngon txti csys
  }

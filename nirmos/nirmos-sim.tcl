@@ -15,10 +15,10 @@ set   ::nirmos::botBrake2Limits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
 set   ::nirmos::grismBrake1Limits(Names) { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
 set   ::nirmos::grismBrake2Limits(Names) { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
 
-set   ::nirmos::tiltArcLimits(Names)     { MLimBit -1 PLimBit 60 HLimBit 10 }
-set   ::nirmos::tiltBrake1Limits(Names)  { MLimBit -1 PLimBit 3 }
-set   ::nirmos::tiltBrake2Limits(Names)  { MLimBit -1 PLimBit 3 }
-set   ::nirmos::tiltThermLimits(Names)   { MLimBit -1 PLimBit 3 }
+set   ::nirmos::tiltArcLimits(Names)     { MLimBit -1 PLimBit 60 }
+set   ::nirmos::tiltBrake1Limits(Names)  { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::tiltBrake2Limits(Names)  { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
+set   ::nirmos::tiltThermLimits(Names)   { MLimBit -1 ULimBit 3.0 PLimBit 3.5 }
 
 set   ::nirmos::pupilArmLimits(Names)    { MLimBit -1 PLimBit 1000 }
 set   ::nirmos::pupilMaskLimits(Names)   { MLimBit -1 PLimBit 1000 }

@@ -1,9 +1,5 @@
 pmac::axdef tiltTherm {
     var tiltThermScale    1333.33333333333333
-
-    var tiltThermHLimitFlip   -1
-    var tiltThermMLimitMove   10
-    var tiltThermHomeToLimits "M H"
 }
 
 pmac::axset tiltTherm {
@@ -36,4 +32,7 @@ pmac::axset tiltTherm {
 	HomeAfter     =    6
 	HomeSpeed   =     25
 	LimNudge    =     10
+
+    	Free	    = 3
+    	Held        = 0
 }

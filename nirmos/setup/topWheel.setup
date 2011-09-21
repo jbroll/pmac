@@ -2,6 +2,9 @@
 pmac::axdef topWheel {
     var ${Axis}Scale          10000.0
     var ${Axis}IsRotary           1
+
+    var ${Axis}HasBrake		  1
+    var ${Axis}BrakeAxes { Brake1 Brake2 }
 }
 
 pmac::axset topWheel {

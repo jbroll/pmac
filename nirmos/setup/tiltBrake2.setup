@@ -1,9 +1,5 @@
 pmac::axdef tiltBrake2 {
     var tiltBrake2Scale    1333.33333333333333
-
-    var tiltBrake2HLimitFlip   -1
-    var tiltBrake2MLimitMove   10
-    var tiltBrake2HomeToLimits "M H"
 }
 
 pmac::axset tiltBrake2 {
@@ -36,4 +32,7 @@ pmac::axset tiltBrake2 {
 	HomeAfter     =    6
 	HomeSpeed   =     25
 	LimNudge    =     10
+
+    	Free	    = 3
+    	Held        = 0
 }

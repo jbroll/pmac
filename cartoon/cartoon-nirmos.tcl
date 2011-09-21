@@ -24,12 +24,20 @@ msg_client PMACNIRMOS
 set ::ActiveColors  { orange grey }
 set ::BrakesColors  { green yellow }
 
+proc brakerect { c brk { bit ULimBit } } {
+    rect $c PMACNIRMOS:${brk}Actual,0 0 10 10		\
+      -outline PMACNIRMOS:${brk}OLop@ActiveColors,black	\
+      -fill    PMACNIRMOS:${brk}$bit@BrakesColors,black
+}
+
 
 proc stack { name x y sx sy } {
     csys .c $x $y $name -scale [list $sx $sy] {
     csys .c 0 PMACNIRMOS:maskElevActual,0 rack  -scale { 1 -1 } {
      foreach i [iota -1 9] {
-	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline PMACNIRMOS:maskElevOLop@ActiveColors,black { txti .c 0 0 PMACNIRMOS:maskElevName[expr $i+2],Slot$i }]
+	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline PMACNIRMOS:maskElevOLop@ActiveColors,black {
+	    txti .c -60 0 PMACNIRMOS:maskElevName[expr $i+2],Slot$i -anchor e }
+	]
      }
     }
     }
@@ -42,17 +50,20 @@ csys $c 100 0 maskArm -scale { -1 1 } -in masks {
 
 txti $c 60 255 "Mask Changer" -font { default 16 bold }
 
-rect $c -130  PMACNIRMOS:maskGateActual,0 10 30 -in masks
-rect $c -120 PMACNIRMOS:maskShieldActual,0 5 30 -in masks
+rect $c -130   PMACNIRMOS:maskGateActual,0 10 30 -in masks
+rect $c -120 PMACNIRMOS:maskShieldActual,0  5 30 -in masks
+
+csys $c -265 0 maskPins -in masks -scale { -1 1 } { brakerect $c maskPins AreUnLocked }
 
 csys $c 0 0 Mainfest -rot -10 -in masks {
     csys $c PMACNIRMOS:fiberArmActual,0 0 manifest {
 	rect $c 100 7 190 15 -fill grey60
+	rect $c 4 5 4 10 -rot 10 -outline {} -fill grey60
+	rect $c 0 0 10 2 -rot 10 -outline {} -fill grey60
 	line $c 0 0 [list {*}[polygon 15 0 15 15 -start 180 -extent -100] 200 15] -width 3
-	rect $c 0 0 60 2 -rot 10 -outline {} -fill grey60
     }
 }
-txti  $c -180 150 "Manifest" -font { default 16 bold }
+txti  $c -185 145 "Fibers" -font { default 16 bold }
 
 txti  $c -80 -50  "Pupil Mask" -font { default 14 bold }
 oval $c $s:pupilArmActual,0 -50 50 50 -rot $s:pupilMaskActual,0 -outline PMACNIRMOS:pupilMaskOLop@ActiveColors,black {
@@ -76,17 +87,11 @@ set params {
 
 txti  $c -180 80 "Filter\nWheels" -font { default 16 bold }
 
-proc brakerect { c brk } {
-    rect $c PMACNIRMOS:${brk}Actual,0 0 10 10						\
-      -outline PMACNIRMOS:${brk}OLop@ActiveColors,black		\
-      -fill    PMACNIRMOS:${brk}ULimBit@BrakesColors,black
-}
-
 wheel $c botWheel   $params /data/mmti/etc/nirmos/botWheel_ref.tab
+wheel $c topWheel   $params /data/mmti/etc/nirmos/topWheel_ref.tab
+
  csys $c -55 40 topBrake1 -rot 140 { csys $c 80 0 topBrake1x { brakerect $c topBrake1 } }
  csys $c -55 40 topBrake2 -rot 170 { csys $c 80 0 topBrake2x { brakerect $c topBrake2 } }
-
-wheel $c topWheel   $params /data/mmti/etc/nirmos/topWheel_ref.tab
  csys $c  55 40 botBrake1 -rot  40 { csys $c 80 0 botBrake1x { brakerect $c botBrake1 } }
  csys $c  55 40 botBrake2 -rot  10 { csys $c 80 0 botBrake2x { brakerect $c botBrake2 } }
 

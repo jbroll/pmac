@@ -168,7 +168,7 @@ proc ::pmac::simulate { setup } {
 		if { !$InPos } { return }
 	    }
 
-	    puts "InPos on all axes in $cs"
+	    #puts "InPos on all axes in $cs"
 	    set ::${setup}::${cs}SimCallBack ""
 
 	    foreach axis [preprocess::${cs}Axes] {

@@ -49,7 +49,7 @@ oo::class create changer {
 	set current 
     }
     method select  { slot } {
-	pmac::cs-try bino $cslist {
+	pmac::cs-try $setup $cslist {
 	    my slot    $current
 
 	    my pins	unlock
@@ -113,12 +113,13 @@ oo::class create changer {
 
 	    set timer [after 3000 [subst {
 		set ${prefix}PinsTimedOut       1	
-		set ${prefix}${which}PinsAreUnLocked 0
-		set ${prefix}${which}PinsAreLocked   1
+		set ${prefix}${which}PinsAreUnLocked 1
+		set ${prefix}${which}PinsAreLocked   0
 	    }]]
 
 	    set ${prefix}${which}PinsUnLock 0
 	    set ${prefix}${which}PinsLock   1
+
 	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]           } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }
@@ -137,8 +138,8 @@ oo::class create changer {
 
 	    set timer [after 3000 [subst {
 		set ${prefix}PinsTimedOut       1	
-		set ${prefix}${which}PinsAreUnLocked 1
-		set ${prefix}${which}PinsAreLocked   0
+		set ${prefix}${which}PinsAreUnLocked 0
+		set ${prefix}${which}PinsAreLocked   1
 	    }]]
 
 	    set ${prefix}${which}PinsLock  0

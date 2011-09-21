@@ -67,8 +67,9 @@ proc pins { g where which args } {
     }
 }
 
-proc slot-g { g args } { msg_cmd PMACNIRMOS "grating$g-changer current [set ::grating$g]" }
-proc slot-m { args }   { msg_cmd PMACNIRMOS "     mask-changer current [set ::mask]" }
+proc msg_setting { server name } { return [string equal [set ::${server}(setting)] $name] }
+
+proc slot-m { args }   { if { ![msg_setting PMACNIRMOS mask] } { msg_cmd PMACNIRMOS "     mask-changer current [set ::mask]" } }
 proc slot-f { args }   { msg_cmd PMACNIRMOS "   filter-changer current [set ::filter]" }
 
 proc grhome  { g args } { msg_cmd PMACNIRMOS "grating$g-changer home"             180000 }
@@ -88,10 +89,10 @@ layout.define frchanger { type prefix } {
 	. -command.prefix "slot $type"
 
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
-	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock"
-				        ! ::${prefix}aout - -command "setpins $type UnLock" 
-	& ! 3 ! 4 ! 5   @ {       B } >> @ ::${prefix}bin  + @ ::${prefix}bout x
-	& ! 7 ! 8 ! 9   x               x                                     x
+	& ! 1 ! 2 ! 3   @ { Pins }    ! ::${prefix}ain  + -command { msg_cmd PMACNIRMOS "maskPins lock"   }
+				      ! ::${prefix}aout - -command { msg_cmd PMACNIRMOS "maskPins unlock" } 
+	& ! 3 ! 4 ! 5  
+	& ! 7 ! 8 ! 9  
     }
 }
 layout.define pokewheel { type } {
@@ -166,7 +167,7 @@ layout -in . -subst {
 	page "   Mask   " {
 	    & @ {}
 	    & x x [frchanger mask   m] - - - - - - - 
-	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - - - 
+	    & x x row { @ ::maskload Load @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - - - 
 	    & @ {}
 
 	    [axisbox PMACNIRMOS mask      mask  { maskArm  Arm      }	\
@@ -207,7 +208,6 @@ bind $::cmd <KeyPress-Return> {
 
 	if { $pins ne {} } {
 	    [set ::${prefix}a$x]   configure -background [lindex $colors [expr !!($pins & 1)]]
-	    [set ::${prefix}b$x]   configure -background [lindex $colors [expr !!($pins & 2)]]
 	}
     }
 
@@ -249,14 +249,14 @@ bind $::cmd <KeyPress-Return> {
 	catch { set var [format $format $var] }
     }
 
-    msg_subscribe PMACNIRMOS ServoClock	  ServoClock	{}	.1
+    msg_subscribe PMACNIRMOS ServoClock	  ServoClock	        {}	.1
     msg_subscribe PMACNIRMOS ServoClock2	  ServoClock2	{}	.1
 
     msg_subscribe PMACNIRMOS mask		    mask
-    msg_subscribe PMACNIRMOS maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
-    msg_subscribe PMACNIRMOS maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACNIRMOS maskArmAxisLoad        maskArmAxisLoad      	"limit maskArmAxisLoad   maskload { red green } {}"
-    msg_subscribe PMACNIRMOS maskArmAxisEngage      maskArmAxisEngage    	"limit maskArmAxisEngage maskenga { red green } {}"
+    msg_subscribe PMACNIRMOS maskPinsAreLocked      maskPinsAreLocked   "maskpins   mask   m out AreLocked     [list $outcolors]"
+    msg_subscribe PMACNIRMOS maskPinsAreUnLocked    maskPinsAreUnLocked "maskpins   mask   m in  AreUnLocked   [list $incolors]"
+    msg_subscribe PMACNIRMOS maskArmLoad        maskArmLoad     "limit maskArmLoad       maskload { red green } {}"
+    msg_subscribe PMACNIRMOS maskArmEngage      maskArmEngage   "limit maskArmEngage     maskenga { red green } {}"
     msg_subscribe PMACNIRMOS maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
     msg_subscribe PMACNIRMOS maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
 

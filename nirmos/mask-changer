@@ -1,0 +1,14 @@
+#!/data/mmti/bin/tclsh8.5
+#
+
+lappend auto_path /data/mmti/tcl
+
+msg_client PMACNIRMOS
+
+if { [catch { msg_cmd PMACNIRMOS "mask-changer $argv" 180000 } reply] } {
+	puts $errorInfo
+} else {
+	puts $reply
+}
+	
+

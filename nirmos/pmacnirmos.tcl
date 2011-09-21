@@ -27,8 +27,22 @@ if { $::env(HOST) eq "chomp" } {
     wheelpair nirmos PMACNIRMOS filter { top bot }
 
     changer create ::nirmos::mask-changer	nirmos mask /data/mmti/etc/nirmos/mask.state	\
-	    -axes    { maskArm maskElev }							\
-	    -subpins { null { {} 3 } }
+	    -axes    { maskArm maskElev maskPins }
+
+    oo::objdefine ::nirmos::mask-changer {
+	variable dash setup     cslist    prefix	  	\
+		 current   changer   command   stateFile 	\
+		 hold	  null 					\
+		 state axes pins subpins 
+
+	method pins { where } {
+	    my move [lindex $axes 2] $where
+	}
+    }
+
+    msg_srvcoro PMACNIRMOS mask-changer     { args } { ::nirmos::mask-changer         {*}$args }
+    msg_publish PMACNIRMOS mask ::nirmos::mask
+
 
 
 msg_allow  PMACNIRMOS *

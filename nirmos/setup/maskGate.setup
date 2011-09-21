@@ -30,7 +30,7 @@ pmac::axset maskGate {
 
 	AccTime     =    100
 	AccSCur     =     20
-	FeedRate    =    150
+	FeedRate    =      5
 
 	HomeOff     =      0
 	HomeAfter     =    6

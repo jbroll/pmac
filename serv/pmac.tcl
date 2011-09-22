@@ -79,7 +79,6 @@ namespace eval pmac {
     }
 
     proc home { setup cs axis } {
-puts "pmac::home $setup $cs $axis"
 	set number  [preprocess::${cs}${axis}CNumber]
 
 	set ::${setup}::${cs}Timeout    120
@@ -208,12 +207,11 @@ puts "pmac::home $setup $cs $axis"
 	while { 1 } {
 	    set done 1
 	    foreach cs $args {
-		if { ![set ::${setup}::${cs}Done] } { puts "$cs not done"; set done 0; break }
+		if { ![set ::${setup}::${cs}Done] } { set done 0; break }
 	    }
 
-	    if { $done } { puts "$cs break"; break }
+	    if { $done } { break }
 
-	    puts "$cs yield"
 	    yield
 	}
 	cs-error? $setup $args
@@ -234,9 +232,8 @@ puts "pmac::home $setup $cs $axis"
     }
 
     proc cs-handle-done { setup cName args } {
-	puts "Handle Done for $cName"
 
-	if { [set ::${setup}::${cName}LastDone] eq [set ::${setup}::${cName}Done] } { puts "Done $cName not changed"; return }
+	if { [set ::${setup}::${cName}LastDone] eq [set ::${setup}::${cName}Done] } { return }
 
 	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]
 
@@ -244,10 +241,7 @@ puts "pmac::home $setup $cs $axis"
 	# Handler is defined
 	# Handler has not just been que'd up.
 	#
-	puts "co: [info coroutine], handler: [info commands [set ::${cName}Handler]], que: [set ::[set ::${cName}Handler]]"
-
 	if { [info coroutine] eq {} && [info commands [set ::${cName}Handler]] ne {} && [set ::[set ::${cName}Handler]] eq {} } {
-	    puts "call idle: ::[set ::${cName}Handler]"
 	    set ::[set ::${cName}Handler] [after idle "set ::[set ::${cName}Handler] {}; [set ::${cName}Handler]"]
 	}
     }

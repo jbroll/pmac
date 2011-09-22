@@ -162,19 +162,22 @@ proc ::pmac::simulate { setup } {
 	}
 
 	proc ::pmac::sim-move-done { setup cs } {
+	    puts "::pmac::sim-move-done $cs"
+
 	    foreach axis [preprocess::${cs}Axes] {
 		upvar ::${setup}::${cs}${axis}InPos     	InPos
 
 		if { !$InPos } { return }
 	    }
 
-	    #puts "InPos on all axes in $cs"
+	    puts "InPos on all axes in $cs"
 	    set ::${setup}::${cs}SimCallBack ""
 
 	    foreach axis [preprocess::${cs}Axes] {
 		::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeSave]
 	    }
 
+	    puts "Set Done on $cs"
 	    set ::${setup}::${cs}Done 		1
 	    set ::${setup}::${cs}InPosition   	1
 	}
@@ -219,7 +222,8 @@ proc ::pmac::simulate { setup } {
 		set VelZero 0
 		set InPos   0
 
-		#puts stderr "Start Servo $setup $cs $axis $inc"
+catch {
+		puts stderr "Start Servo $setup $cs $axis $inc"
 
 		set Running 1
 
@@ -227,6 +231,7 @@ proc ::pmac::simulate { setup } {
 	        ::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeFreeState]
 
 		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+} reply; puts $reply
 	    }
 	    set ::${setup}::${cs}InPosition   	0
 	}
@@ -246,7 +251,7 @@ proc ::pmac::simulate { setup } {
 	    }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
-	    #puts stderr "Servo $setup $cs $axis"
+	    puts stderr "Servo $setup $cs $axis"
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
@@ -269,7 +274,7 @@ proc ::pmac::simulate { setup } {
 		    set VelZero 1
 		    set InPos   1
 
-		    #puts "Servo Done on $axis [set ::${setup}::${cs}SimCallBack]"
+		    puts "Servo Done on $axis [set ::${setup}::${cs}SimCallBack]"
 
 		    {*}[set ::${setup}::${cs}SimCallBack]
 

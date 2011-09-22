@@ -112,4 +112,5 @@ csys  $c 0 -50 camera -rot PMACNIRMOS:tiltArcActual,0 -scale { -1 1 } {
  csys $c 0 -50 tiltBrake1 -rot  99 { csys $c 205 0 tiltBrake1x { brakerect $c tiltBrake1 } }
  csys $c 0 -50 tiltBrake2 -rot  92 { csys $c 205 0 tiltBrake2x { brakerect $c tiltBrake2 } }
 
-raise .
+txti  $c 170 -150 "Camera\n      Tilt" -font { default 16 bold }
+

@@ -1,4 +1,4 @@
-#!/data/mmti/bin/tclsh8.5
+#!/data/mmti/bin/tclkit8.6
 #
 
 lappend auto_path /data/mmti/tcl

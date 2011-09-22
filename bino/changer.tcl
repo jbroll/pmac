@@ -166,7 +166,7 @@ oo::class create changer {
 
     method move { what where } {
 	try { 
-	    $what-check $where
+	    if { ![$what-check $where] } { return }
 	    $what       $where
 	} on error message {
 	    pmac::cs-offline $setup {*}$cslist

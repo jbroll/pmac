@@ -1,4 +1,9 @@
 
+proc iota { fr to { in 1 } } {
+    for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
+    set res
+}
+
 
 set ServoItems {
     iIntegGain iFolErrorTmp iOutputCmdLim
@@ -95,7 +100,9 @@ set MoveItems {
     IndexFRate
 }
 
-proc setlive { w } {
+set ::LIVE {}
+
+proc setlive { server w } {
 	set var [$w cget -variable]
 	set op   [set ::$var]
 	set name [string range $var 1 end]
@@ -115,7 +122,7 @@ proc setlive { w } {
 	 }
 	}
 
-	msg_cmd PMACMMIRS "live $op $name"
+	msg_cmd $server "live $op $name"
 }
 
 proc by3items { ax items } {
@@ -126,7 +133,7 @@ proc by3items { ax items } {
     }
 }
 
-proc tweak { cs ax } {
+proc tweak { server cs ax } {
     if { ![winfo exists .$ax] } {
 
 	array set Wheels {
@@ -138,35 +145,35 @@ proc tweak { cs ax } {
 	}
 
 
-	try { set nnames [msg_get PMACMMIRS ${ax}NName] 
+	try { set nnames [msg_get $server ${ax}NName] 
 	} on error message { set nnames 10 }
 
 	foreach name $::MoveItems {
-	    msg_subscribe PMACMMIRS $ax$name $ax$name
+	    msg_subscribe $server $ax$name $ax$name
 	}
 	foreach name $::ServoItems {
-	    msg_subscribe PMACMMIRS $ax$name $ax$name
+	    msg_subscribe $server $ax$name $ax$name
 	}
 	foreach name $::DetentItems {
-	    msg_subscribe PMACMMIRS $ax$name $ax$name
+	    msg_subscribe $server $ax$name $ax$name
 	}
 
 	set     NamedItems [list NName NPos]
 	lappend NamedItems {*}[: n [iota 1 $nnames] { Name$n Pos$n }]
 	foreach name $NamedItems {
-	    msg_subscribe PMACMMIRS $ax$name $ax$name
+	    msg_subscribe $server $ax$name $ax$name
 	}
 
-	set VarOptions {
+	set VarOptions [subst {
 	    -entry.width 12
 	    -entry.state disabled
 	    -entry.disabledforeground black
 	    -entry.disabledbackground white
 	    -checkbutton.anchor w
-	    -checkbutton.command "setlive %w"
+	    -checkbutton.command "setlive $server %w"
 	    -checkbutton.onvalue  add
 	    -checkbutton.offvalue del
-	}
+	}]
 	layout -in [toplevel .$ax] {
 	    notebook {
 		page Move {

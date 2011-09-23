@@ -2,6 +2,12 @@
 #
 package require Tk
 
+source /data/mmti/src/mmtitcl/unix.tcl
+source /data/mmti/src/mmtitcl/handy.tcl
+source /data/mmti/src/mmtitcl/layout.tcl
+source /data/mmti/src/mmtitcl/layout-optmenu.tcl
+source /data/mmti/src/mmtitcl/template.tcl
+
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
@@ -9,19 +15,49 @@ source debug.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
-source /data/mmti/src/mmtitcl/unix.tcl
-source /data/mmti/src/mmtitcl/handy.tcl
-source /data/mmti/src/mmtitcl/layout.tcl
-source /data/mmti/src/mmtitcl/layout-optmenu.tcl
-source /data/mmti/src/mmtitcl/template.tcl
+    set ::EStopErrorState 0
+    set ::EStop           0
 
+    proc estop { args } {
+	if { $::EStop == $::EStopErrorState } {
+	    $::wEStop configure -background red
+	} else {
+	    $::wEStop configure -background green
+	}
+    }
+
+    proc encok { args } {
+	if { !$::EncOK } {
+	    $::wEncOK configure -background red
+	} else {
+	    $::wEncOK configure -background green
+	}
+    }
+
+    proc safe2 { args } {
+	if { !$::Safe2Move } {
+	    $::wSafe configure -background green
+	} else {
+	    $::wSafe configure -background red
+	}
+    }
+
+    proc match { args } {
+	if { $::Match } {
+	    $::match configure -background green
+	} else {
+	    $::match configure -background red
+	}
+    }
 
 source /data/mmti/src/msg/msg.tcl
 
 
 layout.register msg_stat -positional 3
 
-set slots { slot1 slot2 slot3 slot4 empty }
+set fslots "[: s [iota 0 9] { slot$s }] empty"
+set mslots "[: s [iota 0 9] { slot$s }] empty"
+set gslots "[: s [iota 1 4] { slot$s }] empty"
 proc setpins { type where args } {
     switch $where {
 	UnLock {
@@ -47,9 +83,11 @@ proc pins { g where which args } {
     }
 }
 
-proc slot-s { g args } { msg_cmd PMACBINO "grating$g-changer current [set ::grating$g]" }
+proc slot-g { g args } { msg_cmd PMACBINO "grating$g-changer current [set ::grating$g]" }
+proc slot-m { args }   { msg_cmd PMACBINO "     mask-changer current [set ::mask]" }
+proc slot-f { args }   { msg_cmd PMACBINO "   filter-changer current [set ::filter]" }
 
-proc home  { g args } { msg_cmd PMACBINO "grating$g-changer home"             180000 }
+proc grhome  { g args } { msg_cmd PMACBINO "grating$g-changer home"             180000 }
 
 proc slot  { changer slot } {
     switch $slot {
@@ -63,8 +101,8 @@ proc sidebox { g } {
 	    . -sticky news
 	    . -entry.width 8
 
-	    & ! ::g${g}home "Home  " -command "home $g" - 
-	      @ Current >> - optmenu -textvariable grating$g -listvariable slots -command "slot-s $g"  - - - -
+	    & ! ::g${g}home "Home  " -command "grhome $g" - 
+	      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g"  - - - -
 
 	    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" - x @ A ! ::g${g}a1p + -command "pins $g Lock 1"
 	                                                                ! ::g${g}a1m - -command "pins $g UnLock 1" 
@@ -84,11 +122,11 @@ proc sidebox { g } {
 			} - - - - - - - 
 
 	    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
-	    [axisbox PMACBINO grating$g	\
-			grating${g}Arm 	[list grating${g}ArmAxis  Arm   ]	\
-			grating${g}Tilt	[list grating${g}TiltAxis Tilt  ]	\
-			shutter${g} 	[list shutter${g}Upper    Upper ]	\
-			shutter${g} 	[list shutter${g}Lower    Lower ] ]
+	    [axisbox PMACBINO side$g	\
+			grating${g} 	 [list grating${g}ArmAxis    Arm ]	\
+			grating${g}	 [list grating${g}TiltAxis   Tilt]	\
+			shutter${g}Small [list shutter${g}SmallBlade Small]	\
+			shutter${g}Large [list shutter${g}LargeBlade Large] ]
     }
 }
 
@@ -105,8 +143,45 @@ proc guiderbox { g } {
 
     msg_client PMACBINO
 
+layout.define frchanger { type prefix } {
+    row {
+	. -command.prefix "slot $type"
 
-layout -in . {
+	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
+	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock"
+				        ! ::${prefix}aout - -command "setpins $type UnLock" 
+	& ! 3 ! 4 ! 5   @ {       B } >> @ ::${prefix}bin  + @ ::${prefix}bout x
+	& ! 7 ! 8 ! 9   x               x                                     x
+    }
+}
+
+set env(POWSBINO) .:8888
+msg_client POWSBINO
+
+proc mcu { str } {
+    set    sock  [socket 192.168.1.87 4003]
+    puts  $sock "[lindex $argv 0]\r"
+    flush $sock
+    puts "$str -> [gets $sock]"
+    close $sock
+}
+
+layout.define output { server io } {
+    [set ::$io 0
+     msg_subscribe $server $io $io "limit $io w$io { red green } { Off On }"
+     proc $io {} "msg_set $server $io \$::$io]"
+    ]
+    @ $io -anchor e ! ::w$io Off -command $io 
+}
+layout.define  input { server io } {
+    [set ::$io 0
+     msg_subscribe $server $io $io "limit $io w$io { red green } { Off On }"
+     proc $io {} "msg_set $server $io \$::$io]"
+    ]
+    @ ::w$io $io << -anchor w
+}
+
+layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 5
 
@@ -114,39 +189,31 @@ layout -in . {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> 
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } @ ::wEStop EStop @ ::wEncOK EncOK ! ::wSafe Safe2Move
 	& @ {}
     }
 
     & notebook {
+	page "Start Up" {
+	}
 	page "Mask/Filter" -sticky news {
 	    . -sticky news
 	    . -entry.width 5
 
 	    & @ {}
-
-	. -command.prefix "slot mask"    & x x ! 0 ! empty - x      x                                        x
-        . -command.prefix "slot filter"    x x ! 0 ! empty -
-
-	. -command.prefix "slot mask"    & x x ! 1 ! 2 ! 3   @ Pins ! ::min + -command "setpins mask   Lock" ! ::mout - -command "setpins mask   UnLock" 
-	. -command.prefix "slot filter"    x x ! 1 ! 2 ! 3   @ Pins ! ::fin + -command "setpins filter Lock" ! ::fout - -command "setpins filter UnLock" 
-
-	. -command.prefix "slot mask"    & x x ! 3 ! 4 ! 5   x      x                                        x
-	. -command.prefix "slot filter"    x x ! 3 ! 4 ! 5 
-
-	. -command.prefix "slot mask"    & x x ! 7 ! 8 ! 9   x      x                                        x
-	. -command.prefix "slot filter"    x x ! 7 ! 8 ! 9 
+	    & x x [frchanger mask   m] - - - - - - - 
+                  [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x @ ::maskload Loaded @ ::maskenga Engage @ ::maskfram Frame x x x
-	      x x @ ::filtload Loaded @ ::filtenga Engage @ ::filtfram Frame
+	    & x x @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame x x
+	      x x @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame
 	    & @ {}
 
 	    & @ {} @ Mask - - - - - - - @ Filter - - - - - - - 
-	    [axisbox PMACBINO mask mask   { maskArmAxis    Arm  }	\
-			  mask   { maskElevAxis   Elev }	\
-			  filter { filterArmAxis  Arm  }	\
-			  filter { filterElevAxis Elev }]
+	    [axisbox PMACBINO frchanger mask   { maskArmAxis    Arm  }	\
+				        mask   { maskElevAxis   Elev }	\
+				        filter { filterArmAxis  Arm  }	\
+				        filter { filterElevAxis Elev }]
 	}
 	page "Side 1" -sticky news { [sidebox 1] }
 	page "Side 2" -sticky news { [sidebox 2] }
@@ -174,6 +241,20 @@ layout -in . {
 	#page "Guide 2" { [guiderbox 2] }
 	page "SOG"     { [guiderbox S] }
 
+	page "Adam" {
+		-sticky news
+
+		  @ {  } x x				@ {   }
+		& x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
+		& @ {  } x x				@ {   }
+	 	& x     [output POWSBINO pmacpower]	x [input POWSBINO pmacpower?]
+		& x     [output POWSBINO ampcontrol]	x [input POWSBINO ampcontrol?]
+		& x     [output POWSBINO ampmotor]	x [input POWSBINO ampmotor?]
+		& x     [output POWSBINO ifpwbpower]	x [input POWSBINO ifpwbpower?]
+		& x     [output POWSBINO ifpwbreset]	x [input POWSBINO ifpwbstat?]
+		& x     [output POWSBINO ifpwbrs232]	x 
+		& x     [output POWSBINO barpower]	x [input POWSBINO estop?]
+	}
 	page Debug { [debug PMACBINO] }
     }
 
@@ -182,7 +263,7 @@ layout -in . {
 }
 
 bind $::cmd <KeyPress-Return> {
-   set ::reply [msg_cmd PMACBINO "command $::command" 10000]
+   set ::reply [msg_cmd PMACBINO "pmac $::command" 10000]
    set ::command {}
 }
 
@@ -195,7 +276,8 @@ bind $::cmd <KeyPress-Return> {
 	upvar #0 ${axis}Pins$io pins
 
 	if { $pins ne {} } {
-	    [set ::${prefix}$x]   configure -background [lindex $colors [expr !!($pins & 1)]]
+	    [set ::${prefix}a$x]   configure -background [lindex $colors [expr !!($pins & 1)]]
+	    [set ::${prefix}b$x]   configure -background [lindex $colors [expr !!($pins & 2)]]
 	}
     }
 
@@ -213,27 +295,6 @@ bind $::cmd <KeyPress-Return> {
 
 	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
     }
-    proc limit { var w { colors { green red } } { text {} } args } {
-	foreach w [set ::$w] {
-	    $w configure -background [lindex $colors [set ::$var]]
-	    if { $text ne {} } {
-		$w configure -text [lindex $text [set ::$var]]
-	    }
-	}
-    }
-    proc limit { var w { colors { green red } } { text {} } args } {
-        foreach w [set ::$w] {
-            set value [set ::$var]
-
-            if { $value ne {} } {
-                $w configure -background [lindex $colors $value]
-                if { $text ne {} } {
-                    $w configure -text [lindex $text $value]
-                }
-            }
-        }
-    }
-
     proc move { line args } {
 	foreach axis $args {
 		set where [set ::$axis$line]
@@ -245,15 +306,6 @@ bind $::cmd <KeyPress-Return> {
 	msg_cmd PMACBINO "move $command" 30000
     }
 
-    proc abrak { assembly list } {
-	set value [expr ![set ::$assembly]]
-	set ::$assembly $value
-	foreach var $list {
-	    set value [expr ![set ::$var]]
-	    set ::$var $value
-	    msg_set PMACBINO $var $value
-        }
-    }
     proc brake { list } {
 	foreach var $list {
 	    set value [expr ![set ::$var]]
@@ -275,14 +327,16 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
     msg_subscribe PMACBINO maskArmAxisLoad        maskArmAxisLoad      	"limit maskArmAxisLoad   maskload { red green } {}"
     msg_subscribe PMACBINO maskArmAxisEngage      maskArmAxisEngage    	"limit maskArmAxisEngage maskenga { red green } {}"
-    msg_subscribe PMACBINO maskFramePresent       maskFramePresent  	"limit maskFramePresent  maskfram { red green } {}"
+    msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
+    msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
 
     msg_subscribe PMACBINO filter		  filter
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "maskpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "maskpins   filter f  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO filterArmAxisLoad      filterArmAxisLoad    	"limit filterArmAxisLoad   maskload { red green } {}"
-    msg_subscribe PMACBINO filterArmAxisEngage    filterArmAxisEngage  	"limit filterArmAxisEngage maskenga { red green } {}"
-    msg_subscribe PMACBINO filterFramePresent     filterFramePresent  	"limit filterFramePresent  maskfram { red green } {}"
+    msg_subscribe PMACBINO filterArmAxisLoad      filterArmAxisLoad    	"limit filterArmAxisLoad   filtload { red green } {}"
+    msg_subscribe PMACBINO filterArmAxisEngage    filterArmAxisEngage  	"limit filterArmAxisEngage filtenga { red green } {}"
+    msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { red green } {}"
+    msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { red green } {}"
 
     foreach g { 1 2 } {
 	msg_subscribe PMACBINO grating$g		grating$g
@@ -304,15 +358,9 @@ bind $::cmd <KeyPress-Return> {
 
 	msg_subscribe PMACBINO grating${g}ArmAxisLoad       grating${g}ArmAxisLoad      "limit grating${g}ArmAxisLoad   g${g}load { red green } {}"
 	msg_subscribe PMACBINO grating${g}ArmAxisEngage     grating${g}ArmAxisEngage    "limit grating${g}ArmAxisEngage g${g}enga { red green } {}"
-	msg_subscribe PMACBINO grating${g}FramePresent      grating${g}FramePresent  	"limit grating${g}FramePresent  g${g}fram { red green } {}"
+	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { red green } {}"
     }
 
-
-proc home { axis } {
-    puts "$axis home"
-
-    msg_cmd PMACBINO "$axis home" 90000
-}
 
 cordsub PMACBINO mask		ArmAxis ElevAxis
 cordsub PMACBINO grating1Arm	Axis
@@ -325,13 +373,27 @@ cordsub PMACBINO guide1		X Focus
 cordsub PMACBINO guide2		X Focus
 cordsub PMACBINO guideS		X Focus
 cordsub PMACBINO filter		ArmAxis ElevAxis
-cordsub PMACBINO shutter1	Upper Lower
-cordsub PMACBINO shutter2	Upper Lower
+cordsub PMACBINO shutter1Small	Blade
+cordsub PMACBINO shutter1Large	Blade
+cordsub PMACBINO shutter2Small	Blade
+cordsub PMACBINO shutter2Large	Blade
 
-trace variable maskBrakeOverride     w { limit    maskBrakeOverride    maskbrk      { green red } {} }
-trace variable grating1BrakeOverride w { limit gratingBrakeOverride grating1brk      { green red } {} }
+msg_subscribe PMACBINO EStop		EStop		estop .1
+msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
+msg_subscribe PMACBINO Match		Match		match .1
+msg_subscribe PMACBINO Safe2Move	Safe2Move	safe2 .1
+
+proc safe2move { args } {
+    msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
+}
+
+trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
+trace variable grating1BrakeOverride w { limit grating1BrakeOverride    side1brk  { green red } {} }
+trace variable grating2BrakeOverride w { limit grating2BrakeOverride    side2brk  { green red } {} }
+
 set maskBrakeOverride    0
-set gratingBrakeOverride 0
+set grating1BrakeOverride 0
+set grating2BrakeOverride 0
 
 
 proc print { value name indx op } {

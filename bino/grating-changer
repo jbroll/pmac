@@ -5,7 +5,19 @@ lappend auto_path /data/mmti/tcl
 
 msg_client BINO
 
-if { [catch { msg_cmd BINO "grating-changer $argv" 180000 } reply] } {
+set g $1	; shift
+
+
+case $g in 
+ 1) ;;
+ 2) ;;
+ *)
+	echo "must indicate grating 1 or 2" 1>&2
+	exit
+ ;;
+esac
+
+if { [catch { msg_cmd BINO "grating$g-changer $argv" 180000 } reply] } {
 	puts $errorInfo
 } else {
 	puts $reply

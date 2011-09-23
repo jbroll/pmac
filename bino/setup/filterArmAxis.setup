@@ -8,14 +8,7 @@ pmac::axdef filterArmAxis {
 }
 
 pmac::axset filterArmAxis {
-	Brake       ->  Y:%DLR%7830C,23
-	AmpEnbl	    ->  X:%DLR%7830D,14
-
-	iMotorActive=	1
-	iFlagAddr   =	DLR#78308
-	iDACOut     =	DLR#7830A
-	iPosFeedback=	DLR#3506
-	iVelFeedback=	DLR#3506
+	AmpEnbl	    ->  X:%DLR%7A20D,14
 
 	iMaxVel     =   1000
 	iMaxAcc     =   1200
@@ -28,7 +21,6 @@ pmac::axset filterArmAxis {
 	iDerivGain  =   2000
 	iVelFeed    =   2000
 	iIntegGain  =  40000
-	iIntegLim   = 819400
 
 	AccTime     =    100
 	AccSCur     =     20
@@ -37,6 +29,5 @@ pmac::axset filterArmAxis {
 	HomeOff     =      0
 	HomeAfter     =    6
 	HomeSpeed   =     25
-	FlagSpeed   =     25
 	LimNudge    =     10
 }

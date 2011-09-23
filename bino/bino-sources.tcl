@@ -11,16 +11,17 @@ namespace eval preprocess {
 	source                         setup/wfsX.setup
 	source                         setup/wfsY.setup
 	source                     setup/wfsFocus.setup
-	source                      setup/guide1X.setup
 	source                  setup/guide1Focus.setup
-	source                      setup/guide2X.setup
 	source                  setup/guide2Focus.setup
-	source                      setup/guideSX.setup
 	source                  setup/guideSFocus.setup
-	source                 setup/s1largeBlade.setup
-	source                 setup/s1smallBlade.setup
-	source                 setup/s2largeBlade.setup
-	source                 setup/s2smallBlade.setup
+	source                      setup/guide1X.setup
+	source                      setup/guide2X.setup
+	source                      setup/guideSX.setup
+	source           setup/shutter1LargeBlade.setup
+	source           setup/shutter1SmallBlade.setup
+	source           setup/shutter2LargeBlade.setup
+	source           setup/shutter2SmallBlade.setup
 
 	source plc.pcode
+	source programs.pmac
 }

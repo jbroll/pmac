@@ -56,25 +56,29 @@ defn plc Monitor { cName cNumber } {
 	    [PLCError $cName [ErrTimeout]]
 	endif
 
+     [? [CSHasBrakes $cName] {
 	if ([join [foreachCSMotor $cName {
-		{[${Axis}Brake] = 1}
+		[? { [info command ${Axis}Brake] ne {} } { {[${Axis}Brake] = [${Axis}BrakeFreeState]} }]
 	}] " or "]) 							; if there is an open brake
 	    if ([${cName}Running] = 1) 					; if program running, reset brake timeout
 		[${cName}BrakeTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
 	    else
 		if ( [${cName}BrakeOverride] = 0 and [${cName}BrakeTimer] < 1 ) ; if not overriden and braketimer out
 		    [foreachCSMotor $cName { ; for motor $mName
-			if ( [${Axis}Brake] = 1 ) 
+		      [? { [info command ${Axis}Brake] ne {} } {
+			if ( [${Axis}Brake] = [${Axis}BrakeFreeState] ) 	; Brake is free!
 			    ADDRESS #$mNumber
-			    COMMAND "[${Axis}Brake] = 0"
+			    COMMAND "[${Axis}Brake] = [${Axis}BrakeHeldState]"
 			    COMMAND "K"
 			endif
+		      }]
 		    }]
 
 		    [PLCError $cName [ErrBrakeTimeout]]
 		endif
 	    endif
 	endif
+     }]
 
 	[foreachCSMotor $cName {
 	    if ( [${Axis}HasLimits] = 1 and [${Axis}PLimBit] = 1 and [${Axis}MLimBit] = 1 )

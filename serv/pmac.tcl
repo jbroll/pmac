@@ -18,7 +18,7 @@ namespace eval pmac {
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
     }
 
-    proc update { setup list scan after } {
+    proc update { setup List Scan after } {
 	if { [catch {
 	    if { $::exit } { exit 1 }
 
@@ -26,11 +26,11 @@ namespace eval pmac {
 
 	    set n     300
 	    set first 0
-	    while { $first < [llength $list] } {
-		set scan [string range $scan $first [expr $first + $n-1]]
-		set list       [lrange $list $first [expr $first + $n-1]]
+	    while { $first < [llength $List] } {
+		set scan [string range $Scan $first [expr $first + $n-1]]
+		set list       [lrange $List $first [expr $first + $n-1]]
 
-		pmac:mapmem $::PMAC [expr (0x3500+$first)*4] [expr $n*4] $scan $list
+		pmac:mapmem $::PMAC [expr (0x3500+$first)*4] [expr min($n, [llength $list])*4] $scan $list
 
 		incr first $n
 
@@ -40,7 +40,7 @@ namespace eval pmac {
 
 	::pmac::allowset 1
 
-	after $after [list ::pmac::update setup $list $scan $after]
+	after $after [list ::pmac::update setup $List $Scan $after]
     }
 
     proc setvalue { name addr bits var { indx {} } { op w } } {
@@ -165,6 +165,7 @@ namespace eval pmac {
 		}
 	    }
 	}
+
 	after [expr { int($delay*1000) }]
 
 	foreach cs $args {

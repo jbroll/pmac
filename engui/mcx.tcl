@@ -137,16 +137,6 @@ bind $::cmd <KeyPress-Return> {
         }
     }
 
-set ::EStopErrorState 0
-set ::EStop           0
-
-    proc estop { args } {
-	if { $::EStop == $::EStopErrorState } {
-	    $::wEStop configure -background red
-	} else {
-	    $::wEStop configure -background green
-	}
-    }
 
     proc vformat { format name indx op } {
 	upvar 1 $name var

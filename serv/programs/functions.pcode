@@ -5,6 +5,9 @@
 defn func RawPosition { Axis } {								  \
     (([${Axis}ActualCts  ] + [${Axis}BiasCts]) / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
 }
+defn func RawCounts { Axis } {								  \
+    ([${Axis}ActualCts  ] / [${Axis}iMotorScale] / [${Axis}Scale  ] / 32.0 ) \
+}
 
 defn func SetError { cName err } {
     if ( [${cName}Error] = [Err_ALLOK] )
@@ -24,40 +27,51 @@ defn func ProgError {cNumber err} {
     STOP
 }
 
-
 #
 # Brake Commands
 #
 defn func ReleaseBrake { cName } {
+  [? [CSHasBrakes $cName] {
     [${cName}BrakeTmp] = 0
+    [${cName}BrakeTimer]=[${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000 ; $cName brake timeout
 
     [foreachCSMotor $cName {
+      [? { [info command ${Axis}Brake] ne {} } {
 	[${Axis}BrakeSave] = [${Axis}Brake]
 
-	if ( [${Axis}Brake] = 0 )
-     	    [${cName}BrakeTmp]  = 1
-	    [${cName}BrakeTimer]=[${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
-	    [${Axis}Brake]=1
+	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )
+     	     [${cName}BrakeTmp] = 1
+	     [${Axis}Brake] = [${Axis}BrakeFreeState]	; Release $Axis Brake
 	endif
+     }]
     }]
 
     if ( [${cName}BrakeTmp] = 1 )
-	DWELL 100
+	DWELL 100	; Dwell after brake release
     endif
+  }]
 }
 
 defn func ForceBrake {cName} {
+  [? [CSHasBrakes $cName] {
     [foreachCSMotor $cName {
-	[${Axis}Brake] = 0; Set $Axis brake
+      [? { [info command ${Axis}Brake] ne {} } {
+	[${Axis}Brake] = [${Axis}BrakeHeldState]; Force $Axis brake
+      }]
     }]
+  }]
 }
 
 defn func SetBrake {cName} {
+  [? { [CSHasBrakes $cName] } {
     if ( [BrakeOverride] = 0 )	; Brake Override
 	[foreachCSMotor $cName {
+	  [? { [info command ${Axis}Brake] ne {} } {
 	    [${Axis}Brake] = [${Axis}BrakeSave]	; Set $Axis brake
+	  }]
 	}]
     endif
+  }]
 }
 
 defn func SingleMove {Axis Here} {

@@ -40,7 +40,8 @@ namespace eval preprocess {
 set ::exit 0
 
 proc ::pmac::axes { setup definition } {
-	set ::preprocess::$setup $definition
+    set definition  [regsub -all -line -- {((^[ \t]*)|([ \t]+))#.*$} $definition  { }]	; # Remove comments
+    set ::preprocess::$setup $definition
 }
 
 proc ::pmac::compile { setup } {
@@ -207,7 +208,6 @@ proc ::pmac::server { option setup server pmac } {
 		    -vars		- print PMAC variable definitions
 		    -code		- print PMAC code
 		    -program		- program PMAC
-		    -save		- save program PMAC
 		    -save		- save current program to PMAC NVRAM
 		    -sim		- run simulator
 		    -server		- run server
@@ -246,10 +246,12 @@ proc ::pmac::server { option setup server pmac } {
 	puts stderr ""
     }
 
+    set ::Match [expr $sha1 == $hash]
+    set ::PMAC_SHA1 $sha1
+
     set PSERV $server
 
     puts "Mapping [string length $::PMAC_SCAN] vars"
-
 
     foreach { name } [array names ::PMAC_VARS] {
 	set place [lindex $::PMAC_VARS($name) 0]
@@ -266,8 +268,9 @@ proc ::pmac::server { option setup server pmac } {
 
 
     msg_srvproc $PSERV pmac { args } { pmac:command $::PMAC $args }
-    msg_publish $PSERV ::PMAC_SHA1
-    msg_publish $PSERV ::PMAC_HASH
+    msg_publish $PSERV PMAC_SHA1 PMAC_SHA1
+    msg_publish $PSERV PMAC_HASH PMAC_HASH
+    msg_publish $PSERV Match Match
 
 
 #

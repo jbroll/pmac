@@ -2,6 +2,7 @@
 #
 namespace eval pmac {
     proc axes { conf definition } {
+	set definition  [regsub -all -line -- {((^[ \t]*)|([ \t]+))#.*$} $definition  { }]	; # Remove comments
 	puts "namespace eval preprocess {"
 
 	puts "	source [format %40s $::setup/default.setup]"
@@ -13,7 +14,7 @@ namespace eval pmac {
 	}
 	puts {}
 
-	foreach file [glob -nocomplain *.pcode] {
+	foreach file [concat [glob -nocomplain *.pcode] [glob -nocomplain *.pmac]] {
 	    puts "	source $file"
 	}
 	puts "}"

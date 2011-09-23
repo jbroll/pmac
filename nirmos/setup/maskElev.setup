@@ -1,13 +1,12 @@
 
-pmac::axdef maskElevAxis {
-    var maskElevAxisScale 36000
+pmac::axdef maskElev {
+    var maskElevScale 36000
 
-    var maskElevAxisHomeToLimits "P M"
-    var maskElevAxisIsRotary        0
+    var maskElevHomeToLimits "P M"
+    var maskElevIsRotary        0
 }
 
-pmac::axset maskElevAxis {
-	Brake       ->  Y:%DLR%78304,23
+pmac::axset maskElev {
 	AmpEnbl	    ->  X:%DLR%78305,14
 
 	iMotorActive=	1
@@ -36,7 +35,6 @@ pmac::axset maskElevAxis {
 	HomeOff     =      2
 	HomeAfter    =     2
 	HomeSpeed   =      5
-	FlagSpeed   =      0
 	LimNudge    =      5
 	LimBuffer   =      0
 }

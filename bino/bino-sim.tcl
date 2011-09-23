@@ -142,6 +142,7 @@ proc ::bino::sim-setup {} {
 
 }
 
+<<<<<<< HEAD
 proc ::bino::sim-setfid { setup axis name indx op } {
 	upvar $name value
 
@@ -288,4 +289,6 @@ proc ::bino::s1largeBladeAxisPreMove { args } { largeBladeAxisPreMove s1clk {*}$
 proc ::bino::s1smallBladeAxisPreMove { args } { smallBladeAxisPreMove s1clk {*}$args }
 proc ::bino::s2largeBladeAxisPreMove { args } { largeBladeAxisPreMove s2clk {*}$args }
 proc ::bino::s2smallBladeAxisPreMove { args } { smallBladeAxisPreMove s2clk {*}$args }
+
+proc ::bino::sim-update {} {}
 

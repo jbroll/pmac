@@ -1,11 +1,7 @@
 
-lappend auto_path /data/mmti/pkg/tcllib-1.10/modules
+lappend auto_path /data/mmti/lib/tcllib1.13/modules
 lappend auto_path $::env(MMTITCL)
 
-lappend auto_path $top/pmacio/lib
-package require recv
-
-load   /data/mmti/lib/libtclsignal.so
 
 package require sha1
 
@@ -26,6 +22,8 @@ source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/msg/msg.tcl
+
+proc debug-ex { args } { puts $args }
 
 namespace eval preprocess {
     source $top/serv/programs/functions.pcode  
@@ -179,6 +177,12 @@ proc ::pmac::server { option setup server pmac } {
     switch $option {
 	-sim {
 	    pmac::simulate $setup
+	}
+        default {
+	    lappend auto_path $top/pmacio/lib
+	    package require recv
+
+	    load   /data/mmti/lib/libtclsignal.so
 	}
     }
     switch $option {

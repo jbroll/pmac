@@ -59,7 +59,6 @@ pmac::axset gateValve {
 	HomeToHLimit  = 1
 	HomeToULimit  = 1
 	HomeSpeed     = 0.25
-	FlagSpeed     = 0.25
 	TriggerSpeed  = 0.25
 	LimNudge      = 0
 	AccTime       = 0

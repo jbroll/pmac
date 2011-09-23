@@ -1,5 +1,9 @@
 
-all: mmx bbx mcx 
+all: nmx mmx bbx mcx 
+
+nmx: nmx.tcl
+	xinc nmx.tcl > nmx
+	chmod +x nmx
 
 mmx: mmx.tcl
 	xinc mmx.tcl > mmx

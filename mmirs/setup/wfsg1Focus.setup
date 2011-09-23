@@ -8,8 +8,6 @@ pmac::axdef wfsg1Focus {
 
 pmac::axset wfsg1Focus {
 
-	Brake -> Y:%DLR%78C04,3
-
 	iPropGain     = 20000
 	iDerivGain    =    50
 	iVelFeed      =    50

@@ -1,13 +1,12 @@
-pmac::axdef maskArmAxis {
-    var maskArmAxisScale    1333.33333333333333
+pmac::axdef topBrake2 {
+    var topBrake2Scale    1333.33333333333333
 
-    var maskArmAxisHLimitFlip   -1
-    var maskArmAxisMLimitMove   10
-    var maskArmAxisHomeToLimits "M H"
+    var topBrake2HLimitFlip   -1
+    var topBrake2MLimitMove   10
+    var topBrake2HomeToLimits "M H"
 }
 
-pmac::axset maskArmAxis {
-	Brake       ->  Y:%DLR%7830C,23
+pmac::axset topBrake2 {
 	AmpEnbl	    ->  X:%DLR%7830D,14
 
 	iMotorActive=	1
@@ -36,6 +35,8 @@ pmac::axset maskArmAxis {
 	HomeOff     =      0
 	HomeAfter     =    6
 	HomeSpeed   =     25
-	FlagSpeed   =     25
 	LimNudge    =     10
+
+    	Free	    = 3
+    	Held        = 0
 }

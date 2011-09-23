@@ -23,7 +23,6 @@ proc defaultVars {a} {
 pmac::axset default {
     ; motor settings
 
-    Brake        -> *	; $a
     iMotorActive =       1
 
     Homed        =       0

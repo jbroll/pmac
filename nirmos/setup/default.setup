@@ -10,6 +10,9 @@ proc defaultVars {a} {
 
     var ${a}PLimitFlip   1
     var ${a}MLimitFlip  -1
+    var ${a}ULimitFlip   1
+    var ${a}HLimitFlip   1
+
 
     var ${a}HomeToLimits "P M H"
 
@@ -21,7 +24,6 @@ proc defaultVars {a} {
 pmac::axset default {
     ; motor settings
 
-    Brake        -> *	; $a
     iMotorActive =       1
 
     Homed        =       0
@@ -34,9 +36,6 @@ pmac::axset default {
     AccTime      =     100
     AccSCur      =      20
     Tol          =       0.005
-
-    ULimitFlip   =       1
-    HLimitFlip   =       1
 
     MLimitMove   =       0
     PLimitMove   =       0
@@ -56,4 +55,10 @@ pmac::axset default {
     iDeadSize    =    4096
     iBigStepLim  =   41943
     iHoldDecel   =    6578
+
+    BrakeHeldState = 0
+    BrakeFreeState = 1
+
+
+    AmpDelay = .1
 }

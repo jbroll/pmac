@@ -1,4 +1,4 @@
-#!//data/mmti/bin.linux/tclkit8.6
+#!/data/mmti/bin/tclkit8.6
 #
 package require Tk
 
@@ -6,49 +6,78 @@ source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source wheel.tcl
+source 2d.tcl
+source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
-set c [canvas .c -width 450 -height 700]
+set c [canvas .c -width 450 -height 550]
 grid  [canvas::init $c]
 
 set s PMACNIRMOS
 
 msg_client PMACNIRMOS
 
+set ::ActiveColors  { orange grey }
+set ::BrakesColors  { green yellow }
+
+proc brakerect { c brk { bit ULimBit } } {
+    rect $c PMACNIRMOS:${brk}Actual,0 0 10 10		\
+      -outline PMACNIRMOS:${brk}OLop@ActiveColors,black	\
+      -fill    PMACNIRMOS:${brk}$bit@BrakesColors,black
+}
+
 
 proc stack { name x y sx sy } {
     csys .c $x $y $name -scale [list $sx $sy] {
-     rect .c   -200   0 120  10  -fill grey -outline black { txti .c 0 0 Text }
-     rect .c   -200  15 120  10  -fill grey -outline black
-     rect .c   -200  30 120  10  -fill grey -outline black
-     rect .c   -200  45 120  10  -fill grey -outline black
-     rect .c   -200  60 120  10  -fill grey -outline black
-     rect .c   -200  75 120  10  -fill grey -outline black
-     rect .c   -200  90 120  10  -fill grey -outline black
-     rect .c   -200 105 120  10  -fill grey -outline black
-     rect .c   -200 120 120  10  -fill grey -outline black
-     rect .c   -200 135 120  10  -fill grey -outline black
+    csys .c 0 PMACNIRMOS:maskElevActual,0 rack  -scale { 1 -1 } {
+     foreach i [iota -1 9] {
+	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline PMACNIRMOS:maskElevOLop@ActiveColors,black {
+	    txti .c -60 0 PMACNIRMOS:maskElevName[expr $i+2],Slot$i -anchor e }
+	]
+     }
+    }
     }
 }
 
-stack masks 0 180 -0.8 1 
-oval $c -120 0 10 10 -fill red -in masks
+stack masks 0 130 -0.8 1 
+csys $c 100 0 maskArm -scale { -1 1 } -in masks {
+    oval $c PMACNIRMOS:maskArmActual,0 0 10 10 -fill pink
+}
 
-oval $c $s:pupilPickoffActual,0 100 50 50 -rot $s:pupilMaskActual,0 {
-    foreach { x y } [::polygon 0 0 17 17 -sides 6] {
-	oval $c $x $y 15 15 -fill {}
+txti $c 60 255 "Mask Changer" -font { default 16 bold }
+
+rect $c -130   PMACNIRMOS:maskGateActual,0 10 30 -in masks
+rect $c -120 PMACNIRMOS:maskShieldActual,0  5 30 -in masks
+
+csys $c -265 0 maskPins -in masks -scale { -1 1 } { brakerect $c maskPins AreUnLocked }
+
+csys $c 0 0 Mainfest -rot -10 -in masks {
+    csys $c PMACNIRMOS:fiberArmActual,0 0 manifest {
+	rect $c 100 7 190 15 -fill grey60
+	rect $c 4 5 4 10 -rot 10 -outline {} -fill grey60
+	rect $c 0 0 10 2 -rot 10 -outline {} -fill grey60
+	line $c 0 0 [list {*}[polygon 15 0 15 15 -start 180 -extent -100] 200 15] -width 3
     }
-    oval $c 0 0 15 15 -fill {}
+}
+txti  $c -185 145 "Fibers" -font { default 16 bold }
+
+txti  $c -80 -50  "Pupil Mask" -font { default 14 bold }
+oval $c $s:pupilArmActual,0 -50 50 50 -rot $s:pupilMaskActual,0 -outline PMACNIRMOS:pupilMaskOLop@ActiveColors,black {
+
+    foreach { x y } [::polygon 0 0 17 17 -sides 6] {
+	oval $c $x $y 15 15 -fill {} -outline PMACNIRMOS:pupilMaskOLop@ActiveColors,black
+    }
+    oval $c 0 0 15 15 -fill {} -outline PMACNIRMOS:pupilMaskOLop@ActiveColors,black
 }
 
 set params {
-    filterTop  { x -50 y    0 size 75 radius 50 rotoff   0 text 1 server PMACNIRMOS  map {} color {} }
-    filterBot  { x  50 y    0 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
-    grismWheel { x -50 y -155 size 75 radius 50 rotoff 180 text 1 server PMACNIRMOS  map {} color {} }
+    topWheel   { x -55 y   40 size 80 radius 55 rotoff   0 text 1 server PMACNIRMOS  map {} color {} }
+    botWheel   { x  55 y   40 size 80 radius 55 rotoff 180 text 1 server PMACNIRMOS  map {} color {} wheelcolor grey85 }
+    grismWheel { x -55 y -140 size 80 radius 55 rotoff   0 text 1 server PMACNIRMOS  map {} color {} }
 
     shapes {
 	hole 	{ oval 40 40 }
@@ -56,10 +85,32 @@ set params {
     }
 }
 
-wheel $c filterTop   $params /data/mmti/etc/nirmos/filterTop_ref.tab
-wheel $c filterBot   $params /data/mmti/etc/nirmos/filterBot_ref.tab
-wheel $c  grismWheel $params /data/mmti/etc/nirmos/grismWheel_ref.tab
+txti  $c -180 80 "Filter\nWheels" -font { default 16 bold }
 
-csys  $c 0 -155 camera -rot -25 {
-	rect $c 0 -100 50 10 -fill {} -outline black
+wheel $c botWheel   $params /data/mmti/etc/nirmos/botWheel_ref.tab
+wheel $c topWheel   $params /data/mmti/etc/nirmos/topWheel_ref.tab
+
+ csys $c -55 40 topBrake1 -rot 140 { csys $c 80 0 topBrake1x { brakerect $c topBrake1 } }
+ csys $c -55 40 topBrake2 -rot 170 { csys $c 80 0 topBrake2x { brakerect $c topBrake2 } }
+ csys $c  55 40 botBrake1 -rot  40 { csys $c 80 0 botBrake1x { brakerect $c botBrake1 } }
+ csys $c  55 40 botBrake2 -rot  10 { csys $c 80 0 botBrake2x { brakerect $c botBrake2 } }
+
+txti  $c -180 -90 "Grism\nWheel" -font { default 16 bold }
+
+wheel $c grismWheel $params /data/mmti/etc/nirmos/grismWheel_ref.tab
+ csys $c -55 -140 grismBrake1 -rot 140 { csys $c 80 0 grismBrake1x { brakerect $c grismBrake1 } }
+ csys $c -55 -140 grismBrake2 -rot 170 { csys $c 80 0 grismBrake2x { brakerect $c grismBrake2 } }
+
+
+line  $c 0 -50 [polygon 0 0 205 205 -sides 200 -start  90 -extent 50] -width 6 -fill grey80
+line  $c 0 -50 [polygon 0 0 205 205 -sides 200 -start 100 -extent 10] -width 6 -fill grey40
+csys  $c 0 -50 camera -rot PMACNIRMOS:tiltArcActual,0 -scale { -1 1 } {
+    rect $c 0 -190 50 10 -fill {} -outline black
+    line $c 0    0 [polygon 0 0 200 200 -sides 200 -start 35 -extent -60] -width 6 -fill grey60
+    csys $c 0 0 tiltTherm  -rot  93 { csys $c 200 0 tiltThermx  { brakerect $c tiltTherm  } }
 }
+ csys $c 0 -50 tiltBrake1 -rot  99 { csys $c 205 0 tiltBrake1x { brakerect $c tiltBrake1 } }
+ csys $c 0 -50 tiltBrake2 -rot  92 { csys $c 205 0 tiltBrake2x { brakerect $c tiltBrake2 } }
+
+txti  $c 170 -150 "Camera\n      Tilt" -font { default 16 bold }
+

@@ -1,6 +1,9 @@
 
 pmac::axdef tiltArc {
     var ${Axis}Scale          10000.0
+
+    var ${Axis}HasBrake		  1
+    var ${Axis}BrakeAxes { Brake1 Brake2 Therm }
 }
 
 pmac::axset tiltArc {
@@ -32,5 +35,5 @@ pmac::axset tiltArc {
 	HomeToMLimit =      0
 	AccTime      =	 1000
 	AccSCur	     =	  450
-	FeedRate     =     80
+	FeedRate     =     10
 }

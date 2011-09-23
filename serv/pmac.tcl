@@ -232,6 +232,7 @@ namespace eval pmac {
     }
 
     proc cs-handle-done { setup cName args } {
+
 	if { [set ::${setup}::${cName}LastDone] eq [set ::${setup}::${cName}Done] } { return }
 
 	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]

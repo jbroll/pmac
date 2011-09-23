@@ -137,45 +137,5 @@ proc ::bino::sim-setup {} {
 
 }
 
-proc ::bino::sim-setfid { setup axis name indx op } {
-	upvar $name value
-
-	set curr [set ::${setup}::${axis}Limits(Curr)]
-
-	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value]]] } {
-	    if { $curr ne {} } {
-		set ::${setup}::${axis}$curr 0
-		set ::${setup}::${axis}Limits(Curr) {}
-	    }
-	} else {
-	    if { $curr ne $fid } {
-		if { $curr ne {} } {
-		    set ::${setup}::${axis}$curr 0
-		}
-		set ::${setup}::${axis}$fid 1
-		set ::${setup}::${axis}Limits(Curr) $fid
-	    }
-	}
-}
-
-proc ::bino::sim-setup-axis { setup cs axis } {
-    if { [info exists ::${setup}::${cs}${axis}Limits(Names)] } {
-	trace variable ::${setup}::${cs}${axis}Actual w "::bino::sim-setfid ::${setup} ${cs}$axis"
-
-	set list {}
-	foreach { name pos } [set ::${setup}::${cs}${axis}Limits(Names)] {
-	    lappend list [list $name $pos]
-
-	    set ::${setup}::${cs}${axis}$name 0
-	}
-	set ::${setup}::${cs}${axis}Limits(Names) [lsort -index 1 -real $list]
-	set ::${setup}::${cs}${axis}Limits(Curr) {}
-
-	foreach bit $list {
-	    set ::${setup}::${cs}${axis}$bit 0
-	}
-    }
-}
-
 proc ::bino::sim-update {} {}
 

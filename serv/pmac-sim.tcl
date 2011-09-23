@@ -12,6 +12,47 @@ proc ::pmac::yield-until-value { name value } {
     while { [set $name] != $value } { yield }
     trace remove variable $name write "[info coroutine] ; #"
 }
+
+proc ::pmac::sim-setfid { setup axis name indx op } {
+	upvar $name value
+
+	set curr [set ::${setup}::${axis}Limits(Curr)]
+
+	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value]]] } {
+	    if { $curr ne {} } {
+		set ::${setup}::${axis}$curr 0
+		set ::${setup}::${axis}Limits(Curr) {}
+	    }
+	} else {
+	    if { $curr ne $fid } {
+		if { $curr ne {} } {
+		    set ::${setup}::${axis}$curr 0
+		}
+		set ::${setup}::${axis}$fid 1
+		set ::${setup}::${axis}Limits(Curr) $fid
+	    }
+	}
+}
+
+proc ::pmac::sim-setup-axis { setup cs axis } {
+    if { [info exists ::${setup}::${cs}${axis}Limits(Names)] } {
+	trace variable ::${setup}::${cs}${axis}Actual w "::pmac::sim-setfid ::${setup} ${cs}$axis"
+
+	set list {}
+	foreach { name pos } [set ::${setup}::${cs}${axis}Limits(Names)] {
+	    lappend list [list $name $pos]
+
+	    set ::${setup}::${cs}${axis}$name 0
+	}
+	set ::${setup}::${cs}${axis}Limits(Positions) [lsort -index 1 -real $list]
+	set ::${setup}::${cs}${axis}Limits(Curr) {}
+
+	foreach bit $list {
+	    set ::${setup}::${cs}${axis}$bit 0
+	}
+    }
+}
+
 proc ::pmac::simulate { setup } {
     set ::SIMCLOCK  100
 
@@ -80,6 +121,8 @@ proc ::pmac::simulate { setup } {
 		after idle "if { \$::${setup}::${cs}${Axis}Actual eq {XX} } { set ::${setup}::${cs}${Axis}Actual 0 }"
 		after idle "set ::${setup}::${cs}${Axis}Homed  0; set ::${setup}::${cs}${Axis}Homed  1"
 
+
+		::pmac::sim-setup-axis $setup $cs $Axis
 
 		if { [info proc ::${setup}::sim-setup-axis] ne "" } {
 		    ::${setup}::sim-setup-axis $setup $cs $Axis

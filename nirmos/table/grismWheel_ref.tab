@@ -1,9 +1,10 @@
 NAME	WHEEL
-----	-----
-.home	355
-hole1	0
-hole2	60
-hole3	120
+----	-
+hole0	0
+hole1	45
+hole2	90
+hole3	135
 hole4	180
-hole5	240
-open	300
+hole5	225
+hole6	270
+hole7	315

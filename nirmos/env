@@ -1,2 +1,3 @@
 
 export PMACNIRMOS=.:4325
+export MMTIETC=/data/mmti/etc

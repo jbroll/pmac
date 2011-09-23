@@ -1,0 +1,60 @@
+#!/bin/sh
+
+ x=$1; shift
+ export MSGTIMEOUT=90
+
+case $x in
+    lst) msglst PMACNIRMOS $*	;;
+    set)
+	if [ "$2" = "" ] ; then
+    	    msgget PMACNIRMOS $*	
+	else
+ 	    msgset PMACNIRMOS $*
+	fi
+	;;
+   get) msgget PMACNIRMOS $*	;;
+   config)
+	shift
+
+	mask=$1
+	filter=$2
+
+	if [ "$3" != "" ] ; then
+	    grism=$3
+	else
+	    grism=$filter
+	fi
+	if [ "$4" != "" ] ; then
+	    tilt=$4
+	else
+	    tilt=$grism
+	fi
+
+	curr=`./mask-changer current`
+
+	if [ $mask != $curr ] ; then
+	    ./nirmos fiberArm out	&
+	    ./nirmos maskShield open	&
+
+	    wait
+
+	    ./mask-changer select $mask
+	fi
+	./nirmos filter     $filter &
+	./nirmos grismWheel $grism 	&
+	./nirmos tiltArc    $tilt 	&
+
+	if [ $mask = Fibers ] ; then
+	    ./nirmos fiberArm in	&
+	    ./nirmos pupilArm out	&
+	else
+	    ./nirmos fiberArm out	&
+	    ./nirmos pupilArm in	&
+	fi
+
+	./nirmos maskShield close	&
+	wait
+	;;
+
+     *)  msgcmd PMACNIRMOS $x $*	;;
+esac

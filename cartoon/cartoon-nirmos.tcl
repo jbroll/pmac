@@ -14,8 +14,8 @@ source canvas-msg.tcl
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
 
-set c [canvas .c -width 450 -height 550]
-grid  [canvas::init $c]
+set c [canvas .c -width 600 -height 750]
+grid  [canvas::init $c [transforms [scale 1.4 1.4] [translate -130 -150]]]
 
 set s PMACNIRMOS
 

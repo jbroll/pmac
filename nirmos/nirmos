@@ -14,8 +14,6 @@ case $x in
 	;;
    get) msgget PMACNIRMOS $*	;;
    config)
-	shift
-
 	mask=$1
 	filter=$2
 
@@ -30,19 +28,28 @@ case $x in
 	    tilt=$grism
 	fi
 
+	gate=`./nirmos get maskGateName`
+
+	if [ "$gate" != open ] ; then
+	    echo "nirmos: gate value must be open"	1>&2
+	    exit
+	fi
+
 	curr=`./mask-changer current`
 
 	if [ $mask != $curr ] ; then
-	    ./nirmos fiberArm out	&
 	    ./nirmos maskShield open	&
+	    ./nirmos fiberArm out	&
 
 	    wait
 
-	    ./mask-changer select $mask
+	    ./mask-changer select $mask &
 	fi
-	./nirmos filter     $filter &
+	./nirmos filter     $filter 	&
 	./nirmos grismWheel $grism 	&
 	./nirmos tiltArc    $tilt 	&
+
+	wait
 
 	if [ $mask = Fibers ] ; then
 	    ./nirmos fiberArm in	&
@@ -53,8 +60,39 @@ case $x in
 	fi
 
 	./nirmos maskShield close	&
+
 	wait
 	;;
 
+     test)
+        angl=$RANDOM
+        mask=`randtable -n 1 -s $RANDOM < table/maskElev_ref.tab   | headoff NAME`
+
+     	while true ; do
+	    grism=""
+
+	    next=`calc "int($RANDOM/32768*10+1)"`
+	    if [ $next -gt 7 ] ; then
+		angl=$RANDOM
+		mask=`randtable -n 1 -s $RANDOM < table/maskElev_ref.tab   | headoff NAME`
+
+		./nirmos pupilMask $angl &
+	    fi
+	    band=`tailtable -7 < table/grismWheel_tag.tab | randtable -n 1 -s $RANDOM | headoff NAME`
+
+	    if [ $mask = open ] ; then
+	    	grism=open
+	    fi
+
+	    echo ./nirmos config $mask $band $grism
+
+	    ./nirmos config $mask $band $grism
+
+	    angl=`calc "$angl + ($RANDOM%2)*2-1"`
+	    ./nirmos pupilMask $angl &
+
+	    sleep 3
+	done
+     	;;
      *)  msgcmd PMACNIRMOS $x $*	;;
 esac

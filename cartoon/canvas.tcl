@@ -89,7 +89,19 @@
 	    switch $type {
 	     line -
 	     poly { $c coords $id [transform $tr $xy] }
-	     oval { $c coords $id [transform [translate [lindex $tr 4] [lindex $tr 5]] $xy] }
+	     oval {
+		set ex $C($id,ex)
+		set sc $C($id,sc)
+		set rx $C($id,rx)
+		set ry $C($id,rx)
+		set  A $C($id,A)
+
+		set sx [expr sqrt([lindex $tr 0]*[lindex $tr 0]+[lindex $tr 1]*[lindex $tr 1])]
+		
+		set xy [$ex [expr $rx*$sx] [expr $ry*$sx] {*}$A]
+
+		$c coords $id [transform [translate [lindex $tr 4] [lindex $tr 5]] $xy]
+	     }
 	     text {
 		$c coords $id [transform $tr $xy]
 
@@ -171,7 +183,7 @@
 	     set id $rx
 	 }
 	 oval    {
-	    set xy [$expn $rx $ry {*}$A]
+	    set xy [$expn [expr $rx*[lindex $sc 0]] [expr $ry*[lindex $sc 1]] {*}$A]
 	    set id [$c create $type [transform [translate [lindex $tx 4] [lindex $tx 5]] $xy] {*}$B]
 	 }
 	 default {
@@ -186,6 +198,10 @@
 	set C($id,pos) [list $type $x $y $r]
 	set C($id,lst)  {}
 	set C($id,xy)  $xy
+	set C($id,x)   $x
+	set C($id,y)   $y
+	set C($id,rx)  $rx
+	set C($id,ry)  $ry
 	set C($id,in)  $in
 	set C($id,tr)  $tx
 	set C($id,sc)  $sc

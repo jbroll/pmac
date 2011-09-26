@@ -3,15 +3,18 @@
  x=$1; shift
  export MSGTIMEOUT=90
 
+ export S=PMACMMIRS
+
 case $x in
+    lst) msglst $S $*	;;
     set)
 	if [ "$2" = "" ] ; then
-    	    msgget  PMACMMIRS $*	
+    	    msgget $S $*	
 	else
- 	    msg$x  PMACMMIRS $*
+ 	    msgset $S $*
 	fi
 	;;
 	    
-    get) msg$x  PMACMMIRS $*	;;
-     *)  msgcmd PMACMMIRS $x $*	;;
+    get) msgget $S $*	;;
+      *) msgcmd $S $x $*	;;
 esac

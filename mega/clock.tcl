@@ -26,6 +26,10 @@
     proc set-expsecs  { args } {set ::mega::expsecs  [expr int($::mega::timeleft/ 1000)] }
     proc set-elapsecs { args } {set ::mega::elapsecs [expr int($::mega::elapsed/ 1000)] }
 
+    set mega::exptime 0
+    set mega::totsecs 0
+    set mega::expsecs 0
+
     msg_publish PMACMEGA exptime   ::mega::total
 
     msg_publish PMACMEGA expsecs   ::mega::expsecs

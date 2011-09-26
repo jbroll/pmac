@@ -22,7 +22,6 @@ pmac::axset largeBlade {
 	AccSCur      =   50
 	FeedRate     =  800
 	HomeSpeed    =   60
-	FlagSpeed    =   25
 	HomeOff      = -206
 	LimNudge     =   10
 

@@ -2,10 +2,6 @@
 #
 set top /data/mmti/src/pmac
 
-if { $env(HOST) eq "tdc" } {
-    set top /home/john/mmti/pmac
-}
-
 source $top/serv/server.tcl
 source $top/mega/mega.conf
 source $top/mega/mega-sim.tcl

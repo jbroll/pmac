@@ -3,17 +3,20 @@
  x=$1; shift
  export MSGTIMEOUT=90
 
+ export S=PMACNIRMOS
+
 case $x in
-    lst) msglst PMACNIRMOS $*	;;
+    lst) msglst $S $*	;;
     set)
 	if [ "$2" = "" ] ; then
-    	    msgget PMACNIRMOS $*	
+    	    msgget $S $*	
 	else
- 	    msgset PMACNIRMOS $*
+ 	    msgset $S $*
 	fi
 	;;
-   get) msgget PMACNIRMOS $*	;;
-   config)
+	    
+    get) msgget $S $*	;;
+    config)
 	mask=$1
 	filter=$2
 
@@ -94,5 +97,5 @@ case $x in
 	    sleep 3
 	done
      	;;
-     *)  msgcmd PMACNIRMOS $x $*	;;
+     *)  msgcmd $S $x $*	;;
 esac

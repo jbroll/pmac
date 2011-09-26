@@ -43,7 +43,7 @@ proc shutter { c x y s f mega } {
 		txti $c 0 0 "WFS" -font { times 20 }
 	    }
 	}
-	txti $c -105 0 :expstatus,None -fill red -font [list default $f bold] -anchor sw
+	txti $c -105 0 :expstatus,Idle -fill red -font [list default $f bold] -anchor sw
     }
 }
 

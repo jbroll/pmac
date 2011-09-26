@@ -17,7 +17,6 @@ pmac::axset wfsFocus {
 	AccSCur     =     20
 	FeedRate    =     50
 	HomeSpeed   =     50
-	FlagSpeed   =     10
 	LimNudge    =      6
 
 	HomeOff     =     23

@@ -1,18 +1,22 @@
 #!/bin/sh
+
 export PMACMEGA=$PMACMEGACAM
 
  x=$1; shift
  export MSGTIMEOUT=90
 
+ export S=PMACMEGA
+
 case $x in
+    lst) msglst $S $*	;;
     set)
 	if [ "$2" = "" ] ; then
-    	    msgget  PMACMEGA $*	
+    	    msgget $S $*	
 	else
- 	    msg$x  PMACMEGA $*
+ 	    msgset $S $*
 	fi
 	;;
 	    
-    get) msg$x  PMACMEGA $*	;;
-     *)  msgcmd PMACMEGA $x $*	;;
+    get) msgget $S $*	;;
+     *)  msgcmd $S $x $*	;;
 esac

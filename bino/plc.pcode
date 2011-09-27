@@ -70,7 +70,7 @@ defn plc Bits {} {
 	[maskPinsAreUnLocked         ] = [// {[maskPinsAUnLocked] +}] [maskPinsBUnLocked] * 2
 }
 
-defn func exopsuretime { tag } {
+defn func exposuretime { tag } {
     if ( [${tag}exposing] = 1 )
 	p2 = ([${tag}exptimer] + 8388607) / [CYCLES_PER_MSEC]
 
@@ -86,7 +86,7 @@ defn func exopsuretime { tag } {
     endif
 }
 
-defn plc shutter1 { s1clk } { [exposuretime s1clk] }
-defn plc shutter2 { s2clk } { [exposuretime s2clk] }
+defn plc shutter1 {} { [exposuretime s1clk] }
+defn plc shutter2 {} { [exposuretime s2clk] }
 
 

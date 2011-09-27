@@ -4,6 +4,9 @@ package require Tk
 
 source /data/mmti/src/msg/msg.tcl
 
+source wheel.tcl
+source 2d.tcl
+source ngon.tcl
 source canvas.tcl
 source canvas-msg.tcl
 

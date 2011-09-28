@@ -55,22 +55,32 @@ oo::class create changer {
 	    my pins	unlock
 
 	    if { $hold } {
+		puts HOLD
 		my arm	hold
+		puts LOCK
 		my pins	lock
+		puts select
 		my arm	select
+		puts DONE
 	    } else {
 		my arm	select
 		my pins	lock
 	    }
 
+	    puts HERE
+
 
 	    my slot    $slot
+	    puts HERE0
 	    set  current  $slot
 	    set ::${setup}::$command $current
+	    puts HERE1
 	    my save-state
+	    puts HERE2
 
 	    if { $hold } { my arm	hold }
 
+	    puts HERE3
 	    my pins	unlock
 	    my arm	operate
 	    my pins	lock
@@ -104,7 +114,6 @@ oo::class create changer {
 		}
 	    }
 	}
-
 	set value [lindex $pins $index+1]
 
 	switch -exact -- $where {
@@ -144,6 +153,7 @@ oo::class create changer {
 
 	    set ${prefix}${which}PinsLock  0
 	    set ${prefix}${which}PinsUnLock 1
+
 	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != $value } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }

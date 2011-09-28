@@ -1,11 +1,11 @@
 
-pmac::axdef filterElevAxis {
-    var filterElevAxisScale 36000
+pmac::axdef filterElev {
+    var filterElevScale 36000
 
-    var filterElevAxisHomeToLimits "P M"
+    var filterElevHomeToLimits "P M"
 }
 
-pmac::axset filterElevAxis {
+pmac::axset filterElev {
 	AmpEnbl	    ->  X:%DLR%7A205,14
 
 	iMaxVel     =   1000

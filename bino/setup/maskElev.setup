@@ -1,11 +1,11 @@
 
-pmac::axdef maskElevAxis {
-    var maskElevAxisScale 18000
+pmac::axdef maskElev {
+    var maskElevScale 18000
 
-    var maskElevAxisHomeToLimits "P M"
+    var maskElevHomeToLimits "P M"
 }
 
-pmac::axset maskElevAxis {
+pmac::axset maskElev {
 	AmpEnbl	    ->  X:%DLR%78305,14
 
 	iMaxVel     =   1000

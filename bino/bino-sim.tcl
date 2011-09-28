@@ -6,20 +6,20 @@ set ::bino::s1clkexptimer -8388608
 set ::bino::s2clktottimer -8388608
 set ::bino::s2clkexptimer -8388608
 
-set    ::bino::maskArmAxisLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
-set   ::bino::maskElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
+set   ::bino::maskElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::filterArmAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
-set ::bino::filterElevAxisLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set  ::bino::filterArmLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
+set ::bino::filterElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::grating1ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
-set ::bino::grating1TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set  ::bino::grating1ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
+set ::bino::grating1TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::s1largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::s1smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::grating2ArmAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
-set ::bino::grating2TiltAxisLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set  ::bino::grating2ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
+set ::bino::grating2TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::s2largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::s2smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
@@ -71,8 +71,8 @@ proc setexpr { var expr args } {
 }
 
 proc grating-track-frame { g args } {
-    upvar ::bino::grating${g}ArmAxisName  aname 
-    upvar ::bino::grating${g}TiltAxisName tname 
+    upvar ::bino::grating${g}ArmName  aname 
+    upvar ::bino::grating${g}TiltName tname 
 
     switch $tname {
      slot1 { set ::bino::grating${g}slot1Frame [expr { $aname eq "select" }] }
@@ -90,8 +90,8 @@ proc ::bino::sim-post {} {
 	    set ::bino::${changer}slot${slot}Frame [expr { $current ne "slot$slot" }]
 	}
 
-	set ::bino::${changer}TiltAxisActual [lookup bino ${changer}TiltAxis $current]
-	trace variable ::bino::${changer}ArmAxisName w "grating-track-frame 1"
+	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
+	trace variable ::bino::${changer}ArmName w "grating-track-frame 1"
     }
 }
 
@@ -135,11 +135,13 @@ proc ::bino::sim-setup {} {
     set ::bino::filterPinsLock   1
     set ::bino::filterPinsUnlock 0
 
-    trace variable ::bino::maskArmAxisActual     w "setexpr   maskFramePresent   {     \$::bino::maskArmAxisActual <= 0 }"
-    trace variable ::bino::fitlerArmAxisActual   w "setexpr filterFramePresent   {   \$::bino::fitlerArmAxisActual <= 0 }"
-    trace variable ::bino::grating1ArmAxisActual w "setexpr grating1FramePresent { \$::bino::grating1ArmAxisActual <= 0 }"
-    trace variable ::bino::grating2ArmAxisActual w "setexpr grating2FramePresent { \$::bino::grating2ArmAxisActual <= 0 }"
+    trace variable ::bino::maskArmActual     w "setexpr   maskFramePresent   {     \$::bino::maskArmActual <= 0 }"
+    trace variable ::bino::fitlerArmActual   w "setexpr filterFramePresent   {   \$::bino::fitlerArmActual <= 0 }"
+    trace variable ::bino::grating1ArmActual w "setexpr grating1FramePresent { \$::bino::grating1ArmActual <= 0 }"
+    trace variable ::bino::grating2ArmActual w "setexpr grating2FramePresent { \$::bino::grating2ArmActual <= 0 }"
 
+    set ::bino::grating1FrameDeployed 0
+    set ::bino::grating2FrameDeployed 0
 }
 
 proc update-clk { setup tag } {

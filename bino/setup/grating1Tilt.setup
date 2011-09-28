@@ -1,16 +1,16 @@
 
-	#var grating1TiltAxisScale [format %.3f [expr 5.714285 * 1000]]
-    	#var grating1TiltAxisScale      [format %.3f [expr 3.1111   * 1000]]
+	#var grating1TiltScale [format %.3f [expr 5.714285 * 1000]]
+    	#var grating1TiltScale      [format %.3f [expr 3.1111   * 1000]]
 
-pmac::axdef grating1TiltAxis {
-    	var grating1TiltAxisScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
-    	var grating1TiltAxisHomeToLimits "P M"
+pmac::axdef grating1Tilt {
+    	var grating1TiltScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+    	var grating1TiltHomeToLimits "P M"
 }
 
 #        iPosFeedback=   DLR#3506
 #        iVelFeedback=   DLR#3506
 
-pmac::axset grating1TiltAxis {
+pmac::axset grating1Tilt {
         AmpEnbl     ->  X:DLR#78205,14
 	
 	iMaxVel     =     500

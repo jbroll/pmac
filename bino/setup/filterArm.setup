@@ -1,13 +1,13 @@
 
-pmac::axdef filterArmAxis {
-    var filterArmAxisScale    1333.33333333333333
+pmac::axdef filterArm {
+    var filterArmScale    1333.33333333333333
 
-    var filterArmAxisHLimitFlip   -1
-    var filterArmAxisMLimitMove   10
-    var filterArmAxisHomeToLimits "M H"
+    var filterArmHLimitFlip   -1
+    var filterArmMLimitMove   10
+    var filterArmHomeToLimits "M H"
 }
 
-pmac::axset filterArmAxis {
+pmac::axset filterArm {
 	AmpEnbl	    ->  X:%DLR%7A20D,14
 
 	iMaxVel     =   1000

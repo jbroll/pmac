@@ -18,7 +18,7 @@ proc ::pmac::sim-setfid { setup axis name indx op } {
 
 	set curr [set ::${setup}::${axis}Limits(Curr)]
 
-	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value]]] } {
+	if { [string is double [set fid [lookup-pos $setup ${axis}Limits $value 2]]] } {
 	    if { $curr ne {} } {
 		set ::${setup}::${axis}$curr 0
 		set ::${setup}::${axis}Limits(Curr) {}

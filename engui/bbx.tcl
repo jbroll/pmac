@@ -123,8 +123,8 @@ proc sidebox { g } {
 
 	    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
 	    [axisbox PMACBINO side$g	\
-			grating${g} 	 [list grating${g}ArmAxis    Arm ]	\
-			grating${g}	 [list grating${g}TiltAxis   Tilt]	\
+			grating${g} 	 [list grating${g}Arm    Arm ]	\
+			grating${g}	 [list grating${g}Tilt   Tilt]	\
 			shutter${g}Small [list shutter${g}SmallBlade Small]	\
 			shutter${g}Large [list shutter${g}LargeBlade Large] ]
     }
@@ -210,10 +210,10 @@ layout -in . -subst {
 	    & @ {}
 
 	    & @ {} @ Mask - - - - - - - @ Filter - - - - - - - 
-	    [axisbox PMACBINO frchanger mask   { maskArmAxis    Arm  }	\
-				        mask   { maskElevAxis   Elev }	\
-				        filter { filterArmAxis  Arm  }	\
-				        filter { filterElevAxis Elev }]
+	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
+				        mask   { maskElev   Elev }	\
+				        filter { filterArm  Arm  }	\
+				        filter { filterElev Elev }]
 	}
 	page "Side 1" -sticky news { [sidebox 1] }
 	page "Side 2" -sticky news { [sidebox 2] }
@@ -325,16 +325,16 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO maskArmAxisLoad        maskArmAxisLoad      	"limit maskArmAxisLoad   maskload { red green } {}"
-    msg_subscribe PMACBINO maskArmAxisEngage      maskArmAxisEngage    	"limit maskArmAxisEngage maskenga { red green } {}"
+    msg_subscribe PMACBINO maskArmLoad        maskArmLoad      	"limit maskArmLoad   maskload { red green } {}"
+    msg_subscribe PMACBINO maskArmEngage      maskArmEngage    	"limit maskArmEngage maskenga { red green } {}"
     msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
 
     msg_subscribe PMACBINO filter		  filter
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "maskpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "maskpins   filter f  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO filterArmAxisLoad      filterArmAxisLoad    	"limit filterArmAxisLoad   filtload { red green } {}"
-    msg_subscribe PMACBINO filterArmAxisEngage    filterArmAxisEngage  	"limit filterArmAxisEngage filtenga { red green } {}"
+    msg_subscribe PMACBINO filterArmLoad      filterArmLoad    	"limit filterArmLoad   filtload { red green } {}"
+    msg_subscribe PMACBINO filterArmEngage    filterArmEngage  	"limit filterArmEngage filtenga { red green } {}"
     msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { red green } {}"
     msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { red green } {}"
 
@@ -356,23 +356,21 @@ bind $::cmd <KeyPress-Return> {
 	msg_subscribe PMACBINO grating${g}slot3Frame        grating${g}slot3Frame   	"slotframe $g 3"
 	msg_subscribe PMACBINO grating${g}slot4Frame        grating${g}slot4Frame   	"slotframe $g 4"
 
-	msg_subscribe PMACBINO grating${g}ArmAxisLoad       grating${g}ArmAxisLoad      "limit grating${g}ArmAxisLoad   g${g}load { red green } {}"
-	msg_subscribe PMACBINO grating${g}ArmAxisEngage     grating${g}ArmAxisEngage    "limit grating${g}ArmAxisEngage g${g}enga { red green } {}"
+	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { red green } {}"
+	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { red green } {}"
 	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { red green } {}"
     }
 
 
-cordsub PMACBINO mask		ArmAxis ElevAxis
-cordsub PMACBINO grating1Arm	Axis
-cordsub PMACBINO grating1Tilt 	Axis
-cordsub PMACBINO grating2Arm	Axis
-cordsub PMACBINO grating2Tilt 	Axis
+cordsub PMACBINO mask		Arm Elev
+cordsub PMACBINO filter		Arm Elev
+cordsub PMACBINO grating1	Arm Tilt
+cordsub PMACBINO grating2	Arm Tilt
 cordsub PMACBINO wfs		X Y
 cordsub PMACBINO wfsF		ocus
 cordsub PMACBINO guide1		X Focus
 cordsub PMACBINO guide2		X Focus
 cordsub PMACBINO guideS		X Focus
-cordsub PMACBINO filter		ArmAxis ElevAxis
 cordsub PMACBINO shutter1Small	Blade
 cordsub PMACBINO shutter1Large	Blade
 cordsub PMACBINO shutter2Small	Blade

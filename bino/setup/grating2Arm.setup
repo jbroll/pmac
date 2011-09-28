@@ -1,10 +1,10 @@
-pmac::axdef grating1ArmAxis {
-    var grating1ArmAxisScale    [expr 32786 * 1.66666666667]
-    var grating1ArmAxisHomeToLimits "M"
+pmac::axdef grating2Arm {
+    var grating2ArmScale    [expr 32786 * 1.66666666667]
+    var grating2ArmHomeToLimits "M"
 }
 
-pmac::axset grating1ArmAxis {
-	AmpEnbl	    ->  X:%DLR%7820D,14
+pmac::axset grating2Arm {
+	AmpEnbl	    ->  X:%DLR%7930D,14
 
 	iMaxVel     =   1000
 	iMaxAcc     =   1200

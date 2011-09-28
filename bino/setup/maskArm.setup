@@ -1,12 +1,12 @@
-pmac::axdef maskArmAxis {
-    var maskArmAxisScale    1333.33333333333333
+pmac::axdef maskArm {
+    var maskArmScale    1333.33333333333333
 
-    var maskArmAxisHLimitFlip    1
-    var maskArmAxisMLimitMove   10
-    var maskArmAxisHomeToLimits "M"
+    var maskArmHLimitFlip    1
+    var maskArmMLimitMove   10
+    var maskArmHomeToLimits "M"
 }
 
-pmac::axset maskArmAxis {
+pmac::axset maskArm {
 	AmpEnbl	    ->  X:%DLR%7830D,14
 
 	iMaxVel     =   1000

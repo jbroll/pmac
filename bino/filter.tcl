@@ -1,7 +1,7 @@
     # Filter changer assembly
     #
     changer create ::bino::filter-changer	bino filter /data/mmti/etc/bino/filter.state	\
-	    -axes 	 { filterArmAxis filterElevAxis }
+	    -axes 	 { filterArm filterElev }
 
 
     msg_srvcoro PMACBINO filter-changer   { args } { ::bino::filter-changer	  {*}$args }
@@ -11,33 +11,33 @@
     shim ::filter          { args  } { error "cannot move filter axes together" }
     shim ::filter-check    { args  } { error "cannot move filter axes together" }
 
-    shim filterArmAxis-check { where args } {
+    shim filterArm-check { where args } {
 	if { $::bino::filterPinsAreLocked || !$::bino::filterPinsAreUnLocked } {
 	    error "cannot move filter arm when pins are locked"
 	}
 
-	shim:next filterArmAxis-check  $where {*}$args
+	shim:next filterArm-check  $where {*}$args
     }
 
-    shim filterArmAxis { where args } {
-	shim:next filterArmAxis $where {*}$args
+    shim filterArm { where args } {
+	shim:next filterArm $where {*}$args
 
 	switch $where {
 	    home {
-		set ::bino::filterArmAxisPLimPos 446
+		set ::bino::filterArmPLimPos 446
 	    }
 	}
     }
 
-    shim filterElevAxis-check { where args } {
+    shim filterElev-check { where args } {
 	if { !$::bino::filterPinsAreLocked || $::bino::filterPinsAreUnLocked } {
 	    error "cannot move filter elevator when pins are unlocked"
 	}
 
-	shim:next filterElevAxis-check  $where {*}$args
+	shim:next filterElev-check  $where {*}$args
     }
 
-    shim filterElevAxis { where args } {
-	shim:next filterElevAxis  $where {*}$args
+    shim filterElev { where args } {
+	shim:next filterElev  $where {*}$args
     }
 

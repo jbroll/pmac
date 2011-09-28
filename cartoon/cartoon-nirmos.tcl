@@ -33,10 +33,10 @@ proc brakerect { c brk { bit ULimBit } } {
 
 proc stack { name x y sx sy } {
     csys .c $x $y $name -scale [list $sx $sy] {
-    csys .c 0 PMACNIRMOS:maskElevActual,0 rack  -scale { 1 -1 } {
+    csys .c 0 $::s:maskElevActual,0 rack  -scale { 1 -1 } {
      foreach i [iota -1 9] {
-	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline PMACNIRMOS:maskElevOLop@ActiveColors,black {
-	    txti .c -60 0 PMACNIRMOS:maskElevName[expr $i+2],Slot$i -anchor e }
+	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline $::s:maskElevOLop@ActiveColors,black {
+	    txti .c -60 0 $::s:maskElevName[expr $i+2],Slot$i -anchor e }
 	]
      }
     }

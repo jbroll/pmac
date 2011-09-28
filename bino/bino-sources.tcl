@@ -1,13 +1,13 @@
 namespace eval preprocess {
 	source                      setup/default.setup
-	source               setup/filterElevAxis.setup
-	source                setup/filterArmAxis.setup
-	source                 setup/maskElevAxis.setup
-	source                  setup/maskArmAxis.setup
-	source             setup/grating1TiltAxis.setup
-	source              setup/grating1ArmAxis.setup
-	source             setup/grating2TiltAxis.setup
-	source              setup/grating2ArmAxis.setup
+	source                   setup/filterElev.setup
+	source                    setup/filterArm.setup
+	source                     setup/maskElev.setup
+	source                      setup/maskArm.setup
+	source                 setup/grating1Tilt.setup
+	source                  setup/grating1Arm.setup
+	source                 setup/grating2Tilt.setup
+	source                  setup/grating2Arm.setup
 	source                         setup/wfsX.setup
 	source                         setup/wfsY.setup
 	source                     setup/wfsFocus.setup

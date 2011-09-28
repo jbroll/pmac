@@ -1,23 +1,22 @@
-#!/data/mmti/bin/tclsh8.5
+#!/bin/env tclkit8.6
 #
 
 lappend auto_path /data/mmti/tcl
 
-msg_client BINO
+msg_client PMACBINO
 
-set g $1	; shift
+set argv [lassign $argv g]
 
 
-case $g in 
- 1) ;;
- 2) ;;
- *)
-	echo "must indicate grating 1 or 2" 1>&2
-	exit
- ;;
-esac
+switch $g { 
+ 1 - 2 {}
+ default {
+	puts stderr "must indicate grating 1 or 2"
+	exit 1
+ }
+}
 
-if { [catch { msg_cmd BINO "grating$g-changer $argv" 180000 } reply] } {
+if { [catch { msg_cmd PMACBINO "grating$g-changer $argv" 180000 } reply] } {
 	puts $errorInfo
 } else {
 	puts $reply

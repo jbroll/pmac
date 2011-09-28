@@ -1,13 +1,13 @@
 
-#var gratingTiltAxisScale [format %.3f [expr 5.714285 * 1000]]
+#var gratingTiltScale [format %.3f [expr 5.714285 * 1000]]
 
-pmac::axdef grating2TiltAxis {
-    	var grating2TiltAxisScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
-    	var grating2TiltAxisHomeToLimits "P M"
+pmac::axdef grating2Tilt {
+    	var grating2TiltScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+    	var grating2TiltHomeToLimits "P M"
 }
 
 
-pmac::axset grating2TiltAxis {
+pmac::axset grating2Tilt {
         AmpEnbl     ->  X:DLR#79305,14
 	
 	iMaxVel     =     500

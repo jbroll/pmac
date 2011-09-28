@@ -2,6 +2,7 @@
 #
 package require Tk
 
+source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source wheel.tcl
@@ -16,6 +17,10 @@ msg_client XX
 
 namespace import canvas::rmov canvas::amov canvas::draw
 namespace import canvas-msg::*
+
+set s PMACBINO
+
+msg_client $s 
 
 
 canvas .c -width 600 -height 600
@@ -36,26 +41,22 @@ proc grating { n x y sx sy } {
 
 proc shutter { n x y sx sy rot } {
     csys .c $x $y s$n -rot $rot -scale [list $sx $sy] {
-     csys .c  15 0 s${n}track1 { rect .c   0 0  30   5  -fill grey -outline black }
-     csys .c -15 0 s${n}track2 { rect .c   0 0  30   5  -fill grey -outline black }
+     csys .c  15 0 s${n}track1 { rect .c   $::s:shutter${n}LargeBladeActual,0 0  30   5  -fill grey -outline black }
+     csys .c -15 0 s${n}track2 { rect .c   $::s:shutter${n}SmallBladeActual,0 0  30   5  -fill grey -outline black }
     }
 }
 
 proc stack { name x y sx sy } {
     csys .c $x $y $name -scale [list $sx $sy] {
-     rect .c   -200   0 120  10  -fill grey -outline black
-     rect .c   -200  15 120  10  -fill grey -outline black
-     rect .c   -200  30 120  10  -fill grey -outline black
-     rect .c   -200  45 120  10  -fill grey -outline black
-     rect .c   -200  60 120  10  -fill grey -outline black
-     rect .c   -200  75 120  10  -fill grey -outline black
-     rect .c   -200  90 120  10  -fill grey -outline black
-     rect .c   -200 105 120  10  -fill grey -outline black
-     rect .c   -200 120 120  10  -fill grey -outline black
-     rect .c   -200 135 120  10  -fill grey -outline black
+    csys .c 0 $::s:${name}ElevActual,0 ${name}rack  -scale { 1 -1 } {
+     foreach i [iota -1 9] {
+	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12  -fill grey -outline $::s:${name}ElevOLop@ActiveColors,black {
+	    txti .c -60 0 $::s:${name}ElevName[expr $i+2],Slot$i -anchor e }
+	]
+     }
+    }
     }
 }
- 
 
 grating 1  130 -200  1 -1
 grating 2 -130 -200 -1 -1
@@ -63,8 +64,8 @@ grating 2 -130 -200 -1 -1
 shutter 1  50 -100 1 1 -35
 shutter 2 -50 -100 1 1  35
 
-stack   flt 0 100  1 1 
-stack   msk 0  90 -1 1 
+stack   filter 0 100  1 1 
+stack   mask   0  90 -1 1 
 
 
 csys .c 0 200 fp {

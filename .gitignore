@@ -10,12 +10,15 @@ mmirs/mmirs-sources.tcl
 engui/mmx
 engui/mcx
 engui/bbx
+engui/nmx
 
 mmirs/pmacmmirs
 pmacio/lib/
 
 cartoon/cartoon-mega
+cartoon/cartoon-bino
 cartoon/cartoon-mmirs
+cartoon/cartoon-nirmos
 
 junk/
   mega/junk/

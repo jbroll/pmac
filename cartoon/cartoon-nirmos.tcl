@@ -21,7 +21,7 @@ set s PMACNIRMOS
 
 msg_client PMACNIRMOS
 
-set ::ActiveColors  { orange grey }
+set ::ActiveColors  { orange grey20 }
 set ::BrakesColors  { green yellow }
 
 proc brakerect { c brk { bit ULimBit } } {

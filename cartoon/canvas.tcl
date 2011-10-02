@@ -32,7 +32,7 @@
 	amov $c $id $x $y $r
     }
 
-    proc amov { c id x y { r - } } {
+    proc amov { c id x y { r - } { csys - } } {
 	upvar #0 $c C
 
 	set id [tag $c $id]
@@ -42,6 +42,15 @@
 	if { $x eq "-" } { set x $x0 }
 	if { $y eq "-" } { set y $y0 }
 	if { $r eq "-" } { set r $r0 }
+
+	if { $csys ne "-" && $csys ne $C($id,in) } {	# Move the shape to a new csys
+	    set in $C($id,in)
+	    set indx [lsearch $C($in,lst)]
+	    lreplace C($in,lst) $indx $indx {}
+
+	    lappend  C($csys,lst) $id
+	    set C($id,in) $csys
+	}
 
 	set C($id,pos) [list $type $x $y $r]
 	set C($id,tr)  [transforms [rotate $r d] [scale {*}$C($id,sc)] [translate $x $y] $C($C($id,in),tr)]

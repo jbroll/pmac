@@ -55,32 +55,21 @@ oo::class create changer {
 	    my pins	unlock
 
 	    if { $hold } {
-		puts HOLD
 		my arm	hold
-		puts LOCK
 		my pins	lock
-		puts select
 		my arm	select
-		puts DONE
 	    } else {
 		my arm	select
 		my pins	lock
 	    }
 
-	    puts HERE
-
-
 	    my slot    $slot
-	    puts HERE0
 	    set  current  $slot
 	    set ::${setup}::$command $current
-	    puts HERE1
 	    my save-state
-	    puts HERE2
 
 	    if { $hold } { my arm	hold }
 
-	    puts HERE3
 	    my pins	unlock
 	    my arm	operate
 	    my pins	lock

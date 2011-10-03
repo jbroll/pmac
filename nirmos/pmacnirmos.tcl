@@ -35,6 +35,7 @@ set pmac pmacnirmos
 
     msg_srvcoro PMACNIRMOS mask-changer     { args } { ::nirmos::mask-changer         {*}$args }
     msg_publish PMACNIRMOS mask ::nirmos::mask
+    msg_publish PMACNIRMOS mask ::nirmos::maskSelected
 
 
     shim maskArm-check { args } {
@@ -53,6 +54,17 @@ set pmac pmacnirmos
 
 	shim:next maskArm-check {*}$args
     }
+    shim maskArm { where } {
+	if { $::nirmos::maskFrameSense && $where < $::nirmos::maskArmActual } {
+	    set ::nirmos::maskSelected $::nirmos::maskArmSlot
+	}
+
+	shim::next maskArm
+
+	if { $::nirmos::maskFrameSense && $where < $::nirmos::maskArmActual } {
+	    set ::nirmos::maskSelected {}
+	}
+    }
 
     shim maskElev-check { args } {
 	if { !$::nirmos::maskPinsAreLocked || $::nirmos::maskPinsAreUnLocked } {
@@ -69,6 +81,7 @@ set pmac pmacnirmos
 
 	shim:next fiberArm-check  {*}$args
     }
+
 
     msg_allow  PMACNIRMOS *
     msg_up     PMACNIRMOS

@@ -69,7 +69,16 @@ case $x in
 
      test)
         angl=$RANDOM
-        mask=`randtable -n 1 -s $RANDOM < table/maskElev_ref.tab   | headoff NAME`
+        mask=`randtable -n 1 -s $RANDOM < table/maskElev_tag.tab   | headoff NAME`
+
+	./nirmos maskGate open
+	./nirmos maskPins lock
+
+	selected=`./nirmos get maskSelected`
+
+	if [ "$maskSelected" == "" ] ; then
+	    ./nirmos mask-changer current empty
+	fi
 
      	while true ; do
 	    grism=""
@@ -77,7 +86,7 @@ case $x in
 	    next=`calc "int($RANDOM/32768*10+1)"`
 	    if [ $next -gt 7 ] ; then
 		angl=$RANDOM
-		mask=`randtable -n 1 -s $RANDOM < table/maskElev_ref.tab   | headoff NAME`
+		mask=`randtable -n 1 -s $RANDOM < table/maskElev_tag.tab   | headoff NAME`
 
 		./nirmos pupilMask $angl &
 	    fi
@@ -91,10 +100,12 @@ case $x in
 
 	    ./nirmos config $mask $band $grism
 
-	    angl=`calc "$angl + ($RANDOM%2)*2-1"`
-	    ./nirmos pupilMask $angl &
+	    for x in 1 2 3 ; do
+		angl=`calc "$angl + 2"`
+		./nirmos pupilMask $angl &
+		sleep 1
+	    done
 
-	    sleep 3
 	done
      	;;
      *)  msgcmd $S $x $*	;;

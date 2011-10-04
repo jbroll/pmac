@@ -46,6 +46,7 @@ proc check-frame-and-deployed { setup changer arm select args } {
     set ::${setup}::${changer}FrameSense 			\
 	[expr { $maskName ne [set ::${setup}::maskSelected]	\
 	     && $maskName ne {}					\
+	     && [string range $maskName 0 3] ne "open"		\
 	     && [string range $maskName 0 3] ne "slot" }]
 
     set ::${setup}::${changer}FrameDeployed		\

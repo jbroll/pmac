@@ -38,7 +38,7 @@ set pmac pmacnirmos
     msg_publish PMACNIRMOS maskSelected ::nirmos::maskSelected
 
 
-    shim maskArm-check { args } {
+    shim maskArm-check { where args } {
 	if { [set ::nirmos::fiberArmActual] < [preprocess::fiberArmRetracted] } {
 	    error "Cannot move maskArm without fiberArm retracted"
 	}
@@ -52,14 +52,21 @@ set pmac pmacnirmos
 	    error "cannot move mask arm when pins are locked"
 	}
 
-	shim:next maskArm-check {*}$args
+	set where [::lookup nirmos maskArm $where]
+
+	if { $where > $::nirmos::maskArmActual && $::nirmos::maskFrameSense }  {
+	    error "cannot move mask arm towards elevator with FrameSense"
+	}
+
+	shim:next maskArm-check $where {*}$args
     }
     shim maskArm { where args } {
 	set start $::nirmos::maskArmActual
+	set target [::lookup nirmos maskArm $where]
 
 	if { $::nirmos::maskFrameSense		\
 	  && $::nirmos::maskArmEngage		\
-	  && $where < $::nirmos::maskArmActual } {
+	  && $target < $::nirmos::maskArmActual } {
 	    set ::nirmos::maskSelected $::nirmos::maskElevName
 	}
 
@@ -67,7 +74,7 @@ set pmac pmacnirmos
 
 	if {!$::nirmos::maskFrameSense 		\
 	  && $::nirmos::maskArmEngage		\
-	  && $where > $start } {
+	  && $target > $start } {
 	    if { $::nirmos::maskSelected ne {} } {
 		if { $::nirmos::maskSelected ne $::nirmos::maskElevName } {
 		    ::lookupRemap nirmos maskElev $::nirmos::maskSelected $::nirmos::maskElevSlot

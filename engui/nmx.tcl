@@ -91,7 +91,7 @@ layout.define frchanger { type prefix } {
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
 	& ! 1 ! 2 ! 3   @ { Pins }    ! ::${prefix}ain  + -command { msg_cmd PMACNIRMOS "maskPins lock"   }
 				      ! ::${prefix}aout - -command { msg_cmd PMACNIRMOS "maskPins unlock" } 
-	& ! 3 ! 4 ! 5  
+	& ! 3 ! 4 ! 5  		      @ Selected = maskSelected -width 10 -
 	& ! 7 ! 8 ! 9  
     }
 }
@@ -259,6 +259,8 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACNIRMOS maskArmEngage      maskArmEngage   "limit maskArmEngage     maskenga { red green } {}"
     msg_subscribe PMACNIRMOS maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
     msg_subscribe PMACNIRMOS maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
+
+    msg_subscribe PMACNIRMOS maskSelected           maskSelected
 
 
 cordsub PMACNIRMOS mask		Arm Elev Gate Shield Pins

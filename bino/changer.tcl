@@ -184,4 +184,27 @@ oo::class create changer {
 	    my slot home
 	}
     }
+    method write-tags {} {
+	set axis [lindex $axes 1]
+
+	set n [set ::${setup}::${axis}NName]
+	set x [string range [set ::${setup}::${axis}Slot] 0 3]
+
+	set fp [open /data/mmti/etc/$setup/${axis}_tag.tab w]
+
+	puts $fp "NAME	WHEEL"
+	puts $fp "----	-----"
+	for { set i 1 } { $i <= $n } { incr i } {
+	    if { [string range [set ::${setup}::${axis}Name$i] 0 3] ne $x } {
+		set name [set ::${setup}::${axis}Name$i]
+		set slot [::lookup $setup $axis $name F 1 0]
+
+		puts $fp "$name	$slot"
+	    }
+	}
+
+	close $fp
+
+	catch { ::lookup $setup $axis xx }
+    }
 }

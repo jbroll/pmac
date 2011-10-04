@@ -1,4 +1,11 @@
 
+proc ::lookupRemap { setup axis name slot } {
+    unset ::${setup}::${axis}(R,[set ::${setup}::${axis}(F,$name)])
+
+    set ::${setup}::${axis}(F,$name) $slot
+    set ::${setup}::${axis}(R,$slot) $name
+}
+
 proc ::lookupTable { setup axis { Init 0 } { glob * } } {
     array unset ::${setup}::$axis
 
@@ -15,7 +22,7 @@ proc ::lookupTable { setup axis { Init 0 } { glob * } } {
 	    set hasbase 1
 	}
 
-puts "Read $table :base? $base"
+	puts "Read $table"
 
 	lappend ::${setup}::${axis}(Timestamps) $table [file mtime $table]
 
@@ -53,9 +60,11 @@ puts "Read $table :base? $base"
 	set ::${setup}::${axis}(Positions) [lsort -index 1 -real [set ::${setup}::${axis}(Positions)]]
     }
 
+    set ::${setup}::${axis}NameLast 10000000
+    catch { updatename ${setup} {} ${axis} 0.1 } reply;
 }
 
-proc ::lookup { setup axis name { direction F } { n 100 } } {
+proc ::lookup { setup axis name { direction F } { n 100 } { check 1 } } {
     if {  !$n                          } { return $name }
     if {  [string is double $name]     } { return $name }
     if { ![string compare   $name "-"] } { return [set ::${setup}::${axis}Commanded] }
@@ -63,10 +72,13 @@ proc ::lookup { setup axis name { direction F } { n 100 } } {
     if { ![info exists ::${setup}::${axis}(Timestamps)] } {
 	error "no symbolic positions for $axis"
     }
-    foreach { table time } [set ::${setup}::${axis}(Timestamps)] {
-	if { [file mtime $table] > $time } {
-	    lookupTable $setup $axis
-	    break
+    if { $check } {
+	foreach { table time } [set ::${setup}::${axis}(Timestamps)] {
+	    if { [file mtime $table] > $time } {
+		lookupTable $setup $axis
+		::pmac::updatenames $setup {} $axis
+		break
+	    }
 	}
     }
 

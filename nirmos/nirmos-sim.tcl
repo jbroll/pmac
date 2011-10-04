@@ -25,23 +25,32 @@ set   ::nirmos::pupilMaskLimits(Names)   { MLimBit   -1 PLimBit 1000 }
 set   ::nirmos::fiberArmLimits(Names)    { MLimBit   -1 PLimBit 2000 }
 
 
-proc ::nirmos::sim-post  {} {}
-
 proc ::nirmos::sim-setup {} {
     set ::nirmos::maskPinsLock     1
     set ::nirmos::maskPinsUnlock   0
+
 }
+proc ::nirmos::sim-post  {} {
+    trace add variable ::nirmos::maskElevName  write [list check-frame-and-deployed nirmos mask maskArm maskElev]
+    trace add variable ::nirmos::maskSelected  write [list check-frame-and-deployed nirmos mask maskArm maskElev]
+
+    check-frame-and-deployed nirmos mask maskArm maskElev
+}
+
+
 
 proc check-frame-and-deployed { setup changer arm select args } {
-    set ::${setup}::${changer}FrameSense 		\
-	[expr $::${setup}::${arm}Engage			\
-	   && [set $::${setup}::${select}Name] ne {}	\
-	   && [string range [set ::${setup}::${select}Name] 0 3] ne "slot"]
+
+    set maskName [set ::${setup}::${select}Name]
+
+    set ::${setup}::${changer}FrameSense 			\
+	[expr { $maskName ne [set ::${setup}::maskSelected]	\
+	     && $maskName ne {}					\
+	     && [string range $maskName 0 3] ne "slot" }]
 
     set ::${setup}::${changer}FrameDeployed		\
-    	[expr $::${setup}::${arm}Load && $::${setup}::maskSelected ne {}]
+    	[expr { [set ::${setup}::${arm}Load] && [set ::${setup}::${changer}Selected] ne {} }]
 }
-trace add variable ::nirmos::maskArmActual write [list check-frame-and-deployed nirmos mask maskArm maskElev]
 
 
 proc ::nirmos::sim-update {} {}

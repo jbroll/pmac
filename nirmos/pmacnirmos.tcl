@@ -34,8 +34,8 @@ set pmac pmacnirmos
     }
 
     msg_srvcoro PMACNIRMOS mask-changer     { args } { ::nirmos::mask-changer         {*}$args }
-    msg_publish PMACNIRMOS mask ::nirmos::mask
-    msg_publish PMACNIRMOS mask ::nirmos::maskSelected
+    msg_publish PMACNIRMOS mask         ::nirmos::mask
+    msg_publish PMACNIRMOS maskSelected ::nirmos::maskSelected
 
 
     shim maskArm-check { args } {
@@ -54,15 +54,28 @@ set pmac pmacnirmos
 
 	shim:next maskArm-check {*}$args
     }
-    shim maskArm { where } {
-	if { $::nirmos::maskFrameSense && $where < $::nirmos::maskArmActual } {
-	    set ::nirmos::maskSelected $::nirmos::maskArmSlot
+    shim maskArm { where args } {
+	set start $::nirmos::maskArmActual
+
+	if { $::nirmos::maskFrameSense		\
+	  && $::nirmos::maskArmEngage		\
+	  && $where < $::nirmos::maskArmActual } {
+	    set ::nirmos::maskSelected $::nirmos::maskElevName
 	}
 
-	shim::next maskArm
+	shim:next maskArm $where {*}$args
 
-	if { $::nirmos::maskFrameSense && $where < $::nirmos::maskArmActual } {
-	    set ::nirmos::maskSelected {}
+	if {!$::nirmos::maskFrameSense 		\
+	  && $::nirmos::maskArmEngage		\
+	  && $where > $start } {
+	    if { $::nirmos::maskSelected ne {} } {
+		if { $::nirmos::maskSelected ne $::nirmos::maskElevName } {
+		    ::lookupRemap nirmos maskElev $::nirmos::maskSelected $::nirmos::maskElevSlot
+		    ::nirmos::mask-changer write-tags 
+		}
+
+		set ::nirmos::maskSelected {}
+	    }
 	}
     }
 
@@ -82,6 +95,8 @@ set pmac pmacnirmos
 	shim:next fiberArm-check  {*}$args
     }
 
+
+    pmac::start  [lindex $argv 0] bino PMACBINO $pmac
 
     msg_allow  PMACNIRMOS *
     msg_up     PMACNIRMOS

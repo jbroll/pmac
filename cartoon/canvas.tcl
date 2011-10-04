@@ -45,10 +45,11 @@
 
 	if { $csys ne "-" && $csys ne $C($id,in) } {	# Move the shape to a new csys
 	    set in $C($id,in)
-	    set indx [lsearch $C($in,lst)]
-	    lreplace C($in,lst) $indx $indx {}
+	    set indx [lsearch $C($in,lst) $id]
+	    set C($in,lst) [lreplace $C($in,lst) $indx $indx]
 
 	    lappend  C($csys,lst) $id
+
 	    set C($id,in) $csys
 	}
 

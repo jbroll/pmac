@@ -76,7 +76,7 @@ case $x in
 
 	selected=`./nirmos get maskSelected`
 
-	if [ "$maskSelected" == "" ] ; then
+	if [ "$selected" == "" ] ; then
 	    ./nirmos mask-changer current empty
 	fi
 
@@ -88,7 +88,9 @@ case $x in
 		angl=$RANDOM
 		mask=`randtable -n 1 -s $RANDOM < table/maskElev_tag.tab   | headoff NAME`
 
-		./nirmos pupilMask $angl &
+		if [ $mask != Fibers ] ; then
+		    ./nirmos pupilMask $angl &
+		fi
 	    fi
 	    band=`tailtable -7 < table/grismWheel_tag.tab | randtable -n 1 -s $RANDOM | headoff NAME`
 
@@ -101,8 +103,10 @@ case $x in
 	    ./nirmos config $mask $band $grism
 
 	    for x in 1 2 3 ; do
-		angl=`calc "$angl + 2"`
-		./nirmos pupilMask $angl &
+		if [ $mask != Fibers ] ; then
+		    angl=`calc "$angl + 2"`
+		    ./nirmos pupilMask $angl &
+		fi
 		sleep 1
 	    done
 

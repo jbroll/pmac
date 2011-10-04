@@ -38,7 +38,9 @@ proc stack { name x y sx sy } {
 	rect .c   -200   [expr $i*15] 120  12		\
 		-fill grey80 -outline $::s:maskElevOLop@ActiveColors,black {
 	    txti .c -60 0 slot$i -anchor e }
-	set ::masks($i) [rect .c   -200   [expr $i*15] 120  12		\
+
+	set ::masks(slot$i,y) [expr $i*15]
+	set ::masks(slot$i) [rect .c   -200   [expr $i*15] 120  12		\
 		-fill grey -outline $::s:maskElevOLop@ActiveColors,black {
 	    txti .c -60 0 $::s:maskElevName[expr $i+2],Slot$i -anchor e }
 	]
@@ -48,8 +50,8 @@ proc stack { name x y sx sy } {
 }
 
 stack masks 0 130 -0.8 1 
-csys $c 100 0 maskArm -scale { -1 1 } -in masks {
-    oval $c PMACNIRMOS:maskArmActual,0 0 10 10 -fill pink
+csys $c  50 0 maskArmCS -scale { -1 1 } -in masks {
+    set maskArm [oval $c PMACNIRMOS:maskArmActual,0 0 10 10 -fill pink -scale { -1 1 }]
 }
 
 txti $c 60 255 "Mask Changer" -font { default 16 bold }
@@ -119,8 +121,14 @@ csys  $c 0 -50 camera -rot PMACNIRMOS:tiltArcActual,0 -scale { -1 1 } {
 txti  $c 170 -150 "Camera\n      Tilt" -font { default 16 bold }
 
 proc maskSelected { args } {
+    set slot [msg_get PMACNIRMOS maskElevSlot]
+
     if { $::maskSelected ne "" } {
-	puts "Select : $::maskSelected : [msg_get PMACNIRMOS maskElevSlot]"
+	amov $::c $::masks($slot)  -50 0 0 $::maskArm
+	draw $::c $::masks($slot)
+    } else {
+	amov $::c $::masks($slot) -200 $::masks($slot,y) 0 rack
+	draw $::c $::masks($slot)
     }
 }
 

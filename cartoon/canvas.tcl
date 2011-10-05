@@ -193,7 +193,8 @@
 	     set id $rx
 	 }
 	 oval    {
-	    set xy [$expn [expr $rx*[lindex $sc 0]] [expr $ry*[lindex $sc 1]] {*}$A]
+	    set sx [expr sqrt([lindex $tx 0]*[lindex $tx 0]+[lindex $tx 1]*[lindex $tx 1])]
+	    set xy [$expn [expr $rx*$sx] [expr $ry*$sx] {*}$A]
 	    set id [$c create $type [transform [translate [lindex $tx 4] [lindex $tx 5]] $xy] {*}$B]
 	 }
 	 default {

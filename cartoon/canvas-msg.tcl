@@ -120,14 +120,14 @@ namespace eval canvas-msg {
 	return $id
     }
 
-    proc line { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c line { x y coords } {*}$args] }
-    proc poly { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c poly { x y coords } {*}$args] }
-    proc rect { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c rect { x y size } {*}$args] }
-    proc oval { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c oval { x y size } {*}$args] }
-    proc arc  { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c arc  { x y size } {*}$args] }
-    proc ngon { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c ngon { x y size } {*}$args] }
-    proc txti { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c txti { x y -text } {*}$args] }
-    proc csys { c args } { uplevel [list canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args] }
+    proc line { c args } { tailcall canvas-msg::canvasitem-msgshape $c line { x y coords } {*}$args }
+    proc poly { c args } { tailcall canvas-msg::canvasitem-msgshape $c poly { x y coords } {*}$args }
+    proc rect { c args } { tailcall canvas-msg::canvasitem-msgshape $c rect { x y size } {*}$args }
+    proc oval { c args } { tailcall canvas-msg::canvasitem-msgshape $c oval { x y size } {*}$args }
+    proc arc  { c args } { tailcall canvas-msg::canvasitem-msgshape $c arc  { x y size } {*}$args }
+    proc ngon { c args } { tailcall canvas-msg::canvasitem-msgshape $c ngon { x y size } {*}$args }
+    proc txti { c args } { tailcall canvas-msg::canvasitem-msgshape $c txti { x y -text } {*}$args }
+    proc csys { c args } { tailcall canvas-msg::canvasitem-msgshape $c csys { x y } {*}$args }
 
     namespace export line poly rect oval arc ngon txti csys 
 }

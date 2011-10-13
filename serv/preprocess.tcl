@@ -5,20 +5,12 @@ namespace eval preprocess {
 
 	variable Programs {}
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: defn
-    # purpose : Definition "macro" for PMAC functions/plcs/programs.
-    #           Really a procedure that returns its body substituted.
     proc defn {type name args body} {
 
 	    # lowercase and remember the type->name
 	    # but not if it already exists
 	    set type [string tolower $type]
 
-	    # Allow overwriting of a previously declared variable (re: MPtr EStop) . - DLC 2009.02.24
-	    #if {[info exists ::PMAC_defn($type)] && [lsearch $::PMAC_defn($type) $name] != -1} \
-	    #	return
-	    #lappend ::PMAC_defn($type) $name
 	    if {![info exists ::PMAC_defn($type)] || [lsearch $::PMAC_defn($type) $name] == -1} \
 		    { lappend ::PMAC_defn($type) $name }
 
@@ -66,43 +58,37 @@ namespace eval preprocess {
 		    set name ${name}%PLC_OR_PROG%
 	    }
 
-	    # do some magic depending on the type
 	    switch $type {
-	    func	{ ;# PMAC function, expanded into PLCs and Programs
+	     func	{ ;# PMAC function, expanded into PLCs and Programs
 		    }
 
-	    plc	{ ;# PMAC plc, runs as background process
+	     plc	{ ;# PMAC plc, runs as background process
 		    eval [regsub -all %PLC_OR_PROG% $recode_magic PLC]
 		    }
 
-	    prog	{ ;# PMAC prog, runs a motion program
+	     prog	{ ;# PMAC prog, runs a motion program
 		    # if this has args we use them to define distinct programs
 		    eval [regsub -all %PLC_OR_PROG% $recode_magic Prog]
 		    }
 
-	    nocmd	{ ;# don't substitute commands
+	     nocmd	{ ;# don't substitute commands
 		    set nocmd -nocommands
 		    }
 
-	    axset	{ ;# do nothing
+	     axset	{ ;# do nothing
 		    }
 
-	    var	{ ;# do nothing
+	     var	{ ;# do nothing
 		    }
 
-	    default { ;# complain on undefined type
+	     default { ;# complain on undefined type
 		    error "preprocess::defn unknown type: $type \nmust be one of func/plc/prog/axset"
 		    }
 	    }
 
-	    # finally, create a proc to substitute and return the body
-	    #
 	    proc $name $args "return \[subst $nocmd {$body}]"
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: axset
-    # purpose : Axis settings, eg gains.
     proc axset {name body} {
 	# the definition : axset axisFoo {xyz = 12}
 	# is rewritten as: defn loadSettings_axisFoo {[axisFooxyz] = 12}
@@ -135,9 +121,6 @@ namespace eval preprocess {
 	defn axset $loadname $args $body
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: var
-    # purpose : Variable "macro" for PMAC functions.
     proc var {name value} {
 	# Same as defn with no args.
 	#
@@ -145,9 +128,6 @@ namespace eval preprocess {
 	return $value
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: newError
-    # purpose : Creates a new Error "var" with unique ID.
     proc newError {eName eText {eNum ""}} {
 
 	if [regexp $eNum ""] {
@@ -164,10 +144,6 @@ namespace eval preprocess {
 	set ::ErrorMap($eNum) $eText
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: foreachMotor
-    # purpose : "Macro" for looping commands through motors.
-    # notes   : Motor letter stored in 'm', axis number in 'a'.
     proc foreachMotor {body { targetName All }} {
 	    set replStr ""
 
@@ -186,10 +162,6 @@ namespace eval preprocess {
 	    return [foreachMotor $body $targetNumber]
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: foreachCoord
-    # purpose : "Macro" for looping commands through coords.
-    # notes   : Coord number stored in 'cs'.
     proc foreachCoord {body} {
 	    set replStr ""
 
@@ -200,9 +172,6 @@ namespace eval preprocess {
 	    return $replStr
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: axsub
-    # purpose : helper function for substituting axis parameters
     proc axsub {name body} {
 
 	    foreach {cName cNum mName mNum} $::AllMotors {
@@ -220,12 +189,7 @@ namespace eval preprocess {
 	    }] $body]
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: compile
-    # purpose : Compile all preprocessed infromation into pmac
-    #           code, put in the global variable PMAC_CODE.
     proc compile { } {
-
 	foreach { name def } [array get ::PMAC_VARS] {
 	    foreach { var addr } $def {}
 	    if { $addr ne {} } { append ::PMAC_CODE "$var->$addr\n" }
@@ -275,9 +239,6 @@ namespace eval preprocess {
 	    append ::PMAC_CODE "[preprocess::SHA1] = \$$::PMAC_HASH\n"
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: runlst
-    # purpose : Create runlist from the given definition.
     proc runlst { definition } {
 
 	    variable runList
@@ -330,10 +291,6 @@ namespace eval preprocess {
 	    lappend runList "DefineMotors"
     }
 
-    # - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-    # function: beautify
-    # purpose : Run through ::PMAC_CODE and generate an
-    #           indented version, to be returned.
     proc beautify { } {
 
 	    set      outStr ""
@@ -471,5 +428,3 @@ namespace eval preprocess {
     }
     set ::PMAC_CODE ""
 }
-
-

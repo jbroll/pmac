@@ -226,21 +226,21 @@
 
 	if { $body ne {} } {
 	    lappend C(stk) $id
-	    uplevel $body
+	    uplevel 2 $body
 	    set C(stk) [lrange $C(stk) 0 end-1]
 	}
 
 	return $id
     }
 
-    proc line { c x y coords args } { uplevel [list canvas::item $c line xx {} $x $y $coords {} {*}$args] }
-    proc poly { c x y coords args } { uplevel [list canvas::item $c poly xx {} $x $y $coords {} {*}$args] }
-    proc rect { c args }            { uplevel [list canvas::item $c poly rt {} {*}$args] }
-    proc oval { c args }            { uplevel [list canvas::item $c oval bb {} {*}$args] }
-    proc arc  { c args }            { uplevel [list canvas::item $c arc  bb {} {*}$args] }
-    proc ngon { c args }            { uplevel [list canvas::item $c poly rp { -sides -start -extent } {*}$args] }
-    proc txti { c x y text args }   { uplevel [list canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args] }
-    proc csys { c x y id   args }   { uplevel [list canvas::item $c csys {} {} $x $y $id 0 {*}$args] }
+    proc line { c x y coords args } { canvas::item $c line xx {} $x $y $coords {} {*}$args }
+    proc poly { c x y coords args } { canvas::item $c poly xx {} $x $y $coords {} {*}$args }
+    proc rect { c args }            { canvas::item $c poly rt {} {*}$args }
+    proc oval { c args }            { canvas::item $c oval bb {} {*}$args }
+    proc arc  { c args }            { canvas::item $c arc  bb {} {*}$args }
+    proc ngon { c args }            { canvas::item $c poly rp { -sides -start -extent } {*}$args }
+    proc txti { c x y text args }   { canvas::item $c text xy { -rmode } $x $y 0 0 -text $text {*}$args }
+    proc csys { c x y id   args }   { canvas::item $c csys {} {} $x $y $id 0 {*}$args }
 
     namespace export init draw erase rmov amov coords size line poly arc rect oval ngon txti csys
  }

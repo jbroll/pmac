@@ -69,7 +69,7 @@ case $x in
 
      test)
         angl=$RANDOM
-        mask=`randtable -n 1 -s $RANDOM < table/maskElev_tag.tab   | headoff NAME`
+	mask=`headtable -11 < table/maskElev_ref.tab | randtable -n 1 -s $RANDOM | headoff NAME`
 
 	./nirmos maskGate open
 	./nirmos maskPins lock
@@ -84,9 +84,9 @@ case $x in
 	    grism=""
 
 	    next=`calc "int($RANDOM/32768*10+1)"`
-	    if [ $next -gt 7 ] ; then
+	    if [ $next -gt 6 ] ; then
 		angl=$RANDOM
-		mask=`randtable -n 1 -s $RANDOM < table/maskElev_tag.tab   | headoff NAME`
+		mask=`headtable -11 < table/maskElev_ref.tab | randtable -n 1 -s $RANDOM | headoff NAME`
 
 		if [ $mask != Fibers ] ; then
 		    ./nirmos pupilMask $angl &
@@ -94,17 +94,18 @@ case $x in
 	    fi
 	    band=`tailtable -7 < table/grismWheel_tag.tab | randtable -n 1 -s $RANDOM | headoff NAME`
 
-	    if [ $mask = open ] ; then
+	    if [ $mask = .empty ] ; then
 	    	grism=open
 	    fi
 
+	    wait
 	    echo ./nirmos config $mask $band $grism
 
 	    ./nirmos config $mask $band $grism
 
-	    for x in 1 2 3 ; do
+	    for x in 1 2 3 4 5; do
 		if [ $mask != Fibers ] ; then
-		    angl=`calc "$angl + 2"`
+		    angl=`calc "$angl + 4"`
 		    ./nirmos pupilMask $angl &
 		fi
 		sleep 1

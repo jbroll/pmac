@@ -35,5 +35,5 @@ pmac::axset tiltArc {
 	HomeToMLimit =      0
 	AccTime      =	 1000
 	AccSCur	     =	  450
-	FeedRate     =     10
+	FeedRate     =      4
 }

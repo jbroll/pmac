@@ -45,7 +45,7 @@ set pmac pmacnirmos
 	if { [set ::nirmos::maskGateActual] < [preprocess::maskGateUp] } {
 	    error "Cannot move maskArm without maskGate Up"
 	}
-	if { [set ::nirmos::maskShieldActual] < [preprocess::maskShieldUp] } {
+	if { [set ::nirmos::maskShieldActual] > [preprocess::maskShieldUp] } {
 	    error "Cannot move maskArm without maskShield Up"
 	}
 	if { $::nirmos::maskPinsAreLocked || !$::nirmos::maskPinsAreUnLocked } {

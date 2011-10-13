@@ -95,16 +95,6 @@ layout.define frchanger { type prefix } {
 	& ! 7 ! 8 ! 9  
     }
 }
-layout.define pokewheel { type } {
-    row {
-	. -command.prefix "slot $type"
-
-	  ! 0 ! 1 
-	& ! 2 ! 3
-	& ! 4 ! 5 
-	& ! 6 ! 7
-    }
-}
 
 set env(POWSNIRMOS) .:8888
 msg_client POWSNIRMOS

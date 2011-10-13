@@ -37,6 +37,6 @@ pmac::axset botBrake1 {
 	HomeSpeed   =     25
 	LimNudge    =     10
 
-    	Free	    = 3
+    	Free	    = 5
     	Held        = 0
 }

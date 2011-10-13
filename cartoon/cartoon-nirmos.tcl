@@ -37,7 +37,7 @@ proc stack { name x y sx sy } {
      foreach i [iota -1 9] {
 	rect .c   -200   [expr $i*15] 120  12		\
 		-fill grey80 -outline $::s:maskElevOLop@ActiveColors,black {
-	    txti .c -60 0 slot$i -anchor e }
+	    txti .c -60 0 slot$i -anchor e -fill blue }
 
 	set ::masks(slot$i,y) [expr $i*15]
 	set ::masks(slot$i) [rect .c   -200   [expr $i*15] 120  12		\
@@ -57,7 +57,7 @@ csys $c  50 0 maskArmCS -scale { -1 1 } -in masks {
 txti $c 60 255 "Mask Changer" -font { default 16 bold }
 
 rect $c -130   PMACNIRMOS:maskGateActual,0 10 30 -in masks
-rect $c -120 PMACNIRMOS:maskShieldActual,0  5 30 -in masks
+csys $c -120 15 maskshield -in masks -rot PMACNIRMOS:maskShieldActual,0 { rect $c 0 15 5 30 }
 
 csys $c -265 0 maskPins -in masks -scale { -1 1 } { brakerect $c maskPins AreUnLocked }
 
@@ -132,6 +132,5 @@ proc maskSelected { args } {
     }
 }
 
-proc huh? { name indx op  } { puts "$name : [set $name]" } 
 msg_subscribe PMACNIRMOS maskSelected maskSelected maskSelected
 

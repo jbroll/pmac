@@ -37,5 +37,5 @@ pmac::axset botWheel {
 	HomeToMLimit =      0
 	AccTime      =	 1000
 	AccSCur	     =	  450
-	FeedRate     =     80
+	FeedRate     =     20
 }

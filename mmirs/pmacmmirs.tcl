@@ -1,4 +1,4 @@
-#!/bin/env tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 set top /data/mmti/src/pmac
 

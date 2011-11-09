@@ -1,6 +1,6 @@
 
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
-lappend auto_path $::env(MMTITCL)
+lappend auto_path /data/mmti/src/mmtitcl
 
 
 package require sha1

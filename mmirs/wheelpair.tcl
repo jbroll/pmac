@@ -28,7 +28,10 @@
 	    set ::${setup}::${wheel}Homed 0
 	}
     }
-
+    proc ::updatenames { setup name variable i args } {
+	lset ::${setup}::${name}Names [expr $i-1] [set $variable]
+    }
+ 
 proc wheelpair { setup server name wheels { cases {} } } {
     set list {}
     foreach wheel $wheels {
@@ -76,7 +79,11 @@ proc wheelpair { setup server name wheels { cases {} } } {
 
 	incr i
 	msg_publish $server ${name}Name$i $variable
+	lappend ::${setup}::${name}Names [set $variable]
+	trace variable $variable  w "::updatenames $setup $name $variable $i"
     }
+
+    msg_publish $server ${name}Names ::${setup}::${name}Names 
 
     if { $cases eq {} } {
 	set cases [string map [list @name $name @setup $setup @w1 [lindex $wheels 0] @w2 [lindex $wheels 1]] {

@@ -92,16 +92,16 @@
 	set ::mega::states $::State($S)
     }
 
-    proc shutter-guide/cover-check {} {
-	if { $::mega::guide || $::mega::guide_is_cover } {
+    proc shutter-guide/cover-check { { mode science } } {
+	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
 	    return [expr [largeBlade-check guide] || [smallBlade-check guide]]
 	} else {
 	    return [expr [largeBlade-check cover] || [smallBlade-check cover]]
 	}
     }
 
-    proc shutter-guide/cover {} {
-	if { $::mega::guide || $::mega::guide_is_cover } {
+    proc shutter-guide/cover { { mode science } } {
+	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
 	    shutter guide {} guide {}
 	} else {
 	    shutter cover {} cover {}
@@ -166,7 +166,7 @@
 	    shutter $start {}  close  {}
 	    shutter $start {}  close2 {}
 
-	    shutter-guide/cover
+	    shutter-guide/cover $start
 
 	    set ::mega::largeBladeBrake 0
 	    set ::mega::smallBladeBrake 0

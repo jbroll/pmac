@@ -292,6 +292,9 @@ if { 0 } {
 	    error $reply
 	}
 	pmac:command $::PMAC "&[preprocess::wfsg${which}FocusCNumber][preprocess::wfsg${which}FocusAxisLetter]=0.0"
+
+	set ::mmirs::wfsg${which}FocusPLimPos  1.2
+	set ::mmirs::wfsg${which}FocusMLimPos -1.2
     }
 
     wheelpair mmirs PMACMMIRS filter { filter1 filter2 }

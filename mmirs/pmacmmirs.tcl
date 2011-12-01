@@ -10,6 +10,7 @@ source $top/mmirs/mmirs-sources.tcl
 source $top/mmirs/shim.tcl
 source $top/mmirs/detents.tcl
 source $top/mmirs/wheelpair.tcl
+source $top/mmirs/geometry.tcl
 
 #
 # Environment
@@ -33,6 +34,10 @@ if { $::env(HOST) eq "chomp" } {
 	 1 -
 	 2 {
 	  switch $what {
+	   arc     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}[distortion    {*}$args] Abs] }
+	   arcrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
+				{*}[distortion-rel [set ::wfsg${which}XPos] [set ::wfsg${which}XPos]     {*}$args] Abs] }
+
 	    xy     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Abs] }
 	    xyrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Inc] }
 	    select { return [::PMACMMIRS.wfsg${which}S $server $sock $msgid wfsg$which {*}$args] }
@@ -46,7 +51,7 @@ if { $::env(HOST) eq "chomp" } {
 		}
 	        error "wrong args: wfsg $which home x|y|select|"	
 	    }
-	    error "wrong args: wfsg $which xy|xyrel|select|focus|home args"	
+	    error "wrong args: wfsg $which xy|xyrel|dxy|dxyrel|select|focus|home args"	
 	  }
  	 } 
 	 error "wrong args: wfsg 1|2 what args"	

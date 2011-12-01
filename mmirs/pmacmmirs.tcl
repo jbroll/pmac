@@ -36,7 +36,7 @@ if { $::env(HOST) eq "chomp" } {
 	  switch $what {
 	   arc     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}[distortion    {*}$args] Abs] }
 	   arcrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
-				{*}[distortion-rel [set ::wfsg${which}XPos] [set ::wfsg${which}XPos]     {*}$args] Abs] }
+				{*}[distortion-rel [set ::mmirs::wfsg${which}XPos] [set ::mmirs::wfsg${which}YPos]     {*}$args] Abs] }
 
 	    xy     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Abs] }
 	    xyrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Inc] }

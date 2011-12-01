@@ -35,8 +35,8 @@ shutter $c 0 -125 .65 16 $mega
 
 rect $c 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 
-txti $c -30 225 $mega:expsecs,0.0  -font { default 16 bold }
-txti $c   0 225 /                  -font { default 16 bold }
+txti $c -30 225 $mega:expsecs,0.0 -font { default 16 bold }
+txti $c   0 225 /                 -font { default 16 bold }
 txti $c  30 225 $mega:totsecs,0.0 -font { default 16 bold }
 
 

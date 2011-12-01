@@ -1,6 +1,8 @@
 
     set ::mega::guide_is_cover 1
 
+    msg_publish PMACMEGA guide_is_cover ::mega::guide_is_cover
+
 
     msg_srvproc PMACMEGA filtdb { } {
        global Filters
@@ -84,7 +86,7 @@
 
 						; # Call the small blade first
 	::smallBlade $S nowait 			; # so it is waiting at Sync
-	::largeBlade $L nowait 
+	catch { ::largeBlade $L nowait } reply; put $reply
 
 	::pmac::cs-while-not-done mega small large
 
@@ -177,7 +179,7 @@
 	set ::mega::exposing   0
 	set ::mega::exposeMode 0
 
-	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
+	if { ![largeBlade-check reset] || ![smallBlade-check reset] } { return }
 
 	::pmac::cs-try mega { large small } {
 	    shutter reset {}    reset {}
@@ -241,7 +243,7 @@
 	set ::mega::guide 1
 
 	if { ![largeBlade-check guide]			\
-	  && ![smallBlade-check guide] } { return }
+	  || ![smallBlade-check guide] } { return }
 
 	::pmac::cs-try mega { large small } {
 	    shutter guide {} guide {}
@@ -250,7 +252,7 @@
 
     msg_srvcoro PMACMEGA cover { } {
 	set ::mega::exposeMode 0
-	if { ![largeBlade-check cover] && ![smallBlade-check cover] } { return }
+	if { ![largeBlade-check cover] || ![smallBlade-check cover] } { return }
 
 	::pmac::cs-try mega { large small }  {
 	    shutter cover {} cover {}

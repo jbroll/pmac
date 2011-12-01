@@ -547,7 +547,7 @@ proc ::pmac::server { option setup server pmac } {
 		csclear {*}\$args
 	    }]
 	    msg_srvproc $PSERV csclear { cs } [subst {
-		#catch { rename \[set ::\${cs}Handler] {} }
+		catch { rename \[set ::\${cs}Handler] {} }
 
 		set ::${setup}::\${cs}Busy   0
 		set ::${setup}::\${cs}Done   1

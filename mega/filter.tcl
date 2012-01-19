@@ -46,8 +46,6 @@ source $top/mmirs/wheelpair.tcl
 	set top [expr { $which eq "top" || $which eq {} }]
 	set bot [expr { $which eq "bot" || $which eq {} }]
 
-puts "TBSCAN $which : $top : $bot"
-
 	set ::mega::BarcodePwr 1 
 	after  1000
 
@@ -68,9 +66,6 @@ puts "TBSCAN $which : $top : $bot"
 
 
 	set barcodes {}
-
-
-puts $cs
 
 	::pmac::cs-try mega $cs {
 	    for {set fnum 1} {$fnum <= 5} {incr fnum} {

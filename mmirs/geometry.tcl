@@ -50,3 +50,10 @@ proc distortion-rel { x y rx ry } {
     return [distortion $xx $yy]
 }
 
+
+#puts [distortion 300 0 ]
+#puts [distortion 300 60]
+#puts [distortion 300 120]
+#puts [distortion 300 180]
+#puts [distortion 300 240]
+#puts [distortion 300 300]

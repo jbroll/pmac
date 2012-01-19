@@ -86,7 +86,7 @@
 
 						; # Call the small blade first
 	::smallBlade $S nowait 			; # so it is waiting at Sync
-	catch { ::largeBlade $L nowait } reply; put $reply
+	catch { ::largeBlade $L nowait } reply; puts $reply
 
 	::pmac::cs-while-not-done mega small large
 
@@ -179,7 +179,8 @@
 	set ::mega::exposing   0
 	set ::mega::exposeMode 0
 
-	if { ![largeBlade-check reset] || ![smallBlade-check reset] } { return }
+	# - failed 12/17/11 - MC if { ![largeBlade-check reset] || ![smallBlade-check reset] } { return }
+	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
 
 	::pmac::cs-try mega { large small } {
 	    shutter reset {}    reset {}

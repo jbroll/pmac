@@ -34,9 +34,10 @@ if { $::env(HOST) eq "chomp" } {
 	 1 -
 	 2 {
 	  switch $what {
-	   arc     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}[distortion    {*}$args] Abs] }
+	   arc     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
+				{*}[distortion {*}$args] Abs] }
 	   arcrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
-				{*}[distortion-rel [set ::mmirs::wfsg${which}XPos] [set ::mmirs::wfsg${which}YPos]     {*}$args] Abs] }
+				{*}[distortion-rel [set ::mmirs::wfsg${which}XPos] [set ::mmirs::wfsg${which}YPos] {*}$args] Abs] }
 
 	    xy     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Abs] }
 	    xyrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Inc] }
@@ -217,6 +218,7 @@ if { $::env(HOST) eq "chomp" } {
 	if { $where eq "home"
 	  || abs($focusPos - $where)   > $focusTol
 	  || abs($focusPos - $LVDTPos) > $focusTol } {
+
 	    return [::focusCam $where]
 	}
     }

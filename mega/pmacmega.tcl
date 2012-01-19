@@ -74,8 +74,10 @@ if { $::env(HOST) eq "chomp" } {
 	msg_srvproc PMACMEGA ${letter}abort {} [list ::abort $cs]
     }
 
-    set fdirty 0
-    msg_publish PMACMEGA fdirty    fdirty
+    msg_publish PMACMEGA homedk		::mega::homedk
+    msg_publish PMACMEGA fdirty 	::mega::IndicesTainted
+    msg_publish PMACMEGA topoverride	::mega::IndexToggle
+
     set shuteng 0
     msg_publish PMACMEGA shuteng   shuteng
     set shuteng 0

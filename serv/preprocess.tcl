@@ -11,14 +11,8 @@ namespace eval preprocess {
     #           Really a procedure that returns its body substituted.
     proc defn {type name args body} {
 
-	    # lowercase and remember the type->name
-	    # but not if it already exists
 	    set type [string tolower $type]
 
-	    # Allow overwriting of a previously declared variable (re: MPtr EStop) . - DLC 2009.02.24
-	    #if {[info exists ::PMAC_defn($type)] && [lsearch $::PMAC_defn($type) $name] != -1} \
-	    #	return
-	    #lappend ::PMAC_defn($type) $name
 	    if {![info exists ::PMAC_defn($type)] || [lsearch $::PMAC_defn($type) $name] == -1} \
 		    { lappend ::PMAC_defn($type) $name }
 

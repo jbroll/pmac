@@ -24,8 +24,6 @@ pmac::axset wfsg1Focus {
 	iErrDecel     =  50
 
 	HasCamLimits  =  1
-	PLimPos       =  1.2
-	MLimPos       = -1.2
 
 	TriggerWidth  =  400
 	TriggerSpeed  =    0.5

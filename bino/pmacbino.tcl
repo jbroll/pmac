@@ -8,8 +8,9 @@ package require TclOO
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
-source $top/bino/changer.tcl
 source $top/bino/bino-sources.tcl
+
+source $top/bino/changer.tcl
 
 source $top/mmirs/shim.tcl
 

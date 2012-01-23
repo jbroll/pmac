@@ -2,3 +2,36 @@
  ./bino-mcu.tcl ECN
  ./bino-mcu.tcl ECY
 
+
+Adam IO
+
+	DI2 - Estop red == OK
+
+!!! Add check for ECY and SafeToMove
+!!! Add check for 24 volts
+
+
+wfs
+    Y	CS 5 motor 11
+	Needed OL move to start
+	Need to setup home paramters
+
+	Brake button on UI not working
+
+    X	CS 5 motor 
+
+
+    XY - Brake control PWM bits not working. !! Need SafeToMove
+
+	Sometimes pushing the brake relaeses the brake but won't restore it?
+
+filter changer
+	Pins on cyclinder A not mapped correctly in software?
+
+
+guideS
+    X	CS 10 Motor 23
+
+    Cable for encoder not working?
+
+

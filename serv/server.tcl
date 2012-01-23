@@ -179,7 +179,7 @@ proc ::pmac::server { option setup server pmac } {
 	    pmac::simulate $setup
 	}
         default {
-	    lappend auto_path $top/pmacio/lib
+	    lappend ::auto_path $::top/pmacio/lib
 	    package require recv
 
 	    load   /data/mmti/lib/libtclsignal.so

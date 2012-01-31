@@ -33,6 +33,8 @@ if { $::env(HOST) eq "chomp" } {
 
     pmac::server  [lindex $argv 0] mega PMACMEGA $pmac
 
+    set EStopErrorState 0
+
     source wfs.tcl
     source clock.tcl
     source filter.tcl

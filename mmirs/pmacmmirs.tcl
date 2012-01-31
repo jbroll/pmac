@@ -23,7 +23,7 @@ if { $::env(HOST) eq "chomp" } {
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac
-
+  set EStopErrorState 1
 
     # Backwards compatible interface just calls entries in the standard msg interface.
     #
@@ -380,6 +380,8 @@ if { 0 } {
 pmac::start   [lindex $argv 0] mmirs PMACMMIRS $pmac
 msg_allow  PMACMMIRS *
 msg_up     PMACMMIRS
+
+set ::PMAC_DEBUG 1
 
 vwait forever
 

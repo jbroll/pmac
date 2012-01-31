@@ -13,18 +13,12 @@ source tweak.tcl
 source axisbox.tcl
 source debug.tcl
 
+source estop.tcl
+source actions.tcl
+
+source logstail.tcl
+
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
-
-    set ::EStopErrorState 0
-    set ::EStop           0
-
-    proc estop { args } {
-	if { $::EStop == $::EStopErrorState } {
-	    $::wEStop configure -background red
-	} else {
-	    $::wEStop configure -background green
-	}
-    }
 
     proc encok { args } {
 	if { !$::EncOK } {
@@ -42,12 +36,19 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 	}
     }
 
-    proc match { args } {
-	if { $::Match } {
-	    $::match configure -background green
-	} else {
-	    $::match configure -background red
-	}
+    proc power-up {} {
+	exec srvinit powsbino restart
+	after 4000 "set ::wait 1" ; vwait ::wait
+
+	msg_set POWSBINO pwrpmac    on
+	after 2000 "set ::wait 1" ; vwait ::wait
+
+	exec srvinit pmacbino restart
+	after 4000 "set ::wait 1" ; vwait ::wait
+
+	msg_set POWSBINO pwrcontrol on
+	msg_set POWSBINO pwrdrive   on
+
     }
 
 source /data/mmti/src/msg/msg.tcl
@@ -96,49 +97,45 @@ proc slot  { changer slot } {
     }
 }
 
-proc sidebox { g } {
-    subst {
-	    . -sticky news
-	    . -entry.width 8
+layout.define sidebox { g } {
+    . -sticky news
+    . -entry.width 8
 
-	    & ! ::g${g}home "Home  " -command "grhome $g" - 
-	      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g"  - - - -
+    & ! ::g${g}home "Home  " -command "grhome $g" - 
+      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" - -
 
-	    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" - x @ A ! ::g${g}a1p + -command "pins $g Lock 1"
-	                                                                ! ::g${g}a1m - -command "pins $g UnLock 1" 
-								  x @ B @ ::g${g}b1p + @ ::g${g}b1m " - "
-	    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" - x @ A ! ::g${g}a2p + -command "pins $g Lock 2" 
-	                                                                ! ::g${g}a2m - -command "pins $g UnLock 2" 
-								  x @ B @ ::g${g}b2p + @ ::g${g}b2m " - "
-	    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" - x @ A ! ::g${g}a3p + -command "pins $g Lock 3" 
-	                                                                ! ::g${g}a3m - -command "pins $g UnLock 3" 
-								  x @ B @ ::g${g}b3p + @ ::g${g}b3m " - "
-	    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" - x @ A ! ::g${g}a4p + -command "pins $g Lock 4" 
-	                                                                ! ::g${g}a4m - -command "pins $g UnLock 4" 
-								  x @ B @ ::g${g}b4p + @ ::g${g}b4m " - "
-	    & ! Empty -command "slot grating$g empty" - row { 
-			    . -label.width 8
-			    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
-			} - - - - - - - 
+    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" - x @ A ! ::g${g}a1p + -command "pins $g Lock 1"
+								! ::g${g}a1m - -command "pins $g UnLock 1" 
+							  x @ B @ ::g${g}b1p + @ ::g${g}b1m -
+    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" - x @ A ! ::g${g}a2p + -command "pins $g Lock 2" 
+								! ::g${g}a2m - -command "pins $g UnLock 2" 
+							  x @ B @ ::g${g}b2p + @ ::g${g}b2m -
+    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" - x @ A ! ::g${g}a3p + -command "pins $g Lock 3" 
+								! ::g${g}a3m - -command "pins $g UnLock 3" 
+							  x @ B @ ::g${g}b3p + @ ::g${g}b3m -
+    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" - x @ A ! ::g${g}a4p + -command "pins $g Lock 4" 
+								! ::g${g}a4m - -command "pins $g UnLock 4" 
+							  x @ B @ ::g${g}b4p + @ ::g${g}b4m -
+    & ! Empty -command "slot grating$g empty" - row { 
+		    . -label.width 8
+		    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
+		} - - - - - - - - - - -
 
-	    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
-	    [axisbox PMACBINO side$g	\
-			grating${g} 	 [list grating${g}Arm    Arm ]	\
-			grating${g}	 [list grating${g}Tilt   Tilt]	\
-			shutter${g}Small [list shutter${g}SmallBlade Small]	\
-			shutter${g}Large [list shutter${g}LargeBlade Large] ]
-    }
+    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
+    [axisbox PMACBINO side$g	\
+		grating${g} 	 [list grating${g}Arm    Arm ]	\
+		grating${g}	 [list grating${g}Tilt   Tilt]	\
+		shutter${g}Small [list shutter${g}SmallBlade Small]	\
+		shutter${g}Large [list shutter${g}LargeBlade Large] ]
 }
 
-proc guiderbox { g } {
-    subst {
-	    . -sticky news
-	    . -entry.width 5
+layout.define guiderbox { g } {
+    . -sticky news
+    . -entry.width 5
 
-	    [axisbox PMACBINO guide$g	\
-			guide${g}X 	[list guide${g}X     X   ]	\
-			guide${g}F	[list guide${g}Focus Focus  ]]
-    }
+    [axisbox PMACBINO guide$g					\
+		guide${g}X 	[list guide${g}X     X   ]	\
+		guide${g}F	[list guide${g}Focus Focus  ]]
 }
 
     msg_client PMACBINO
@@ -155,7 +152,6 @@ layout.define frchanger { type prefix } {
     }
 }
 
-set env(POWSBINO) .:8888
 msg_client POWSBINO
 
 proc mcu { str } {
@@ -166,12 +162,12 @@ proc mcu { str } {
     close $sock
 }
 
-layout.define output { server io } {
+layout.define output { server name io } {
     [set ::$io 0
      msg_subscribe $server $io $io "limit $io w$io { red green } { Off On }"
-     proc $io {} "msg_set $server $io \$::$io]"
+     proc $io {} "msg_set $server $io \[expr !\$::$io]"
     ]
-    @ $io -anchor e ! ::w$io Off -command $io 
+    @ "$name" -anchor e ! ::w$io Off -command $io 
 }
 layout.define  input { server io } {
     [set ::$io 0
@@ -195,6 +191,30 @@ layout -in . -subst {
 
     & notebook {
 	page "Start Up" {
+	    . -sticky new
+
+	  & @ {   } 
+	  & x ! "Power Up"
+	  & @ {   } 
+	  & @ {   } 
+	  & @ Details
+	  & @ {   }  x x
+	    row {
+		-sticky news
+
+		  @ {    } x x				@ {   }
+		& x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
+		& @ {    } x x				@ {   }
+	 	& x     [output POWSBINO "PMAC Power"   pwrpmac]	x [input POWSBINO pmacpower?]
+		& x     [output POWSBINO "Drive Power"  pwrdrive]	x [input POWSBINO pwrdrive?]
+		& x     [output POWSBINO "Control Power" pwrcontrol]	x [input POWSBINO pwrcontrol?]
+		& x     [output POWSBINO "MCU Reset"    mcureset]	x [input POWSBINO encpwr?]
+		& x     [output POWSBINO "MCU Power"    mcupower]	x [input POWSBINO encpwb?]
+		& x     [output POWSBINO "Bar Code Power" pwrbarcode]	x [input POWSBINO estop?]
+	    }
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" ^
+	  & @ { } -height 20 x                                       x                                  ^
 	}
 	page "Mask/Filter" -sticky news {
 	    . -sticky news
@@ -205,8 +225,8 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame x x
-	      x x @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame
+	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - 
+	      x x row { @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
 
 	    & @ {} @ Mask - - - - - - - @ Filter - - - - - - - 
@@ -241,20 +261,6 @@ layout -in . -subst {
 	#page "Guide 2" { [guiderbox 2] }
 	page "SOG"     { [guiderbox S] }
 
-	page "Adam" {
-		-sticky news
-
-		  @ {  } x x				@ {   }
-		& x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
-		& @ {  } x x				@ {   }
-	 	& x     [output POWSBINO pmacpower]	x [input POWSBINO pmacpower?]
-		& x     [output POWSBINO ampcontrol]	x [input POWSBINO ampcontrol?]
-		& x     [output POWSBINO ampmotor]	x [input POWSBINO ampmotor?]
-		& x     [output POWSBINO ifpwbpower]	x [input POWSBINO ifpwbpower?]
-		& x     [output POWSBINO ifpwbreset]	x [input POWSBINO ifpwbstat?]
-		& x     [output POWSBINO ifpwbrs232]	x 
-		& x     [output POWSBINO barpower]	x [input POWSBINO estop?]
-	}
 	page Debug { [debug PMACBINO] }
     }
 
@@ -306,14 +312,6 @@ bind $::cmd <KeyPress-Return> {
 	msg_cmd PMACBINO "move $command" 30000
     }
 
-    proc brake { list } {
-	foreach var $list {
-	    set value [expr ![set ::$var]]
-	    set ::$var $value
-	    msg_set PMACBINO $var $value
-        }
-    }
-
     proc vformat { format name indx op } {
 	upvar 1 $name var
 	catch { set var [format $format $var] }
@@ -325,16 +323,16 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO maskArmLoad        maskArmLoad      	"limit maskArmLoad   maskload { red green } {}"
-    msg_subscribe PMACBINO maskArmEngage      maskArmEngage    	"limit maskArmEngage maskenga { red green } {}"
+    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { red green } {}"
+    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { red green } {}"
     msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
 
     msg_subscribe PMACBINO filter		  filter
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "maskpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "maskpins   filter f  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO filterArmLoad      filterArmLoad    	"limit filterArmLoad   filtload { red green } {}"
-    msg_subscribe PMACBINO filterArmEngage    filterArmEngage  	"limit filterArmEngage filtenga { red green } {}"
+    msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { red green } {}"
+    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { red green } {}"
     msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { red green } {}"
     msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { red green } {}"
 

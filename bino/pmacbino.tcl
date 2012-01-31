@@ -4,7 +4,6 @@ set top ..
 
 package require TclOO
 
-
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
@@ -32,9 +31,6 @@ if { $::env(HOST) eq "chomp" } {
 
   msg_server PMACBINO
   pmac::server  [lindex $argv 0] bino PMACBINO $pmac
-
-
-	lappend ::auto_path /data/mmti/src/pmac/bino
 
 
 	source grating.tcl

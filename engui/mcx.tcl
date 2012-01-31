@@ -57,10 +57,11 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACMEGA MEGA "puts {srvinit pmacmega restart}" 
+	  msg_stat PMACMEGA MEGA "srvinit pmacmega restart" 
 		= ServoClock >> = ServoClock2 >>
 		@ {    }
 		[estop PMACMEGA]
+		@ ::match {Program Match} 
 	& @ {}
     }
 
@@ -181,3 +182,4 @@ cordsub PMACMEGA small	Blade
 cordsub PMACMEGA wfs  M
 cordsub PMACMEGA wfsF ocus
 
+msg_subscribe PMACBINO Match		Match		match .1

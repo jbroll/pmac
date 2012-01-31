@@ -52,7 +52,7 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACMMIRS MMIRS "puts {srvinit pmacmmirs restart}"  = ServoClock >> = ServoClock2 >> 
+	  msg_stat PMACMMIRS MMIRS "srvinit pmacmmirs restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    }
 	  [estop PMACMMIRS]
 	& @ {}
     }
@@ -173,6 +173,8 @@ cordsub PMACMMIRS wfsg2S	elect
 cordsub PMACMMIRS gate	Valve
 cordsub PMACMMIRS pickoff	Stage
 cordsub PMACMMIRS focus	  Cam
+
+msg_subscribe PMACBINO Match		Match		match .1
 
 set ::env(TEMP) $::env(POWSMMIRS)
 

@@ -14,7 +14,7 @@ proc defaultVars {a} {
         var ${a}HLimitFlip   1
 
 
-	var ${a}HomeToLimits "P M H"
+	var ${a}HomeToLimits "P M"
 
 	var ${a}MoveType     Abs
 
@@ -54,8 +54,8 @@ pmac::axset default {
         ULimitMove   =	0
         HLimitMove   =	0
 
-	BrakeHeldState = 0
-	BrakeFreeState = 1
+	BrakeHeldState = -1
+	BrakeFreeState =  1
 
 	AmpDelay = 1
 }

@@ -1,7 +1,5 @@
 
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
-lappend auto_path /data/mmti/src/mmtitcl
-
 
 package require sha1
 
@@ -179,7 +177,7 @@ proc ::pmac::server { option setup server pmac } {
 	    pmac::simulate $setup
 	}
         default {
-	    lappend ::auto_path $::top/pmacio/lib
+	    lappend ::auto_path /data/mmti/tcl $::top/pmacio/lib
 	    package require recv
 
 	    load   /data/mmti/lib/libtclsignal.so

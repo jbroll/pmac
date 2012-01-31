@@ -18,6 +18,16 @@ proc abs { server axis args } {
     }
 }
 
+proc brake { server list } {
+    foreach var $list {
+	if { [set ::$var] == [set $::{var}FreeState] } { set value [set $::{var}HeldState]
+	} else                                         { set value [set $::{var}FreeState] }
+
+	set ::$var $value
+	msg_set $server $var $value
+    }
+}
+
 proc update-names { axis args } {
     puts "$axis [set ::${axis}Names]"
     [set ::L$axis] configure -values [set ::${axis}Names]
@@ -38,18 +48,25 @@ proc paste { args } {
 }
 
 proc limit { var w { colors { green red } } { text {} } args } {
+    set state [expr !![set ::$var]]
+
+    if { ![info exists ::$w] } { return }
+
     foreach w [set ::$w] {
-	$w configure -background [lindex $colors [set ::$var]]
+	if { [info proc $w] eq {} } { continue }
+
+	$w configure -background [lindex $colors $state]
 	if { $text ne {} } {
-	    $w configure -text [lindex $text [set ::$var]]
+	    $w configure -text [lindex $text $state]
 	}
     }
 }
+
 proc lrake { var w { colors { green red } } { text {} } args } {
     foreach w [set ::$w] {
 	$w configure -background [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]]
 	if { $text ne {} } {
-	    $w configure -text [lindex $text [expr [set ::$var] == [set ::${var}FreeState]]]
+	    $w configure -text   [lindex $text   [expr [set ::$var] == [set ::${var}FreeState]]]
 	}
     }
 }
@@ -82,16 +99,16 @@ proc axiscol { server cs axis tag } {
     subst {
 
 
-	! ::_${axis}OLop $tag -command "tweak $server $cs $axis" - - -
-	= ${axis}Name >>                       		 - - -
-	= ${axis}Pos >>                        		 - - -
-	= ${axis}Actual >>                     		 - - -
+	! ::_${axis}OLop $tag -command "tweak $server $cs $axis"      - - -
+	= ${axis}Name >>                       		              - - -
+	= ${axis}Pos >>                        		              - - -
+	= ${axis}Actual >>                     		              - - -
 	@ ::${axis}pl " + " @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - "
-	= ${axis}MotorTemp >> - -                   -
-	! ::${axis}brk  "Held" -command "brake ${axis}Brake"   - - -
-	! ::${axis}home "Home" -command "home $server $axis" - - -
-	! "Stop" -command "stop $server $cs" - - -
-					      
+	= ${axis}MotorTemp >>                                         - - -
+	! ::${axis}brk  "Held" -command "brake $server ${axis}Brake"  - - -
+	! ::${axis}home "Home" -command "home  $server $axis"         - - -
+	! "Stop" -command "stop $server $cs"                          - - -
+
 	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis"
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
 	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -width 1 -padx 5 } - - - 

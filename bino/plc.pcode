@@ -1,32 +1,23 @@
 
 defn plc BinoInit {} {
-	[grating1slot1PinsLock]   = 1
-	[grating1slot2PinsLock]   = 1
-	[grating1slot3PinsLock]   = 1
-	[grating1slot4PinsLock]   = 1
-	[grating1slot1PinsUnLock] = 1
-	[grating1slot2PinsUnLock] = 1
-	[grating1slot3PinsUnLock] = 1
-	[grating1slot4PinsUnLock] = 1
+;	[grating1slot1PinsLock]   = 1
+;	[grating1slot2PinsLock]   = 1
+;	[grating1slot3PinsLock]   = 1
+;	[grating1slot4PinsLock]   = 1
+;	[grating1slot1PinsUnLock] = 1
+;	[grating1slot2PinsUnLock] = 1
+;	[grating1slot3PinsUnLock] = 1
+;	[grating1slot4PinsUnLock] = 1
 
-	[grating2slot1PinsLock]   = 1
-	[grating2slot2PinsLock]   = 1
-	[grating2slot3PinsLock]   = 1
-	[grating2slot4PinsLock]   = 1
-	[grating2slot1PinsUnLock] = 1
-	[grating2slot2PinsUnLock] = 1
-	[grating2slot3PinsUnLock] = 1
-	[grating2slot4PinsUnLock] = 1
+;	[grating2slot1PinsLock]   = 1
+;	[grating2slot2PinsLock]   = 1
+;	[grating2slot3PinsLock]   = 1
+;	[grating2slot4PinsLock]   = 1
+;	[grating2slot1PinsUnLock] = 1
+;	[grating2slot2PinsUnLock] = 1
+;	[grating2slot3PinsUnLock] = 1
+;	[grating2slot4PinsUnLock] = 1
 
-	[grating1ArmPWM] = 1
-	[grating2ArmPWM] = 1
-	[maskArmPWM]     = 1
-	[maskElevPWM]    = 1
-	[filterElevPWM]  = 1
-	[filterArmPWM]   = 1
-	[guide1XPWM]	 = 1
-	[guide2XPWM]	 = 1
-	[guideSXPWM]	 = 1
 
 	[Acc11IO_1]	      = %DLR%0F
 	[Acc11IO_1o1]	      = %DLR%0F

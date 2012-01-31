@@ -615,5 +615,6 @@ puts "live $op $name"
 	    }
 
 	    ::live-run $setup
+	    set EStopErrorState 1
 }
 

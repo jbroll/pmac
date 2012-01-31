@@ -17,16 +17,16 @@ source /data/mmti/src/guide/stars/layout-msg.tcl
 
 source msgstat.tcl
 source estop.tcl
+source index.tcl
 source tweak.tcl
 source axisbox.tcl
 source debug.tcl
 
 
-    msg_client PMACMEGA
-
-
 layout.register msg_stat -positional 3
+
 set mosBrakeOverride    0
+set EStopErrorState	0
 
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
@@ -61,6 +61,7 @@ layout -in . -subst {
 		= ServoClock >> = ServoClock2 >>
 		@ {    }
 		[estop PMACMEGA]
+		[index PMACMEGA]
 	& @ {}
     }
 
@@ -137,16 +138,7 @@ bind $::cmd <KeyPress-Return> {
         }
     }
 
-set ::EStopErrorState 0
-set ::EStop           0
 
-    proc estop { args } {
-	if { $::EStop == $::EStopErrorState } {
-	    $::wEStop configure -background red
-	} else {
-	    $::wEStop configure -background green
-	}
-    }
 
     proc vformat { format name indx op } {
 	upvar 1 $name var
@@ -166,10 +158,9 @@ set ::EStop           0
     msg_subscribe PMACMEGA bfltser	  bfltser	{}	.1
 
     msg_subscribe PMACMEGA k k
-    msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
+    msg_subscribe PMACMEGA homedk homedk { limit homedk ::khm { red green } {} }
 
-    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	estop	.1
-    msg_subscribe PMACMEGA EStop	   EStop		estop	.1
+    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	{}	.1
 
 
 

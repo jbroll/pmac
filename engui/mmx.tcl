@@ -16,6 +16,7 @@ source /data/mmti/src/guide/stars/layout-msg.tcl
 
 source msgstat.tcl
 source estop.tcl
+source index.tcl
 source tweak.tcl
 source axisbox.tcl
 source debug.tcl
@@ -27,6 +28,7 @@ source debug.tcl
 
 layout.register msg_stat -positional 3
 set mosBrakeOverride    0
+set EStopErrorState 0
 
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
@@ -58,7 +60,8 @@ layout -in . -subst {
 	    . -entry.width 8
 
 	  msg_stat PMACMMIRS MMIRS "puts {srvinit pmacmmirs restart}"  = ServoClock >> = ServoClock2 >> 
-	  [estop PMACMMIRS]
+	  [estop PMACMMIRS] 
+	  [index PMACMMIRS] 
 	& @ {}
     }
 
@@ -157,6 +160,7 @@ bind $::cmd <KeyPress-Return> {
 
     msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
+    msg_subscribe PMACMMIRS EStopErrorState EStopErrorState {}	.1
 
 proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs"    2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }

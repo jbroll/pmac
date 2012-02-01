@@ -1,0 +1,19 @@
+
+    proc stack { name x y sx sy } {
+      csys $x $y $name -scale [list $sx $sy] {
+	csys  0 $::s:maskElevActual,0 ${name}rack  -scale { 1 -1 } {
+	 foreach i [iota -1 9] {
+	    rect -200   [expr $i*15] 120  12		\
+		    -fill grey80 -outline $::s:maskElevOLop@ActiveColors,black {
+		text -60 0 slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] -fill blue }
+
+	    set ::masks(slot$i,y) [expr $i*15]
+	    set ::masks(slot$i) [rect -200   [expr $i*15] 120  12		\
+		    -fill grey -outline $::s:maskElevOLop@ActiveColors,black {
+		text -60 0 $::s:maskElevName[expr $i+2],Slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] }
+	    ]
+	 }
+	}
+      }
+    }
+

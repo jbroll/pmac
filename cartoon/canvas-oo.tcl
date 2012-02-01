@@ -185,7 +185,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 
 	foreach { name value } $args {
 	    switch -- $name {
-		-in       { set in [my tag $c $value] }
+		-in       { set in [my tag $value] }
 		-rot	  { set r  $value }
 		-scale    {
 		    if { [llength $value] == 1 } {

@@ -14,7 +14,7 @@ source canvas-oo-msg.tcl
 set env(PMACMEGA) $env(PMACMEGACAM)
 
 msg_client PMACMEGA
-     set s PMACMEGA
+set server PMACMEGA
 
 #source /data/mmti/src/guide/stars/expstatus.tcl
 #expstatus  CCDMEGACAM expstatus
@@ -24,20 +24,21 @@ namespace eval mega {		# Need to be in a namespace other than :: to insert the d
     source wheel-oo.tcl
     source shutter-oo.tcl
 
-    set mega [canvas-oo-msg create mega [canvas .c -width 575 -height 625]]
+    set mega [canvas-oo-msg create mega [canvas .c -width 500 -height 500]]
     grid  .c
 
-    set ::ActiveColors  { orange grey }
-    set ::ShutterColors { yellow black }
+    set ::ActiveColors { orange grey }
+    set ::HomedColors  { red {} }
+    set ::LabelColors  { {} black }
 
     $mega csys 0 0 page {
-	shutter 0 -125 .65 16 $s
+	shutter 0 -125 .65 16 $server
 
 	rect 0 100 600 204 -fill [.c cget -background]	;# Clip off shutters
 
-	text -30 225 $s:expsecs,0 -font { default 16 bold }
-	text   0 225 /            -font { default 16 bold }
-	text  30 225 $s:totsecs,0 -font { default 16 bold }
+	text -30 225 $server:expsecs,0.0 -font { default 16 bold }
+	text   0 225 /              -font { default 16 bold }
+	text  30 225 $server:totsecs,0.0 -font { default 16 bold }
 
 	set params {
 	       Wheel { server PMACMEGA color { red blue green yellow purple } } 

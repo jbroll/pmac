@@ -12,9 +12,9 @@ proc rt { r t } {
 proc wheel { w params tab } {
     set DEG2RAD [expr {4*atan(1)*2/360}]
 
-    set wheelcolor {}
-
-    set default { server {} outline black text 1 map {} color {} }
+    set default { server {} outline black text 1 map {} wheelcolor {} color {}
+        wheelwidth 1 holewidth 1
+        wheelfont  { deafult 18 bold } holefont { default 12 } }
 
                                                    dict with default {}
     catch { set dparams [dict get $params Wheel];  dict with dparams {} }
@@ -38,10 +38,16 @@ proc wheel { w params tab } {
 
 		foreach { x y } [rt $radius $WHEEL] break
 
-		$shape $x $y $sx $sy -rot [expr atan2($x,$y)/$DEG2RAD] -fill [lindex $color $row-1] -outline $outline -tags [list $w.holes $w.$NAME]
-		if { $text && $NAME ne "open" } { text {*}[rt [expr $radius] $WHEEL] $server:${w}Name$n,$NAME -font { default 12 } -tags [list $w.labels $w.$NAME] }
+		$shape $x $y $sx $sy -rot [expr atan2($x,$y)/$DEG2RAD] 		\
+			-fill [lindex $color $row-1] -outline $outline		\
+			-width $holewidth -tags [list $w.holes $w.$NAME]
+		if { $text && $NAME ne "open" } {
+		    text {*}[rt [expr $radius] $WHEEL] $server:${w}Name$n,$NAME	\
+			-font $holefont -tags [list $w.labels $w.$NAME] }
 	    }
-	    text 0 0 $server:${w}Name,unk -font { default 18 bold } -tags $w.current
+	    text 0 0 $server:${w}Name,unk -font $wheelfont -fill $server:${w}Homed@LabelColors, -tags $w.current
+
 	}
+	text 0 0 "$w\nNot Homed" -font $holefont -fill $server:${w}Homed@HomedColors,red
     }
 }

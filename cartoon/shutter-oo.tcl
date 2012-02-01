@@ -1,6 +1,6 @@
 
-proc wfsx { value } { expr $value*2 }
-set ::ShutterColors { yellow black }
+proc ::wfsx { value } { expr $value*2 }
+set  ::ShutterColors { yellow black }
 
 proc shutter { x y s f mega } {
     csys $x $y camera -scale $s {
@@ -44,6 +44,8 @@ proc shutter { x y s f mega } {
 	    }
 	}
 	text -105 0 :expstatus,Idle -fill red -font [list default $f bold] -anchor sw
+	text -200 -100 "Large blade\nNot Homed" -font [list default $f] -fill $mega:homedl@HomedColors,red
+	text  200 -100 "Small blade\nNot Homed" -font [list default $f] -fill $mega:homeds@HomedColors,red
     }
 }
 

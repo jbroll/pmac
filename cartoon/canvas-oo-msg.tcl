@@ -54,7 +54,7 @@
     # Set up the traces
     #
     method msgbind { id bindings } {
-	foreach { server varname option } $bindings {
+	foreach { server varname cb option } $bindings {
 	    set action echo
 	    set data   {}
 	    switch -glob $varname {
@@ -63,9 +63,9 @@
 		*%* { set action hash;  foreach { varname data } [split $varname %] break }
 	    }
 	    if { $server eq {} } {
-		trace variable ::$varname w             [namespace code [list my set-$option $id $option $action $data]]
+		trace variable ::$varname w             [namespace code [list my set-$cb $id $option $action $data]]
 	    } else {
-		msg_subscribe $server $varname $varname [namespace code [list my set-$option $id $option $action $data]] .1
+		msg_subscribe $server $varname $varname [namespace code [list my set-$cb $id $option $action $data]] .1
 	    }
 	}
 
@@ -76,26 +76,28 @@
 	set argv {}
 	set bind {}
 	set axis  0
-	set option [lindex $axes $axis]
+	set option [lindex $axes $axis]; set cb $option
 
 	# Record and remove the option value binding syntax
 	#
 	foreach arg $arglist {
 	    switch -regexp $arg {
-	     -rot         { set option r 	}
-	     ^-[^0-9].*   { set option $arg 	}
+	     -rot         { set option r   ; set cb r 		}
+	     ^-[^0-9].*   { set option $arg; set cb option 	}
 	     {^[^ ]*\:.*\,[^ ]*$} {
 		foreach { server varname value } [split $arg {[ :,]}] break
 		set arg $value
 
-		lappend bind $server $varname $option
+		if { [string index $option 0] eq "-" } { set cb option }
+
+		lappend bind $server $varname $cb $option
 
 		incr axis
-		set  option [lindex $axes $axis]
+		set  option [lindex $axes $axis]; set cb $option
 	     }
 	     default {
 		incr axis
-		set  option [lindex $axes $axis]
+		set  option [lindex $axes $axis]; set cb $option
 	     }
 	    }
 

@@ -7,8 +7,6 @@ namespace eval preprocess {
 
     proc defn {type name args body} {
 
-	    # lowercase and remember the type->name
-	    # but not if it already exists
 	    set type [string tolower $type]
 
 	    if {![info exists ::PMAC_defn($type)] || [lsearch $::PMAC_defn($type) $name] == -1} \

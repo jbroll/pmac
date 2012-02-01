@@ -10,6 +10,7 @@ source $top/mmirs/mmirs-sources.tcl
 source $top/mmirs/shim.tcl
 source $top/mmirs/detents.tcl
 source $top/mmirs/wheelpair.tcl
+source $top/mmirs/geometry.tcl
 
 #
 # Environment
@@ -22,7 +23,7 @@ if { $::env(HOST) eq "chomp" } {
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac
-
+  set EStopErrorState 1
 
     # Backwards compatible interface just calls entries in the standard msg interface.
     #
@@ -33,6 +34,11 @@ if { $::env(HOST) eq "chomp" } {
 	 1 -
 	 2 {
 	  switch $what {
+	   arc     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
+				{*}[distortion {*}$args] Abs] }
+	   arcrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which \
+				{*}[distortion-rel [set ::mmirs::wfsg${which}XPos] [set ::mmirs::wfsg${which}YPos] {*}$args] Abs] }
+
 	    xy     { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Abs] }
 	    xyrel  { return [::PMACMMIRS.wfsg${which}  $server $sock $msgid wfsg$which {*}$args Inc] }
 	    select { return [::PMACMMIRS.wfsg${which}S $server $sock $msgid wfsg$which {*}$args] }
@@ -46,7 +52,7 @@ if { $::env(HOST) eq "chomp" } {
 		}
 	        error "wrong args: wfsg $which home x|y|select|"	
 	    }
-	    error "wrong args: wfsg $which xy|xyrel|select|focus|home args"	
+	    error "wrong args: wfsg $which xy|xyrel|dxy|dxyrel|select|focus|home args"	
 	  }
  	 } 
 	 error "wrong args: wfsg 1|2 what args"	
@@ -212,6 +218,7 @@ if { $::env(HOST) eq "chomp" } {
 	if { $where eq "home"
 	  || abs($focusPos - $where)   > $focusTol
 	  || abs($focusPos - $LVDTPos) > $focusTol } {
+
 	    return [::focusCam $where]
 	}
     }
@@ -292,6 +299,9 @@ if { 0 } {
 	    error $reply
 	}
 	pmac:command $::PMAC "&[preprocess::wfsg${which}FocusCNumber][preprocess::wfsg${which}FocusAxisLetter]=0.0"
+
+	set ::mmirs::wfsg${which}FocusPLimPos  1.2
+	set ::mmirs::wfsg${which}FocusMLimPos -1.2
     }
 
     wheelpair mmirs PMACMMIRS filter { filter1 filter2 }
@@ -370,6 +380,8 @@ if { 0 } {
 pmac::start   [lindex $argv 0] mmirs PMACMMIRS $pmac
 msg_allow  PMACMMIRS *
 msg_up     PMACMMIRS
+
+set ::PMAC_DEBUG 1
 
 vwait forever
 

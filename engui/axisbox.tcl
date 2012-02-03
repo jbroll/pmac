@@ -20,8 +20,8 @@ proc abs { server axis args } {
 
 proc brake { server list } {
     foreach var $list {
-	if { [set ::$var] == [set $::{var}FreeState] } { set value [set $::{var}HeldState]
-	} else                                         { set value [set $::{var}FreeState] }
+	if { [set ::$var] == [set ::${var}FreeState] } { set value [set ::${var}HeldState]
+	} else                                         { set value [set ::${var}FreeState] }
 
 	set ::$var $value
 	msg_set $server $var $value
@@ -53,7 +53,7 @@ proc limit { var w { colors { green red } } { text {} } args } {
     if { ![info exists ::$w] } { return }
 
     foreach w [set ::$w] {
-	if { [info proc $w] eq {} } { continue }
+	if { [info command $w] eq {} } { continue }
 
 	$w configure -background [lindex $colors $state]
 	if { $text ne {} } {
@@ -162,21 +162,21 @@ proc axisbox { server assembly args } {
     return $reply
 }
 
-proc cordsub { server cs args } {
-    msg_subscribe $server ${cs}BrakeOverride ${cs}BrakeOverride
+proc cordsub { server group cs args } {
+    msg_subscribe $server ${cs}BrakeOverride ${cs}BrakeOverride    {} {} {} $group
     msg_variable  $server ${cs}BrakeOverride ${cs}BrakeOverride rw
-    msg_subscribe $server ${cs}Status        ${cs}Status 
+    msg_subscribe $server ${cs}Status        ${cs}Status           {} {} {} $group
 
     foreach axis $args {
-	axissub $server $cs$axis
+	axissub $server $group $cs$axis
     }
 }
-proc axissub { server axis } {
+proc axissub { server group axis } {
     foreach limit { pl hl ul ml } {
 	set L [string toupper [string index $limit 0]]
 
 	msg_subscribe $server ${axis}${L}LimBit ${axis}${L}LimBit \
-		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}"
+		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}" {} {} $group
     }
     foreach bit $::StatusBits {
 	switch $bit {
@@ -184,11 +184,11 @@ proc axissub { server axis } {
 	 VelZero  -
 	 InPos    {
 	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
-		    "limit ${axis}${bit}  _${axis}${bit} { red green } {}"
+		    "limit ${axis}${bit}  _${axis}${bit} { red green } {}" {} {} $group
 	 }
 	 default {
 	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
-		    "limit ${axis}${bit}  _${axis}${bit} { green red } {}"
+		    "limit ${axis}${bit}  _${axis}${bit} { green red } {}" {} {} $group
 	 }
 	}
     }
@@ -196,16 +196,15 @@ proc axissub { server axis } {
     set ::${axis}BrakeHeldState 0
     set ::${axis}BrakeFreeState 1
 
-    msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1
+    msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1 {} $group
     msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1
-    msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }"
-    msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"
-    msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1
-    msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }
-    msg_subscribe $server ${axis}Name      ${axis}Name       { vformat %.3f }
-    msg_subscribe $server ${axis}Names     ${axis}Names      [list update-names $axis]
+    msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }" {} {} $group
+    msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"		{} {} $group
+    msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1 {} $group
+    msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }    {} {} $group
+    msg_subscribe $server ${axis}Name      ${axis}Name       { vformat %.3f }    {} {} $group
+    msg_subscribe $server ${axis}Names     ${axis}Names      [list update-names $axis] {} {} $group
 
-    msg_subscribe $server ${axis}PLimPos    ${axis}PLimPos   { vformat %.3f }	1
-    msg_subscribe $server ${axis}MLimPos    ${axis}MLimPos   { vformat %.3f }	1
-
+    msg_subscribe $server ${axis}PLimPos    ${axis}PLimPos   { vformat %.3f }	1 {} $group
+    msg_subscribe $server ${axis}MLimPos    ${axis}MLimPos   { vformat %.3f }	1 {} $group
 }

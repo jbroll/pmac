@@ -37,18 +37,23 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
     }
 
     proc power-up {} {
-	exec srvinit powsbino restart
-	after 4000 "set ::wait 1" ; vwait ::wait
+	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
 
-	msg_set POWSBINO pwrpmac    on
-	after 2000 "set ::wait 1" ; vwait ::wait
+	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
-	exec srvinit pmacbino restart
-	after 4000 "set ::wait 1" ; vwait ::wait
+	exec srvinit pmacbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
 
-	msg_set POWSBINO pwrcontrol on
-	msg_set POWSBINO pwrdrive   on
+	msg_cmd POWSBINO "pwrcontrol on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	msg_cmd POWSBINO "pwrpwb     on" 	; after  1000 "set ::wait 1" ; vwait ::wait
+	msg_cmd POWSBINO "pwbreset   on" 	; after  1000 "set ::wait 1" ; vwait ::wait
 
+	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
+
+	msg_cmd POWSBINO "pwbrs232   on" 	; after  4000 "set ::wait 1" ; vwait ::wait
+
+	mcu ECY
+
+	msg_cmd POWSBINO "pwrdrive   on"
     }
 
 source /data/mmti/src/msg/msg.tcl
@@ -156,25 +161,25 @@ msg_client POWSBINO
 
 proc mcu { str } {
     set    sock  [socket 192.168.1.87 4003]
-    puts  $sock "[lindex $argv 0]\r"
+    puts  $sock "$str\r"
     flush $sock
+    after 100
+    fconfigure $sock -blocking 0
     puts "$str -> [gets $sock]"
     close $sock
 }
 
 layout.define output { server name io } {
     [set ::$io 0
-     msg_subscribe $server $io $io "limit $io w$io { red green } { Off On }"
      proc $io {} "msg_set $server $io \[expr !\$::$io]"
     ]
     @ "$name" -anchor e ! ::w$io Off -command $io 
 }
 layout.define  input { server io } {
     [set ::$io 0
-     msg_subscribe $server $io $io "limit $io w$io { red green } { Off On }"
      proc $io {} "msg_set $server $io \$::$io]"
     ]
-    @ ::w$io $io << -anchor w
+    @ $io @ ::w$io $io << -anchor w
 }
 
 layout -in . -subst {
@@ -205,11 +210,12 @@ layout -in . -subst {
 		  @ {    } x x				@ {   }
 		& x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
 		& @ {    } x x				@ {   }
-	 	& x     [output POWSBINO "PMAC Power"   pwrpmac]	x [input POWSBINO pmacpower?]
-		& x     [output POWSBINO "Drive Power"  pwrdrive]	x [input POWSBINO pwrdrive?]
-		& x     [output POWSBINO "Control Power" pwrcontrol]	x [input POWSBINO pwrcontrol?]
-		& x     [output POWSBINO "MCU Reset"    mcureset]	x [input POWSBINO encpwr?]
-		& x     [output POWSBINO "MCU Power"    mcupower]	x [input POWSBINO encpwb?]
+	 	& x     [output POWSBINO "PMAC Power"     pwrpmac]	x [input POWSBINO pwrpmac?]
+		& x     [output POWSBINO "Control Power"  pwrcontrol]	x [input POWSBINO pwrcontrol?]
+		& x     [output POWSBINO "PWB Power"      pwrpwb]	x [input POWSBINO pwrpwb?]
+		& x     [output POWSBINO "PWB Reset"      pwbreset]	x [input POWSBINO encpwb?]
+		& x     [output POWSBINO "PWB rs323"      pwbrs232]	x 
+		& x     [output POWSBINO "Drive Power"    pwrdrive]	x [input POWSBINO pwrdrive?]
 		& x     [output POWSBINO "Bar Code Power" pwrbarcode]	x [input POWSBINO estop?]
 	    }
 	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
@@ -360,24 +366,41 @@ bind $::cmd <KeyPress-Return> {
     }
 
 
-cordsub PMACBINO mask		Arm Elev
-cordsub PMACBINO filter		Arm Elev
-cordsub PMACBINO grating1	Arm Tilt
-cordsub PMACBINO grating2	Arm Tilt
-cordsub PMACBINO wfs		X Y
-cordsub PMACBINO wfsF		ocus
-cordsub PMACBINO guide1		X Focus
-cordsub PMACBINO guide2		X Focus
-cordsub PMACBINO guideS		X Focus
-cordsub PMACBINO shutter1Small	Blade
-cordsub PMACBINO shutter1Large	Blade
-cordsub PMACBINO shutter2Small	Blade
-cordsub PMACBINO shutter2Large	Blade
+cordsub PMACBINO XX mask		Arm Elev
+cordsub PMACBINO XX filter		Arm Elev
+cordsub PMACBINO XX grating1	Arm Tilt
+cordsub PMACBINO XX grating2	Arm Tilt
+cordsub PMACBINO XX wfs		X Y
+cordsub PMACBINO XX wfsF		ocus
+cordsub PMACBINO XX guide1		X Focus
+cordsub PMACBINO XX guide2		X Focus
+cordsub PMACBINO XX guideS		X Focus
+cordsub PMACBINO XX shutter1Small	Blade
+cordsub PMACBINO XX shutter1Large	Blade
+cordsub PMACBINO XX shutter2Small	Blade
+cordsub PMACBINO XX shutter2Large	Blade
+
+catch { msg_waitgroup PMACBINO XX } reply ; puts $reply
 
 msg_subscribe PMACBINO EStop		EStop		estop .1
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move	safe2 .1
+
+msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { red green } { Off On }"
+msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { red green } { Off On }"
+msg_subscribe POWSBINO pwrcontrol  pwrcontrol  "limit pwrcontrol  wpwrcontrol  { red green } { Off On }"
+msg_subscribe POWSBINO pwrbarcode  pwrbarcode  "limit pwrbarcode  wpwrbarcode  { red green } { Off On }"
+msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      { red green } { Off On }"
+msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { red green } { Off On }"
+msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { red green } { Off On }"
+
+msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { red green } { Off On }"
+msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { green red } { On Off }"
+msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { green red } { On Off }"
+msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     { green red } { On Off }"
+msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { green red } { On Off }"
+msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { green red } { On Off }"
 
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]

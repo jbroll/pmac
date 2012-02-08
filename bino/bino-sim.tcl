@@ -15,14 +15,14 @@ set ::bino::filterElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBi
 set  ::bino::grating1ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
 set ::bino::grating1TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::bino::s1largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::s1smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter1LargeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter1SmallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set  ::bino::grating2ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 502 }
 set ::bino::grating2TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::bino::s2largeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::s2smallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter2LargeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::shutter2SmallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::guide1XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::guide2XLimits(Names)          { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
@@ -135,13 +135,17 @@ proc ::bino::sim-setup {} {
     set ::bino::filterPinsLock   1
     set ::bino::filterPinsUnlock 0
 
-    trace variable ::bino::maskArmActual     w "setexpr   maskFramePresent   {     \$::bino::maskArmActual <= 0 }"
-    trace variable ::bino::fitlerArmActual   w "setexpr filterFramePresent   {   \$::bino::fitlerArmActual <= 0 }"
-    trace variable ::bino::grating1ArmActual w "setexpr grating1FramePresent { \$::bino::grating1ArmActual <= 0 }"
-    trace variable ::bino::grating2ArmActual w "setexpr grating2FramePresent { \$::bino::grating2ArmActual <= 0 }"
+    trace variable ::bino::maskArmActual     w "setexpr     maskFrameSense {     \$::bino::maskArmActual <= 0 }"
+    trace variable ::bino::filterArmActual   w "setexpr   filterFrameSense {   \$::bino::filterArmActual <= 0 }"
+    trace variable ::bino::grating1ArmActual w "setexpr grating1FrameSense { \$::bino::grating1ArmActual <= 0 }"
+    trace variable ::bino::grating2ArmActual w "setexpr grating2FrameSense { \$::bino::grating2ArmActual <= 0 }"
 
-    set ::bino::grating1FrameDeployed 0
-    set ::bino::grating2FrameDeployed 0
+    set ::bino::grating1FrameDeployed	0
+    set ::bino::grating2FrameDeployed 	0
+    set ::bino::maskFrameDeployed 	0
+    set ::bino::filterFrameDeployed 	0
+    set ::bino::Safe2Move 		1
+    set ::bino::EncoderOK 			1
 }
 
 proc update-clk { setup tag } {
@@ -181,6 +185,7 @@ proc update-clk { setup tag } {
 proc ::bino::sim-update {} {
     update-clk bino s1clk 
     update-clk bino s2clk 
+
 
     after $update "::mega::sim-update $update"
 }

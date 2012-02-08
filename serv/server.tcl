@@ -309,7 +309,8 @@ proc ::pmac::server { option setup server pmac } {
 	    set CSAxArgs   {}
 
 	    set ::${setup}::${cName}Homed 0
-	    msg_publish $PSERV ${cName}Homed ::${setup}::${cName}Homed
+	    msg_publish $PSERV ${cName}Status ::${setup}::${cName}Status
+	    msg_publish $PSERV ${cName}Homed  ::${setup}::${cName}Homed
 
 	    foreach { Axis Motor } $Axes {
 		lappend AxisNames $Axis 

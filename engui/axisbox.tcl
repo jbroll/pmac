@@ -48,7 +48,7 @@ proc paste { args } {
 }
 
 proc limit { var w { colors { green red } } { text {} } args } {
-    set state [expr !![set ::$var]]
+    set state [expr { !![set ::$var] }]
 
     if { ![info exists ::$w] } { return }
 
@@ -193,11 +193,11 @@ proc axissub { server group axis } {
 	}
     }
 
-    set ::${axis}BrakeHeldState 0
-    set ::${axis}BrakeFreeState 1
+    #set ::${axis}BrakeHeldState 0
+    #set ::${axis}BrakeFreeState 1
 
     msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1 {} $group
-    msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1
+    msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1 {} $group
     msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }" {} {} $group
     msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"		{} {} $group
     msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1 {} $group

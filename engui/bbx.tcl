@@ -5,6 +5,7 @@ package require Tk
 source /data/mmti/src/mmtitcl/unix.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
 source /data/mmti/src/mmtitcl/layout.tcl
+source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
@@ -58,6 +59,10 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 source /data/mmti/src/msg/msg.tcl
 
+msg_client PMACBINO
+msg_client POWSBINO
+
+msg_subscribe PMACBINO EStopErrorState	EStopErrorState	
 
 layout.register msg_stat -positional 3
 
@@ -143,7 +148,6 @@ layout.define guiderbox { g } {
 		guide${g}F	[list guide${g}Focus Focus  ]]
 }
 
-    msg_client PMACBINO
 
 layout.define frchanger { type prefix } {
     row {
@@ -157,7 +161,6 @@ layout.define frchanger { type prefix } {
     }
 }
 
-msg_client POWSBINO
 
 proc mcu { str } {
     set    sock  [socket 192.168.1.87 4003]
@@ -190,7 +193,7 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } @ ::wEStop EStop @ ::wEncOK EncOK ! ::wSafe Safe2Move
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } [estop PMACBINO] @ ::wEncOK EncOK ! ::wSafe Safe2Move
 	& @ {}
     }
 
@@ -368,9 +371,9 @@ bind $::cmd <KeyPress-Return> {
 
 cordsub PMACBINO XX mask		Arm Elev
 cordsub PMACBINO XX filter		Arm Elev
-cordsub PMACBINO XX grating1	Arm Tilt
-cordsub PMACBINO XX grating2	Arm Tilt
-cordsub PMACBINO XX wfs		X Y
+cordsub PMACBINO XX grating1		Arm Tilt
+cordsub PMACBINO XX grating2		Arm Tilt
+cordsub PMACBINO XX wfs			X Y
 cordsub PMACBINO XX wfsF		ocus
 cordsub PMACBINO XX guide1		X Focus
 cordsub PMACBINO XX guide2		X Focus
@@ -382,7 +385,6 @@ cordsub PMACBINO XX shutter2Large	Blade
 
 catch { msg_waitgroup PMACBINO XX } reply ; puts $reply
 
-msg_subscribe PMACBINO EStop		EStop		estop .1
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move	safe2 .1

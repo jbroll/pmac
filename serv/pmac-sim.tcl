@@ -65,7 +65,8 @@ proc ::pmac::simulate { setup } {
 	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
 	    set number [preprocess::${cs}CSNumber]
 
-	    set ::${setup}::${cs}Running  0
+	    set ::${setup}::${cs}Running        0
+	    set ::${setup}::${cs}BrakeOverride  0
 
 	    set alist {}
 	    foreach { Axis Motor } $Axes {
@@ -185,13 +186,24 @@ proc ::pmac::simulate { setup } {
 	}
 
 	proc ::pmac::update { setup list scan after } {
-	    catch {
+	    try {
 		if { $::exit } { exit 1 }
 		::pmac::allowset 0
 
 		set ::${setup}::ServoClock  [expr [clock milliseconds] % 999999]
 		set ::${setup}::ServoClock2 [expr [clock milliseconds] % 999999]
-	    }
+
+		foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
+		    foreach { Axis Motor } $Axes {
+			if { [preprocess::${cs}${Axis}HasBrake] } {
+			    if { ![set ::${setup}::${cs}BrakeOverride] } {
+				set ::${setup}::${cs}${Axis}Brake 0
+			    }
+			}
+		    }
+		}
+	    } on error message { puts $message }
+
 	    ::pmac::allowset 1
 	    after $after [list ::pmac::update $setup $list $scan $after]
 	}
@@ -362,6 +374,7 @@ proc ::pmac::simulate { setup } {
 
 	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
 	}
+
 	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {
 	    variable AllowSet 
 

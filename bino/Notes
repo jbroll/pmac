@@ -10,6 +10,16 @@ Adam IO
 !!! Add check for ECY and SafeToMove
 !!! Add check for 24 volts
 
+!! Why do I have to disengage the brake on the first home try?
+
+
+
+Mask
+    Arm	CS 2 motor 22
+
+	Arm brake doesn't heed override.
+
+    Evle CS 2 motor 9
 
 wfs
     Y	CS 5 motor 11
@@ -18,7 +28,7 @@ wfs
 
 	Brake button on UI not working
 
-    X	CS 5 motor 
+    X	CS 5 motor 10
 
 
     XY - Brake control PWM bits not working. !! Need SafeToMove

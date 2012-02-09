@@ -13,6 +13,7 @@ source $top/bino/changer.tcl
 
 source $top/mmirs/shim.tcl
 
+
 proc // { args } {}
 
 #
@@ -32,11 +33,10 @@ if { $::env(HOST) eq "chomp" } {
   msg_server PMACBINO
   pmac::server  [lindex $argv 0] bino PMACBINO $pmac
 
-
-	source grating.tcl
-	source filter.tcl
-	source mask.tcl
-
+    source grating.tcl
+    source filter.tcl
+    source mask.tcl
+    source wfs.tcl
 
 	pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
@@ -44,6 +44,15 @@ if { $::env(HOST) eq "chomp" } {
 set ::PMAC_DEBUG 1
 
 pmac::start  [lindex $argv 0] bino PMACBINO $pmac
+
+puts HERE
+set ::bino::wfsXAmpEnbl 0
+set ::bino::wfsXAmpEnbl 1
+pmac:command $::PMAC "&[preprocess::wfsXCNumber]#[preprocess::wfsXMotor]o0"
+
+exit
+
+
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 

@@ -1,6 +1,6 @@
 
 pmac::axdef wfsY {
-    var wfsYScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+    var wfsYScale [format %.3f [expr 327680/6.0]]
 }
 
 
@@ -19,9 +19,9 @@ pmac::axset wfsY {
 
 	AccTime     =      75
 	AccSCur     =      25
-	FeedRate    =       3
+	FeedRate    =       5
 
 	HomeOff     =       1
-	HomeSpeed   =       2
+	HomeSpeed   =       4
 	LimNudge    =       1
 }

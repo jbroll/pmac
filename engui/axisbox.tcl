@@ -29,7 +29,7 @@ proc brake { server list } {
 }
 
 proc update-names { axis args } {
-    puts "$axis [set ::${axis}Names]"
+    #puts "$axis [set ::${axis}Names]"
     [set ::L$axis] configure -values [set ::${axis}Names]
 }
 

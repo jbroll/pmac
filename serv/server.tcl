@@ -140,7 +140,7 @@ proc ::pmac::program {} {
 	    }
 
 	    try { set ::${setup}::${status} $::ErrorMap($value)
-		  set ::Error $::ErrorMap($value)
+		  set ::Error                $::ErrorMap($value)
 	    } on error message {
 		  set ::${setup}::${status} $message
 		  set ::Error $message
@@ -553,7 +553,7 @@ proc ::pmac::server { option setup server pmac } {
 		csclear {*}\$args
 	    }]
 	    msg_srvproc $PSERV csclear { cs } [subst {
-		catch { rename \[set ::\${cs}Handler] {} }
+		#catch { rename \[set ::\${cs}Handler] {} }
 
 		set ::${setup}::\${cs}Busy   0
 		set ::${setup}::\${cs}Done   1

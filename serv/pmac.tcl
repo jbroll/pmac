@@ -94,6 +94,7 @@ namespace eval pmac {
 	    if { [set ::${setup}::${cs}Running] } {
 		pmac:error [pmac:command $::PMAC "&${number}A"]
 	    }
+	    set ::${cs}Handler {}
 	    set ::${setup}::${cs}Done 1
 	    error "$cs : $message"
 	}
@@ -133,6 +134,7 @@ namespace eval pmac {
 	} on error message {
 	    pmac:error [pmac:command $::PMAC "&${number}A"]
 	    set ::${setup}::${cs}Done 1
+	    set ::${cs}Handler {}
 	    error "$cs : $message"
 	}
     }

@@ -220,10 +220,27 @@ layout -in . -subst {
 		& x     [output POWSBINO "PWB rs323"      pwbrs232]	x 
 		& x     [output POWSBINO "Drive Power"    pwrdrive]	x [input POWSBINO pwrdrive?]
 		& x     [output POWSBINO "Bar Code Power" pwrbarcode]	x [input POWSBINO estop?]
+
+
+		& @ {}
+		& @ Temperatures -background yellow << -anchor w - - - - - -
+
+			. -entry.width 5
+
+		& x	@ CommPlate     = CommPlate	>>
+		  x	@ SidePanel     = SidePanel	>>
+		& x	@ BleedResistor = BleedResistor	>>
+		  x	@ PowerPlate    = PowerPlate	>>
+		& x	@ ColdPlate     = ColdPlate	>>
+		  x	@ PlateAir      = PlateAir	>>
+		& x	@ MezBoard      = MezBoard	>>
+		  x	@ PMAC          = PMAC		>>
+		& x	@ RackAir       = RackAir	>>
+		  x	@ ACAir         = ACAir		>>
 	    }
 	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
 	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" ^
-	  & @ { } -height 20 x                                       x                                  ^
+	  & @ { } -height 23 x                                       x                                  ^
 	}
 	page "Mask/Filter" -sticky news {
 	    . -sticky news
@@ -404,6 +421,17 @@ msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     {
 msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { green red } { On Off }"
 msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { green red } { On Off }"
 
+msg_subscribe POWSBINO CommPlate     CommPlate    	"vformat %.1f"
+msg_subscribe POWSBINO SidePanel     SidePanel    	"vformat %.1f"
+msg_subscribe POWSBINO BleedResistor BleedResistor	"vformat %.1f"
+msg_subscribe POWSBINO PowerPlate    PowerPlate   	"vformat %.1f"
+msg_subscribe POWSBINO ColdPlate     ColdPlate    	"vformat %.1f"
+msg_subscribe POWSBINO PlateAir      PlateAir     	"vformat %.1f"
+msg_subscribe POWSBINO MezBoard      MezBoard     	"vformat %.1f"
+msg_subscribe POWSBINO PMAC          PMAC         	"vformat %.1f"
+msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
+msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
+
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
 }
@@ -420,4 +448,3 @@ set grating2BrakeOverride 0
 proc print { value name indx op } {
 	puts [format %x [set $value]]
 }
-

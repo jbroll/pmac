@@ -1,17 +1,25 @@
 
+# Program the pmac one line at a time:
+
+    john@chomp : ./pmacbino -code | ../pmacio/pmacio pmacbinoA
+
+
  ./bino-mcu.tcl ECN
  ./bino-mcu.tcl ECY
 
 
 Adam IO
-
 	DI2 - Estop red == OK
 
-!!! Add check for ECY and SafeToMove
-!!! Add check for 24 volts
+!! Add check for ECY and SafeToMove	- Done
+!! Add check for 24 volts
 
 !! Why do I have to disengage the brake on the first home try?
 
+!! Brake override should disable Held/Free buttons on axisbox.
+!! Limit check for incremental moves
+
+!! Look in to brake override more.
 
 
 Mask
@@ -19,7 +27,7 @@ Mask
 
 	Arm brake doesn't heed override.
 
-    Evle CS 2 motor 9
+    Elev CS 2 motor 9
 
 wfs
     Y	CS 5 motor 11

@@ -277,10 +277,10 @@ layout -in . -subst {
 	    . -entry.width 5
 
 	    [axisbox PMACBINO guide1			 \
-			guide1X [list guide1X     X    ] \
-			guide1F	[list guide1Focus Focus] \
-			guide2X [list guide2X     X   ]	 \
-			guide2F	[list guide2Focus Focus]
+			guide1 	[list guide1X     X    ] \
+			guide	[list guide1Focus Focus] \
+			guide2 	[list guide2X     X   ]	 \
+			guide	[list guide2Focus Focus]
 	    ]
 	}
 	#page "Guide 1" { [guiderbox 1] }

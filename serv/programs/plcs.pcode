@@ -69,7 +69,6 @@ defn plc Monitor { cName cNumber } {
 			if ( [${Axis}Brake] = [${Axis}BrakeFreeState] ) 	; Brake is free!
 			    ADDRESS #$mNumber
 			    COMMAND "K"
-			    Delay 100
 			    [${Axis}Brake] = [${Axis}BrakeHeldState]
 			endif
 		      }]

@@ -16,25 +16,15 @@
     msg_publish PMACBINO  grating1	::bino::grating1
     msg_publish PMACBINO  grating2	::bino::grating2
 
-    rename grating1Arm  	     _grating1Arm
-    rename grating2Arm  	     _grating2Arm
-    rename grating1Arm-check  	     _grating1Arm-check
-    rename grating2Arm-check  	     _grating2Arm-check
+    shim   grating1Arm        { args } { gratingArm        1 {*}$args }
+    shim   grating2Arm        { args } { gratingArm        2 {*}$args }
+    shim   grating1Arm-check  { args } { gratingArm-check  1 {*}$args }
+    shim   grating2Arm-check  { args } { gratingArm-check  2 {*}$args }
 
-    proc   grating1Arm        { args } { gratingArm        1 {*}$args }
-    proc   grating2Arm        { args } { gratingArm        2 {*}$args }
-    proc   grating1Arm-check  { args } { gratingArm-check  1 {*}$args }
-    proc   grating2Arm-check  { args } { gratingArm-check  2 {*}$args }
-
-    rename grating1Tilt 	     _grating1Tilt
-    rename grating2Tilt 	     _grating2Tilt
-    rename grating1Tilt-check 	     _grating1Tilt-check
-    rename grating2Tilt-check 	     _grating2Tilt-check
-
-    proc   grating1Tilt       { args } { gratingTilt       1 {*}$args }
-    proc   grating2Tilt       { args } { gratingTilt       2 {*}$args }
-    proc   grating1Tilt-check { args } { gratingTilt-check 1 {*}$args }
-    proc   grating2Tilt-check { args } { gratingTilt-check 2 {*}$args }
+    shim   grating1Tilt       { args } { gratingTilt       1 {*}$args }
+    shim   grating2Tilt       { args } { gratingTilt       2 {*}$args }
+    shim   grating1Tilt-check { args } { gratingTilt-check 1 {*}$args }
+    shim   grating2Tilt-check { args } { gratingTilt-check 2 {*}$args }
 
     proc gratingArm-check { which where args } {
 	set enga [set ::bino::grating${which}ArmEngage]
@@ -83,7 +73,7 @@
 		}
 	    }
 	}
-	_grating${which}Arm-check $where {*}$args
+	shim:next grating${which}Arm-check $where {*}$args
     }
 
     proc gratingTilt-check { which where args } {
@@ -105,11 +95,11 @@
 	    error "grating$which: all pins must be locked to move tilt : [set ::bino::grating${which}AllPinsAreLocked]"
 	}
 
-	_grating${which}Tilt-check  $where {*}$args
+	shim:next grating${which}Tilt-check  $where {*}$args
     }
 
     proc gratingArm { which where args } {
-    	_grating${which}Arm $where {*}$args
+    	shim:next grating${which}Arm $where {*}$args
 
 	switch $where {
 	    home {
@@ -118,7 +108,7 @@
 	}
     }
     proc gratingTilt { which where args } {
-	_grating${which}Tilt $where {*}$args
+	shim:next grating${which}Tilt $where {*}$args
 
 	switch $where {
 	    home {

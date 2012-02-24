@@ -56,11 +56,12 @@ namespace eval bino {
 	    set maskArm [oval PMACBINO:maskArmActual,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 
-	csys 0 200 fp {
+	csys 0 200 focalplane {
 	    rect 0 0 150 150   -fill {} -outline black
 
-	    text 0 -50 WFS     -fill black
-	    rect 0 -50 25 25   -fill {} -outline black
+	    rect PMACBINO:wfsXPos,0 PMACBINO:wfsYPos,-50 25 25 -fill {} -outline black {
+		text 0 0 WFS     -fill black
+	    }
 
 	    text 0 50 SOG      -fill black
 	    rect 0 50 25 25    -fill {} -outline black

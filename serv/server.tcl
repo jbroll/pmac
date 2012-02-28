@@ -13,9 +13,11 @@ source $top/serv/preprocess.tcl
 source $top/serv/axisDefs.tcl
 source $top/serv/pmacVars.tcl
 source $top/serv/transtab.tcl
+source $top/serv/set-x.tcl
 
 source $top/pmacio/pmacio.tcl
 source $top/cartoon/2d.tcl
+
 
 
 source /data/mmti/src/mmtitcl/starbase.tcl
@@ -24,6 +26,7 @@ source /data/mmti/src/mmtitcl/template.tcl
 source /data/mmti/src/msg/msg.tcl
 
 proc debug-ex { args } { puts $args }
+
 
 namespace eval preprocess {
     source $top/serv/programs/functions.pcode  
@@ -179,7 +182,7 @@ proc ::pmac::server { option setup server pmac } {
 	    pmac::simulate $setup
 	}
         default {
-	    lappend auto_path $top/pmacio/lib
+	    lappend auto_path $::top/pmacio/lib
 	    package require recv
 
 	    load   /data/mmti/lib/libtclsignal.so
@@ -249,6 +252,8 @@ proc ::pmac::server { option setup server pmac } {
 	puts stderr "WARNING! : PMAC programs don't match!! : expect $hash : got $sha1"
 	puts stderr ""
     }
+
+
 
     set ::Match [expr $sha1 == $hash]
     set ::PMAC_SHA1 $sha1

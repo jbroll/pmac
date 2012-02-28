@@ -46,7 +46,9 @@ defn nocmd HomeCamAbs {Axis Register} {
 
     PSET [${Axis}AxisLetter]([$Register])
 
-    [${Axis}Homed]      = 1
+    [${Axis}Homed]      =  1
+    [${Axis}PLimPos]    =  2.25
+    [${Axis}MLimPos]    = -2.25
     [MoveDone  [${Axis}Coord]]
 }
 

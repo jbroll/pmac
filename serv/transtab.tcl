@@ -26,5 +26,3 @@ proc transform-from-starbase { file } {
     }
     transforms [rotate [expr -($angle)] r] [scale $sx $sy] [translate $tx $ty] [scale $zoom $zoom]
 }
-
-

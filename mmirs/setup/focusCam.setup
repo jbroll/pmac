@@ -44,8 +44,6 @@ pmac::axset focusCam {
 	SkipChecks   = 1
 
 	HasCamLimits =  1
-	PLimPos      =  2.25
-	MLimPos      = -2.25
 	Tol          =  0.01
 
 	FeedRate     =   2.5

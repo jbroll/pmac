@@ -1,5 +1,7 @@
 
-    set ::mega::guide_is_cover 1
+    set ::mega::guide_is_cover 0
+
+    msg_publish PMACMEGA guide_is_cover ::mega::guide_is_cover
 
 
     msg_srvproc PMACMEGA filtdb { } {
@@ -73,7 +75,7 @@
 	}
 
     msg_srvproc PMACMEGA init      { instid } { set ::instid $instid }
-    msg_srvproc PMACMEGA guide_off { }        { set ::mega::guide 0  }
+    msg_srvproc PMACMEGA guideoff { }        { set ::mega::guide 0  }
 
     proc shutter-gvalid { name indx op } {
 	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::largeGuide && $::mega::smallBladeActual >= $::smallGuide }] 
@@ -84,7 +86,7 @@
 
 						; # Call the small blade first
 	::smallBlade $S nowait 			; # so it is waiting at Sync
-	::largeBlade $L nowait 
+	catch { ::largeBlade $L nowait } reply; puts $reply
 
 	::pmac::cs-while-not-done mega small large
 
@@ -92,16 +94,16 @@
 	set ::mega::states $::State($S)
     }
 
-    proc shutter-guide/cover-check {} {
-	if { $::mega::guide || $::mega::guide_is_cover } {
+    proc shutter-guide/cover-check { { mode science } } {
+	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
 	    return [expr [largeBlade-check guide] || [smallBlade-check guide]]
 	} else {
 	    return [expr [largeBlade-check cover] || [smallBlade-check cover]]
 	}
     }
 
-    proc shutter-guide/cover {} {
-	if { $::mega::guide || $::mega::guide_is_cover } {
+    proc shutter-guide/cover { { mode science } } {
+	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
 	    shutter guide {} guide {}
 	} else {
 	    shutter cover {} cover {}
@@ -124,6 +126,11 @@
 	set ::mega::exposing   0
 	set ::mega::exposeMode 3
 
+   	if { [largeBlade-check reset] || [smallBlade-check reset] } {
+	    puts "error - can't open shutter unless in reset position"
+            error "Can't open shutter unless blades in reset position"
+        }
+
 	set ::date_st0 [clock format [clock seconds]]
 	clk_set $exptime
 
@@ -136,6 +143,10 @@
 	set ::mega::exposing   0
 	set ::mega::exposeMode 3
 
+   	if { [largeBlade-check reset] || [smallBlade-check reset] } {
+	    puts "error - can't open unless in reset position"
+            error "Can't open shutter unless blades in reset position"
+        }
 	set ::date_st0 [clock format [clock seconds]]
 
 	clk_set $exptime
@@ -166,7 +177,7 @@
 	    shutter $start {}  close  {}
 	    shutter $start {}  close2 {}
 
-	    shutter-guide/cover
+	    shutter-guide/cover $start
 
 	    set ::mega::largeBladeBrake 0
 	    set ::mega::smallBladeBrake 0
@@ -177,7 +188,14 @@
 	set ::mega::exposing   0
 	set ::mega::exposeMode 0
 
-	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
+	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { 
+	    set ::mega::statel $::State($L)
+	    set ::mega::states $::State($S)
+
+	    return
+	}
+
+	# if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
 
 	::pmac::cs-try mega { large small } {
 	    shutter reset {}    reset {}
@@ -220,19 +238,19 @@
     msg_srvcoro PMACMEGA dark { exptime } {
 	clk_set $exptime
 	clk_start
-	if { ![shutter-guide/cover-check] } { return }
+	if { ![shutter-guide/cover-check dark] } { return }
 
 	::pmac::cs-try mega { large small } {
-	    shutter-guide/cover
+	    shutter-guide/cover dark
 	}
     }
 
     msg_srvcoro PMACMEGA dark_cont {} {
 	clk_start
-	if { ![shutter-guide/cover-check] } { return }
+	if { ![shutter-guide/cover-check dark] } { return }
 
 	::pmac::cs-try mega { large small } {
-	    shutter-guide/cover
+	    shutter-guide/cover dark
 	}
     }
 
@@ -240,8 +258,12 @@
 	set ::mega::exposeMode 0
 	set ::mega::guide 1
 
-	if { ![largeBlade-check guide]			\
-	  && ![smallBlade-check guide] } { return }
+	if { ![largeBlade-check guide] && ![smallBlade-check guide] } {
+	    set ::mega::statel $::State(guide)
+	    set ::mega::states $::State(guide)
+
+	    return
+	}
 
 	::pmac::cs-try mega { large small } {
 	    shutter guide {} guide {}
@@ -250,7 +272,12 @@
 
     msg_srvcoro PMACMEGA cover { } {
 	set ::mega::exposeMode 0
-	if { ![largeBlade-check cover] && ![smallBlade-check cover] } { return }
+	if { ![largeBlade-check cover] && ![smallBlade-check cover] } {
+	    set ::mega::statel $::State(cover)
+	    set ::mega::states $::State(cover)
+
+	    return
+	}
 
 	::pmac::cs-try mega { large small }  {
 	    shutter cover {} cover {}

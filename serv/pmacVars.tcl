@@ -324,7 +324,7 @@ set ::PMACGlobalVariables {
 	}]
 
 
-	var	EStopErrorState		1
+        PVar    EStopErrorState pmac
 
 	var LOW   0
 	var HIGH  1

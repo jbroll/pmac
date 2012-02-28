@@ -1,0 +1,12 @@
+
+./nirmos fiberArm    out
+./nirmos maskGate   open
+./nirmos maskShield open
+
+./nirmos maskElev open
+./mmask  select
+./nirmos maskElev slot1
+./mmask  operate
+./nirmos maskElev slot3
+./mmask  select
+

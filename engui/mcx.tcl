@@ -17,16 +17,16 @@ source /data/mmti/src/guide/stars/layout-msg.tcl
 
 source msgstat.tcl
 source estop.tcl
+source index.tcl
 source tweak.tcl
 source axisbox.tcl
 source debug.tcl
 
 
-    msg_client PMACMEGA
-
-
 layout.register msg_stat -positional 3
+
 set mosBrakeOverride    0
+set EStopErrorState	0
 
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
@@ -57,10 +57,12 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACMEGA MEGA "puts {srvinit pmacmega restart}" 
+	  msg_stat PMACMEGA MEGA "srvinit pmacmega restart" 
 		= ServoClock >> = ServoClock2 >>
 		@ {    }
+		@ ::match {Program Match} 
 		[estop PMACMEGA]
+		[index PMACMEGA]
 	& @ {}
     }
 
@@ -137,7 +139,6 @@ bind $::cmd <KeyPress-Return> {
         }
     }
 
-
     proc vformat { format name indx op } {
 	upvar 1 $name var
 	catch { set var [format $format $var] }
@@ -156,10 +157,9 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMEGA bfltser	  bfltser	{}	.1
 
     msg_subscribe PMACMEGA k k
-    msg_subscribe PMACMEGA homedk homedk { limit khomed ::khm { red green } {} }
+    msg_subscribe PMACMEGA homedk homedk { limit homedk ::khm { red green } {} }
 
-    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	estop	.1
-    msg_subscribe PMACMEGA EStop	   EStop		estop	.1
+    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	{}	.1
 
 
 
@@ -181,3 +181,4 @@ cordsub PMACMEGA small	Blade
 cordsub PMACMEGA wfs  M
 cordsub PMACMEGA wfsF ocus
 
+msg_subscribe PMACBINO Match		Match		match .1

@@ -1,4 +1,55 @@
 
+# Program the pmac one line at a time:
+
+    john@chomp : ./pmacbino -code | ../pmacio/pmacio pmacbinoA
+
+
  ./bino-mcu.tcl ECN
  ./bino-mcu.tcl ECY
+
+
+Adam IO
+	DI2 - Estop red == OK
+
+!! Add check for ECY and SafeToMove	- Done
+!! Add check for 24 volts
+
+!! Why do I have to disengage the brake on the first home try?
+
+!! Brake override should disable Held/Free buttons on axisbox.
+!! Limit check for incremental moves
+
+!! Look in to brake override more.
+
+
+Mask
+    Arm	CS 2 motor 22
+
+	Arm brake doesn't heed override.
+
+    Elev CS 2 motor 9
+
+wfs
+    Y	CS 5 motor 11
+	Needed OL move to start
+	Need to setup home paramters
+
+	Brake button on UI not working
+
+    X	CS 5 motor 10
+
+
+    XY - Brake control PWM bits not working. !! Need SafeToMove
+
+	Sometimes pushing the brake relaeses the brake but won't restore it?
+
+filter changer
+	Pins on cyclinder A not mapped correctly in software?
+
+
+guideS
+    X	CS 10 Motor 23
+
+    Cable for encoder not working?
+
 

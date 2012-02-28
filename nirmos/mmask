@@ -1,0 +1,4 @@
+
+./nirmos maskPins unlock
+./nirmos maskArm      $1
+./nirmos maskPins   lock

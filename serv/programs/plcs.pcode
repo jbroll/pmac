@@ -68,8 +68,8 @@ defn plc Monitor { cName cNumber } {
 		      [? { [info command ${Axis}Brake] ne {} } {
 			if ( [${Axis}Brake] = [${Axis}BrakeFreeState] ) 	; Brake is free!
 			    ADDRESS #$mNumber
-			    COMMAND "[${Axis}Brake] = [${Axis}BrakeHeldState]"
 			    COMMAND "K"
+			    [${Axis}Brake] = [${Axis}BrakeHeldState]
 			endif
 		      }]
 		    }]

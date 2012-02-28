@@ -47,6 +47,10 @@ proc ::pmac::sim-setup-axis { setup cs axis } {
 	set ::${setup}::${cs}${axis}Limits(Positions) [lsort -index 1 -real $list]
 	set ::${setup}::${cs}${axis}Limits(Curr) {}
 
+	set ::${setup}::${cs}${axis}MLimit 0
+	set ::${setup}::${cs}${axis}PLimit 0
+	set ::${setup}::${cs}${axis}Moving 0
+
 	foreach bit $list {
 	    set ::${setup}::${cs}${axis}$bit 0
 	}
@@ -65,7 +69,8 @@ proc ::pmac::simulate { setup } {
 	foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
 	    set number [preprocess::${cs}CSNumber]
 
-	    set ::${setup}::${cs}Running  0
+	    set ::${setup}::${cs}Running        0
+	    set ::${setup}::${cs}BrakeOverride  0
 
 	    set alist {}
 	    foreach { Axis Motor } $Axes {
@@ -83,11 +88,10 @@ proc ::pmac::simulate { setup } {
 
 		lappend alist $Axis
 
-
 		foreach line [split [preprocess::defaultSettings $cs$Axis] \n] {
 		    if { [regexp {.*=(.*) ; *([a-zA-Z0-9]+)} $line -> value name] } {
 			set value [string map { %DLR% {$} "DLR#" {$} } $value]
-			regexp { *([0-9.]+).*} $value -> value
+			regexp { *([-0-9.]+).*} $value -> value
 			set ::${setup}::${name} $value
 		    }
 		}
@@ -121,7 +125,6 @@ proc ::pmac::simulate { setup } {
 		after idle "if { \$::${setup}::${cs}${Axis}Actual eq {XX} } { set ::${setup}::${cs}${Axis}Actual 0 }"
 		after idle "set ::${setup}::${cs}${Axis}Homed  0; set ::${setup}::${cs}${Axis}Homed  1"
 
-
 		::pmac::sim-setup-axis $setup $cs $Axis
 
 		if { [info proc ::${setup}::sim-setup-axis] ne "" } {
@@ -130,8 +133,12 @@ proc ::pmac::simulate { setup } {
 
 		if { [preprocess::${cs}${Axis}HasBrake] } {
 		    if { [info proc ::preprocess::${cs}${Axis}BrakeAxes] eq {} } {
+			# Simple bit controlled brake
+			#
 			proc ::$cs${Axis}SetBrake { state } [subst { set ::${cs}${Axis}Brake \$state }]
 		    } else {
+			# Axis position controlled brake
+			#
 			proc ::$cs${Axis}SetBrake { state } [subst { 
 			    if { \$state } { set target Free 
 			    } else         { set target Held }
@@ -185,13 +192,24 @@ proc ::pmac::simulate { setup } {
 	}
 
 	proc ::pmac::update { setup list scan after } {
-	    catch {
+	    try {
 		if { $::exit } { exit 1 }
 		::pmac::allowset 0
 
 		set ::${setup}::ServoClock  [expr [clock milliseconds] % 999999]
 		set ::${setup}::ServoClock2 [expr [clock milliseconds] % 999999]
-	    }
+
+		foreach { cs Axes } [set ::preprocess::[string toupper $setup]] {
+		    foreach { Axis Motor } $Axes {
+			if { [preprocess::${cs}${Axis}HasBrake] } {
+			    if { ![set ::${setup}::${cs}BrakeOverride] } {
+				set ::${setup}::${cs}${Axis}Brake [set ::${setup}::${cs}${Axis}BrakeHeldState]
+			    }
+			}
+		    }
+		}
+	    } on error message { puts $message }
+
 	    ::pmac::allowset 1
 	    after $after [list ::pmac::update $setup $list $scan $after]
 	}
@@ -289,7 +307,7 @@ proc ::pmac::simulate { setup } {
 	    set ::${setup}::${cs}${axis}OLop    1
 	    set ::${setup}::${cs}${axis}AmpEnbl 0
 
-	    after 250 "set ::${setup}::${cs}${axis}Brake   0"
+	    after 250 "::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeHeldState]"
 	}
 	proc ::pmac::sim-abort { setup cs args } {
 	    #catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
@@ -311,6 +329,7 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}VelZero      VelZero
 		    upvar ::${setup}::${cs}${axis}InPos          InPos
 		    upvar ::${setup}::${cs}${axis}Running      Running
+		    upvar ::${setup}::${cs}${axis}Moving       Moving
 
 	    if { $Enable && $Running && !$OLop } {
 		set Actual [expr { $rotary ? mod360($Commanded) : $Commanded }]
@@ -321,6 +340,7 @@ proc ::pmac::simulate { setup } {
 		    set Commanded $Actual
 
 		    set VelZero 1
+		    set Moving  0
 		    set InPos   1
 
 		    #puts "Servo Done on $axis [set ::${setup}::${cs}SimCallBack]"
@@ -332,6 +352,7 @@ proc ::pmac::simulate { setup } {
 	    } else {
 		if { !$Running } {
 		    set VelZero 1
+		    set Moving  0
 
 		    set ::${setup}::${cs}Error [preprocess::ErrNotRunning]
 		    set ::${setup}::${cs}Done 1
@@ -340,6 +361,7 @@ proc ::pmac::simulate { setup } {
 		}
 		if { $OLop } {
 		    set VelZero 1
+		    set Moving  0
 
 		    set ::${setup}::${cs}Error [preprocess::ErrOpenLoop]
 		    set ::${setup}::${cs}Done 1
@@ -349,6 +371,7 @@ proc ::pmac::simulate { setup } {
 		if { abs($Actual - $Commanded) >= $inc*4 } {
 		    set Actual $Target
 		    set VelZero 1
+		    set Moving  0
 		    set InPos   1
 
 		    set ::${setup}::${cs}Error [preprocess::ErrFolErr]
@@ -359,9 +382,11 @@ proc ::pmac::simulate { setup } {
 	    }
 
 	    set Commanded [expr $Commanded + $inc]
+	    set Moving  1
 
 	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
 	}
+
 	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {
 	    variable AllowSet 
 

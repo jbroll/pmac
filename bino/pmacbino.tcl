@@ -1,19 +1,30 @@
 #!/bin/env tclkit8.6
 #
+lappend auto_path /data/mmti/lib/tcllib1.13/modules
+
 set top ..
 
-package require TclOO
+set ::src /data/mmti/src/pmac/bino
 
+package require TclOO
+package require math::geometry
 
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
-source $top/bino/changer.tcl
 source $top/bino/bino-sources.tcl
+
+source $top/bino/changer.tcl
 
 source $top/mmirs/shim.tcl
 
+
 proc // { args } {}
+
+proc bino-Ok? {} {
+    if { !$::bino::Save2Move } { error "Safe2Move not set?" }
+    if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
+}
 
 #
 # Environment
@@ -32,21 +43,23 @@ if { $::env(HOST) eq "chomp" } {
   msg_server PMACBINO
   pmac::server  [lindex $argv 0] bino PMACBINO $pmac
 
+    source grating.tcl
+    source filter.tcl
+    source mask.tcl
+    source wfs.tcl
 
-	lappend ::auto_path /data/mmti/src/pmac/bino
-
-
-	source grating.tcl
-	source filter.tcl
-	source mask.tcl
-
-
-	pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
+    pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
 
 set ::PMAC_DEBUG 1
 
 pmac::start  [lindex $argv 0] bino PMACBINO $pmac
+
+#puts HERE
+#set ::bino::wfsXAmpEnbl 0
+#set ::bino::wfsXAmpEnbl 1
+#pmac:command $::PMAC "&[preprocess::wfsXCNumber]#[preprocess::wfsXMotor]o0"
+
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 

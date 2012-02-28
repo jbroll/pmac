@@ -30,7 +30,7 @@ catch {
 }
 
   if { [yink -debug argv 1] } {
-    set-x * { ::preprocess* ::pmac::update ::pmac::setvalue ::live-run }
+    set-x * { ::preprocess* ::pmac::update ::pmac::setvalue ::live-run ::tcl::* ::msgcat::* }
   }
 
 

@@ -173,12 +173,14 @@ proc sky   { }     { msg_cmd PMACMEGA "kmove sky"   90000	}
 proc led   { }     { msg_cmd PMACMEGA "kmove led"   90000	}
 
 
-cordsub PMACMEGA top	Wheel
-cordsub PMACMEGA bot	Wheel
-cordsub PMACMEGA large	Blade
-cordsub PMACMEGA small	Blade
+cordsub PMACMEGA XX top	Wheel
+cordsub PMACMEGA XX bot	Wheel
+cordsub PMACMEGA XX large	Blade
+cordsub PMACMEGA XX small	Blade
 
-cordsub PMACMEGA wfs  M
-cordsub PMACMEGA wfsF ocus
+cordsub PMACMEGA XX wfs  M
+cordsub PMACMEGA XX wfsF ocus
+
+catch { msg_waitgroup PMACMEGA XX } reply ; puts $reply
 
 msg_subscribe PMACBINO Match		Match		match .1

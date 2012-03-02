@@ -130,16 +130,6 @@ bind $::cmd <KeyPress-Return> {
     }
 
 
-    proc abrak { w assembly list } {
-	set value [expr ![set ::$assembly]]
-	set ::$assembly $value
-	foreach var $list {
-	    set ::$var $value
-	    msg_set PMACMMIRS $var $value
-        }
-
-	$w configure -background [lindex { green red } $value]
-    }
     proc brake { list } {
 	foreach var $list {
 	    set value [expr ![set ::$var]]
@@ -161,24 +151,26 @@ proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs"    2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }
 
 
-cordsub PMACMMIRS mos		Wheel
-cordsub PMACMMIRS dekker	Wheel
-cordsub PMACMMIRS grism		Wheel
-cordsub PMACMMIRS filter1	Wheel
-cordsub PMACMMIRS filter2	Wheel
+cordsub PMACMMIRS XX mos		Wheel
+cordsub PMACMMIRS XX dekker	Wheel
+cordsub PMACMMIRS XX grism		Wheel
+cordsub PMACMMIRS XX filter1	Wheel
+cordsub PMACMMIRS XX filter2	Wheel
 
-cordsub PMACMMIRS wfsg1	X Y
-cordsub PMACMMIRS wfsg2	X Y
-cordsub	PMACMMIRS wfsg1F	ocus
-cordsub PMACMMIRS wfsg1S	elect
-cordsub	PMACMMIRS wfsg2F	ocus
-cordsub PMACMMIRS wfsg2S	elect
+cordsub PMACMMIRS XX wfsg1	X Y
+cordsub PMACMMIRS XX wfsg2	X Y
+cordsub	PMACMMIRS XX wfsg1F	ocus
+cordsub PMACMMIRS XX wfsg1S	elect
+cordsub	PMACMMIRS XX wfsg2F	ocus
+cordsub PMACMMIRS XX wfsg2S	elect
 
-cordsub PMACMMIRS gate	Valve
-cordsub PMACMMIRS pickoff	Stage
-cordsub PMACMMIRS focus	  Cam
+cordsub PMACMMIRS XX gate	Valve
+cordsub PMACMMIRS XX pickoff	Stage
+cordsub PMACMMIRS XX focus	  Cam
 
-msg_subscribe PMACBINO Match		Match		match .1
+catch { msg_waitgroup PMACMMIRS XX } reply ; puts $reply
+
+msg_subscribe PMACMMIRS Match		Match		match .1
 
 set ::env(TEMP) $::env(POWSMMIRS)
 

@@ -1,8 +1,11 @@
 #!/usr/bin/env tclkit8.6
 #
+
 set top /data/mmti/src/pmac
 
+
 source $top/serv/server.tcl
+
 source $top/mmirs/mmirs.conf
 source $top/mmirs/mmirs-sim.tcl
 source $top/mmirs/mmirs-sources.tcl
@@ -12,14 +15,24 @@ source $top/mmirs/detents.tcl
 source $top/mmirs/wheelpair.tcl
 source $top/mmirs/geometry.tcl
 
+
 #
 # Environment
 
-if { $::env(HOST) eq "chomp" } {
-    set pmac pmacbino
-} else {
-    set pmac pmacmmirs
+set pmac pmacmmirs
+
+catch {
+    if { $::env(HOST) eq "chomp" } {
+	set pmac pmacbino
+    } else {
+	set pmac pmacmmirs
+    }
 }
+
+  if { [yink -debug argv 1] } {
+    set-x * { ::preprocess* ::pmac::update ::pmac::setvalue ::live-run ::tcl::* ::msgcat::* }
+  }
+
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac

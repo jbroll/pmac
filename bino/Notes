@@ -19,22 +19,18 @@ Adam IO
 !! Brake override should disable Held/Free buttons on axisbox.
 !! Limit check for incremental moves
 
-!! Look in to brake override more.
-
-
 Mask
     Arm	CS 2 motor 22
-
-	Arm brake doesn't heed override.
 
     Elev CS 2 motor 9
 
 wfs
     Y	CS 5 motor 11
-	Needed OL move to start
-	Need to setup home paramters
+	Needed amp enable + brake off to home
+	Need to setup home parameters
 
 	Brake button on UI not working
+	Brake indicator in UI not working?
 
     X	CS 5 motor 10
 

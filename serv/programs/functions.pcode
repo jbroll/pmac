@@ -32,23 +32,24 @@ defn func ProgError {cNumber err} {
 #
 defn func ReleaseBrake { cName } {
   [? [CSHasBrakes $cName] {
-    [${cName}BrakeTmp] = 0
-    [${cName}BrakeTimer]=[${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000 ; $cName brake timeout
+    [${cName}BrakeDelay] = 0
+    [${cName}BrakeTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000 ; $cName brake timeout
 
     [foreachCSMotor $cName {
       [? { [info command ${Axis}Brake] ne {} } {
 	[${Axis}BrakeSave] = [${Axis}Brake]
 
 	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )
-     	     [${cName}BrakeTmp] = 1
-	     [${Axis}Brake] = [${Axis}BrakeFreeState]	; Release $Axis Brake
+	    if ( [${cName}BrakeDelay] < [${Axis}BrakeDelay] ) 
+		[${cName}BrakeDelay] = [${Axis}BrakeDelay]
+	    endif
+	    [${Axis}Brake] = [${Axis}BrakeFreeState]	; Release $Axis Brake
 	endif
+
      }]
     }]
 
-    if ( [${cName}BrakeTmp] = 1 )
-	DWELL 100	; Dwell after brake release
-    endif
+    DWELL([${cName}BrakeDelay] * [CYCLES_PER_MSEC] * 1000)	; Dwell after brake release
   }]
 }
 

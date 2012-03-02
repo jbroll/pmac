@@ -10,7 +10,8 @@
     }
 
     proc exclude-zone { x0 y0 x1 y1 poly } {
-	if { [math::geometry::polylinesIntersect [list [list $x0 $y0] [list $x1 $y2]] $poly] } {
+return
+	if { [math::geometry::polylinesIntersect [list [list $x0 $y0] [list $x1 $y1]] $poly] } {
 	    error "wfs moves through led stalk zone!!" 
 	}
     }

@@ -121,6 +121,7 @@ set ::PMACAxisVariables {
 	PVar	BrakeSave	pmac
 	PVar	BrakeHeldState	pmac
 	PVar	BrakeFreeState	pmac
+	PVar    BrakeDelay	pmac
 
 
 	DPVar	Homed           map	int
@@ -320,7 +321,7 @@ set ::PMACGlobalVariables {
 		IVar   ${cName}BrakeTimer	pmac    [expr 5+${cNumber}/10][expr ${cNumber}%10]12
 		PVar   ${cName}BrakeTimeout	pmac
 		PVar   ${cName}BrakeOverride	pmac
-		PVar   ${cName}BrakeTmp		pmac
+		PVar   ${cName}BrakeDelay	pmac
 	}]
 
 

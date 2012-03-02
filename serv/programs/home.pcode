@@ -1,7 +1,7 @@
 #
 # Home Commands
 #
-defn func Home { Axis } {
+defn func HomeX { Axis } {
 	[${Axis}iFlagMode] = [${Axis}iFlagMode] | DLR#020000
 	HOME[${Axis}Motor]
 	DWELL 50 ;# wait for poscap to settle :(
@@ -57,7 +57,7 @@ defn func HomeToLimit {Axis Limit} {
 	[${Axis}iHomeSpeed ] = abs([${Axis}Scale]) * [${Axis}HomeSpeed] * [${Axis}${Limit}LimitFlip] / 1000
 	[${Axis}iHomeOffset] = 0 ; home offset doesn't work with MAGM shutters
 
-	[Home $Axis]
+	[HomeX $Axis]
 
 	[${Axis}${Limit}LimPos] = [${Axis}PosCapture] / [${Axis}Scale]
 	[${Axis}LastLimPos]     = [${Axis}${Limit}LimPos]

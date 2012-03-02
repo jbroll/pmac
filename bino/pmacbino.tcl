@@ -22,7 +22,7 @@ source $top/mmirs/shim.tcl
 proc // { args } {}
 
 proc bino-Ok? {} {
-    if { !$::bino::Save2Move } { error "Safe2Move not set?" }
+    #if { !$::bino::Save2Move } { error "Safe2Move not set?" }
     if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
 }
 

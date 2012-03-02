@@ -2,10 +2,10 @@
     set ledStalk [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]
 
 
-    proc abs-inc { setup axis pos { type Abs } } {
+    proc abs-inc { setup axis pos type } {
 	switch $type {
 	 Abs { return $pos }
-	 Inc { reutrn [expr [set ::${setup}::${axis}Pos] + $pos] }
+	 Inc { return [expr [set ::${setup}::${axis}Pos] + $pos] }
 	}
     }
 
@@ -16,7 +16,7 @@ return
 	}
     }
 
-    shim wfsX { where args } {
+    shim wfsX { where { wait wait } { type Abs } } {
 	bino-Ok?
 
 	switch $where {
@@ -29,12 +29,12 @@ return
 	}
 
 	exclude-zone $::bino::wfsXPos               $::bino::wfsYPos	\
-	        [abs-inc bino wfsX $where {*}$args] $::bino::wfsYPos $::ledStalk 
+	        [abs-inc bino wfsX $where $type] $::bino::wfsYPos $::ledStalk 
 
-	shim:next wfsX $where {*}$args
+	shim:next wfsX $where $wait $type
     }
 
-    shim wfsY { where args } {
+    shim wfsY { where { wait wait } { type Abs }  } {
 	bino-Ok?
 
 	switch $where {
@@ -47,16 +47,16 @@ return
 	}
 
 	exclude-zone $::bino::wfsXPos      $::bino::wfsYPos		\
-		     $::bino::wfsXPos [abs-inc bino wfsY $where {*}$args] $::ledStalk 
+		     $::bino::wfsXPos [abs-inc bino wfsY $where $type] $::ledStalk 
 
-	shim:next wfsY $where {*}$args
+	shim:next wfsY $where $wait $type
     }
 
-    shim wfs { x y wait type } {
+    shim wfs { x y { wait wait } { type Abs } } {
 	bino-Ok?
 
-	exclude-zone $::bino::wfsXPos                    $::bino::wfsYPos \
-	        [abs-inc bino wfsX $where {*}$args] [abs-inc bino wfsY $where {*}$args] $::ledStalk 
+	exclude-zone $::bino::wfsXPos             $::bino::wfsYPos \
+	            [abs-inc bino wfsX $x $type] [abs-inc bino wfsY $y $type] $::ledStalk 
 
 	shim:next wfs $x $y $wait $type
     }

@@ -56,7 +56,7 @@ pmac::axset default {
 
 	BrakeHeldState =  1
 	BrakeFreeState = -1
-	BrakeDelay = 3
+	BrakeDelay     =  1
 
 	AmpDelay = 1
 }

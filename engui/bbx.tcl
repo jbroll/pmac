@@ -144,7 +144,7 @@ layout.define guiderbox { g } {
     . -entry.width 5
 
     [axisbox PMACBINO guide$g					\
-		guide${g}X 	[list guide${g}X     X   ]	\
+		guide${g} 	[list guide${g}X     X   ]	\
 		guide${g}F	[list guide${g}Focus Focus  ]]
 }
 
@@ -278,14 +278,17 @@ layout -in . -subst {
 
 	    [axisbox PMACBINO guide1			 \
 			guide1 	[list guide1X     X    ] \
-			guide	[list guide1Focus Focus] \
+			guide1F	[list guide1Focus Focus] \
 			guide2 	[list guide2X     X   ]	 \
-			guide	[list guide2Focus Focus]
+			guide1F	[list guide2Focus Focus]
 	    ]
 	}
-	#page "Guide 1" { [guiderbox 1] }
-	#page "Guide 2" { [guiderbox 2] }
-	page "SOG"     { [guiderbox S] }
+	page "SOG"      {
+	    [axisbox PMACBINO guideS			\
+			guideS 	[list guideSX     X   ]	\
+			guideSF	[list guideSFocus Focus ]
+	    ]
+	}
 
 	page Debug { [debug PMACBINO] }
     }

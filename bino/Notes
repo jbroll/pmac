@@ -1,4 +1,13 @@
 
+POWSBINO:
+	What power switch is the ha7net and Adma 6017 attached to?
+	Need pows.tcl update stop and start to set up connections
+	 to items that get powered up.
+
+	 stop sets all value to unk
+	 start call _open and _update.
+
+
 # Program the pmac one line at a time:
 
     john@chomp : ./pmacbino -code | ../pmacio/pmacio pmacbinoA

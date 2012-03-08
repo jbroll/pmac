@@ -14,7 +14,7 @@ pmac::axset guide2X {
 	iFolError   =   32000
 	iInPosBand  =    2000
 
-	iPropGain   =   20000
+	iPropGain   =  200000
 	iDerivGain  =     200
 	iVelFeed    =     200
 	iIntegGain  =    2000

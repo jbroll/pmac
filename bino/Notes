@@ -1,11 +1,6 @@
 
 POWSBINO:
-	What power switch is the ha7net and Adma 6017 attached to?
-	Need pows.tcl update stop and start to set up connections
-	 to items that get powered up.
-
 	 stop sets all value to unk
-	 start call _open and _update.
 
 
 # Program the pmac one line at a time:
@@ -16,42 +11,50 @@ POWSBINO:
  ./bino-mcu.tcl ECN
  ./bino-mcu.tcl ECY
 
+Adjust default brake delay.
+
 
 Adam IO
 	DI2 - Estop red == OK
 
-!! Add check for ECY and SafeToMove	- Done
 !! Add check for 24 volts
-
-!! Why do I have to disengage the brake on the first home try?
 
 !! Brake override should disable Held/Free buttons on axisbox.
 !! Limit check for incremental moves
 
-Mask
-    Arm	CS 2 motor 22
+!! PMatch on amp enable?
 
-    Elev CS 2 motor 9
+Mask
+    Arm	 CS 2 motor 22
+    Elev CS 2 motor  9
+
+	Still appears to need o0 to get things going?
 
 wfs
     Y	CS 5 motor 11
-	Needed amp enable + brake off to home
-	Need to setup home parameters
-
-	Brake button on UI not working
-	Brake indicator in UI not working?
-
     X	CS 5 motor 10
 
+	Needed amp enable + brake off to home
+		See if there is a delay between amp enable and 
+		starting to move.  Maybe this need to be bigger?
+
+	Need to setup home parameters
 
     XY - Brake control PWM bits not working. !! Need SafeToMove
-
-	Sometimes pushing the brake relaeses the brake but won't restore it?
 
 filter changer
 	Pins on cyclinder A not mapped correctly in software?
 
 
+Guiders
+	Both guide X axes needed amp enable and brake off to home?
+
+guide1
+	X	19
+	Focus	20
+guide1
+	X	 7
+	Focus	 8
 guideS
     X	CS 10 Motor 23
 

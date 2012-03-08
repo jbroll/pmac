@@ -11,17 +11,17 @@ pmac::axset grating1Arm {
 	iFolError   =   8000
 	iInPosBand  =   2000
 
-	iPropGain   =  32000
+	iPropGain   = 200000
 	iDerivGain  =    200
 	iVelFeed    =    200
 	iIntegGain  =  10000
 
 	AccTime     =    500
 	AccSCur     =     50
-	FeedRate    =     20
+	FeedRate    =      5
 
 	HomeOff     =      2
-	HomeSpeed   =     15
+	HomeSpeed   =      5
 	LimNudge    =      1
 
 	HomeToPLimit=	   0

@@ -223,47 +223,6 @@ set ::PMACGlobalVariables {
 
 
 	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
-	# Array and Sequence Move Variables
-	# NOTE: use Q-Vars for simplicity
-	var SeqArrayLength 110
-	var SeqArrayStart  400
-
-	QVar    SeqCommand      pmac    [requestQVar]
-	QVar    SeqArgument     pmac    [requestQVar]
-	QVar    SeqArrayPtr     pmac    [requestQVar]
-
-	set ::CommandVars {
-		DWELL
-		END
-		FEEDRATE
-		MOVE
-		MOVEA
-		MOVEB
-		MOVEC
-		MOVEU
-		MOVEV
-		MOVEW
-		MOVEX
-		MOVEY
-		MOVEZ
-		MOVECS
-		SCURVE
-		SETTIMER
-		WAITTIMER
-	}
-
-	var CommandEND 0 ;# force END as 0
-	set cmdnum     1
-
-	foreach cmdname $::CommandVars {
-		if {$cmdname eq "END"} continue
-
-		var Command$cmdname $cmdnum
-		incr cmdnum
-	}
-
-
-	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
 	# Gather Variables
 	var GAT_PMACOffset 0x60000
 	var GAT_BaseAddr   0x60450
@@ -282,7 +241,6 @@ set ::PMACGlobalVariables {
 		IVar iGather${gNumber} serv ${gNumber}
 		MVar mGather${gNumber} serv ${gNumber} *
 	}
-
 
 
 	# - - - - - - - - - - - - - - - - - - - - - - - - - - - #
@@ -318,7 +276,6 @@ set ::PMACGlobalVariables {
 		PVar   ${cName}MoveStart	pmac
 		PVar   ${cName}MoveTime		pmac 
 
-		IVar   ${cName}BrakeTimer	pmac    [expr 5+${cNumber}/10][expr ${cNumber}%10]12
 		PVar   ${cName}BrakeTimeout	pmac
 		PVar   ${cName}BrakeOverride	pmac
 		PVar   ${cName}BrakeDelay	pmac

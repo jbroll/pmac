@@ -33,7 +33,6 @@ defn func ProgError {cNumber err} {
 defn func ReleaseBrake { cName } {
   [? [CSHasBrakes $cName] {
     [${cName}BrakeDelay] = 0
-    [${cName}BrakeTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000 ; $cName brake timeout
 
     [foreachCSMotor $cName {
       [? { [info command ${Axis}Brake] ne {} } {
@@ -170,12 +169,13 @@ defn func WaitForCS { cName } {
 }
 
 defn func SetTimer { cName } {
-	[${cName}TimeoutTimer] = [${cName}Timeout] * [CYCLES_PER_MSEC] * 1000
-	[${cName}MoveStart]    = [${cName}TimeoutTimer]
+    [${cName}TimeoutTimer] = [${cName}Timeout] * [CYCLES_PER_MSEC] * 1000
+    [${cName}MoveStart]    = [${cName}TimeoutTimer]
 }
 
 defn func RecTimer { cName } {
-	[${cName}MoveTime] = ([${cName}MoveStart] - [${cName}TimeoutTimer]) / [CYCLES_PER_MSEC] ; move time diff. in msec
+    [${cName}MoveTime] = ([${cName}MoveStart] - [${cName}TimeoutTimer]) / [CYCLES_PER_MSEC] ; move time diff. in msec
+    [${cName}TimeoutTimer] = [${cName}BrakeTimeout] * [CYCLES_PER_MSEC] * 1000
 }
 
 

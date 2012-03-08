@@ -150,9 +150,8 @@ namespace eval pmac {
 	    }
 	}
 
-	set delay 0.05
+	set delay 0
 	foreach cs $args {
-	    set ::${setup}::${cs}BrakeTimer  [expr [set ::${setup}::${cs}BrakeTimeout] * [preprocess::CYCLES_PER_MSEC] * 1000]
 	    set ::${setup}::${cs}Error	   0
 	    set ::${setup}::${cs}Check	   0
 	    set ::${setup}::${cs}Busy	   1
@@ -160,8 +159,12 @@ namespace eval pmac {
 	    set ::${cs}Handler [info coroutine]
 	    set ::[set ::${cs}Handler] {}
 
+	    set pmatched 0
 	    foreach { axis motor } [preprocess::${cs}Motors] {
 		if { ![set ::${setup}::${cs}${axis}AmpEnbl] } {
+		    if { !$pmatched } {				# PMatch if not already executed.
+			pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]PMATCH"]
+		    }
 		    set ::${setup}::${cs}${axis}AmpEnbl 1
 		    set delay [expr max($delay, [set ::${setup}::${cs}${axis}AmpDelay])]
 		}
@@ -173,7 +176,7 @@ namespace eval pmac {
 	foreach cs $args {
 	    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
 	}
-	after 25
+	after 25		; # REMOVE this on investigation?
     }
 
     proc cs-offline  { setup args } {

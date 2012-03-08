@@ -50,7 +50,7 @@ defn func PreConfig { } {
 	i2003  = DLR#3514
 	i2103  = DLR#3515
 	i2203  = DLR#3516
-	i2403  = DLR#3517
+	i2303  = DLR#3517
 	i2403  = DLR#3518
 
 	 i104  = DLR#3501

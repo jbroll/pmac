@@ -21,6 +21,8 @@ source logstail.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
+font create title -size 10 -weight bold
+
     proc encok { args } {
 	if { !$::EncOK } {
 	    $::wEncOK configure -background red
@@ -111,6 +113,10 @@ layout.define sidebox { g } {
     . -sticky news
     . -entry.width 8
 
+    & @ { }
+    & x x @ "Grating Changer $g" -font title -anchor w - - - x x x x @ "Shutter $g" -font title -anchor w - - - 
+    & @ { }
+
     & ! ::g${g}home "Home  " -command "grhome $g" - 
       @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" - -
 
@@ -131,7 +137,6 @@ layout.define sidebox { g } {
 		    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
 		} - - - - - - - - - - -
 
-    & @ {} @ Grating - - - - - - - @ Shutter - - - - - - -
     [axisbox PMACBINO side$g	\
 		grating${g} 	 [list grating${g}Arm    Arm ]	\
 		grating${g}	 [list grating${g}Tilt   Tilt]	\
@@ -156,7 +161,7 @@ layout.define frchanger { type prefix } {
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
 	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock"
 				        ! ::${prefix}aout - -command "setpins $type UnLock" 
-	& ! 3 ! 4 ! 5   @ {       B } >> @ ::${prefix}bin  + @ ::${prefix}bout x
+	& ! 4 ! 5 ! 6   @ {       B } >> @ ::${prefix}bin  + @ ::${prefix}bout x
 	& ! 7 ! 8 ! 9   x               x                                     x
     }
 }
@@ -244,9 +249,10 @@ layout -in . -subst {
 	}
 	page "Mask/Filter" -sticky news {
 	    . -sticky news
-	    . -entry.width 5
 
-	    & @ {}
+	    & @ { }
+	    & x x @ "Mask Changer" -font title -anchor w - - - x x x x @ "Filter Changer" -font title -anchor w - - - 
+	    & @ { }
 	    & x x [frchanger mask   m] - - - - - - - 
                   [frchanger filter f] - - - - - - - 
 
@@ -254,8 +260,6 @@ layout -in . -subst {
 	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - 
 	      x x row { @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
-
-	    & @ {} @ Mask - - - - - - - @ Filter - - - - - - - 
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
 				        mask   { maskElev   Elev }	\
 				        filter { filterArm  Arm  }	\
@@ -265,8 +269,10 @@ layout -in . -subst {
 	page "Side 2" -sticky news { [sidebox 2] }
 	page "WFS"     {
 	    . -sticky news
-	    . -entry.width 5
 
+	    & @ { }
+	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
+	    & @ { }
 	    [axisbox PMACBINO wfs	\
 			wfs 	[list wfsX     X   ]	\
 			wfs 	[list wfsY     Y   ]	\
@@ -274,8 +280,10 @@ layout -in . -subst {
 	}
 	page "Guide" { 
 	    . -sticky news
-	    . -entry.width 5
 
+	    & @ { }
+	    & x x @ "Guider 1" -font title -anchor w - - - x x x x @ "Guider 2" -font title -anchor w - - - 
+	    & @ { }
 	    [axisbox PMACBINO guide1			 \
 			guide1 	[list guide1X     X    ] \
 			guide1F	[list guide1Focus Focus] \
@@ -284,6 +292,11 @@ layout -in . -subst {
 	    ]
 	}
 	page "SOG"      {
+	    . -sticky news
+
+	    & @ { }
+	    & x x @ "Single Object Guider" -font title -anchor w - - - - - - -
+	    & @ { }
 	    [axisbox PMACBINO guideS			\
 			guideS 	[list guideSX     X   ]	\
 			guideSF	[list guideSFocus Focus ]

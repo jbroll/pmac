@@ -1,4 +1,8 @@
 
+Make "Binospec Up" depend on all servers + homes.
+
+Change other "Binospec Up" to pmacbino up.
+
 POWSBINO:
 	 stop sets all value to unk
 
@@ -50,11 +54,12 @@ Guiders
 	Both guide X axes needed amp enable and brake off to home?
 
 guide1
-	X	19
-	Focus	20
-guide1
 	X	 7
 	Focus	 8
+
+guide2
+	X	19
+	Focus	20
 guideS
     X	CS 10 Motor 23
 

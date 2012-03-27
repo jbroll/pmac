@@ -21,6 +21,8 @@ source logstail.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
+set Safe2MoveColors { red green }
+
 font create title -size 10 -weight bold
 
     proc encok { args } {
@@ -28,14 +30,6 @@ font create title -size 10 -weight bold
 	    $::wEncOK configure -background red
 	} else {
 	    $::wEncOK configure -background green
-	}
-    }
-
-    proc safe2 { args } {
-	if { !$::Safe2Move } {
-	    $::wSafe configure -background green
-	} else {
-	    $::wSafe configure -background red
 	}
     }
 
@@ -198,7 +192,7 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } [estop PMACBINO] @ ::wEncOK EncOK ! ::wSafe Safe2Move
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } [estop PMACBINO] @ ::wEncOK EncOK ! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
 	& @ {}
     }
 
@@ -420,7 +414,7 @@ catch { msg_waitgroup PMACBINO XX } reply ; puts $reply
 
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
-msg_subscribe PMACBINO Safe2Move	Safe2Move	safe2 .1
+msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
 
 msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { red green } { Off On }"
 msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { red green } { Off On }"

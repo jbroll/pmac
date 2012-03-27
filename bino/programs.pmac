@@ -49,8 +49,8 @@ defn func smallBladeAxisPreMove { cs } {
     endif
 }
 
-defn func shuttter1largeBladeAxisPreMove {} { [largeBladeAxisPreMove shutter1] }
-defn func shuttter1smallBladeAxisPreMove {} { [smallBladeAxisPreMove shutter1] }
-defn func shuttter2largeBladeAxisPreMove {} { [largeBladeAxisPreMove shutter2] }
-defn func shuttter2smallBladeAxisPreMove {} { [smallBladeAxisPreMove shutter2] }
+defn func shutter1LargeBladeAxisPreMove {} { [largeBladeAxisPreMove shutter1] }
+defn func shutter1SmallBladeAxisPreMove {} { [smallBladeAxisPreMove shutter1] }
+defn func shutter2LargeBladeAxisPreMove {} { [largeBladeAxisPreMove shutter2] }
+defn func shutter2SmallBladeAxisPreMove {} { [smallBladeAxisPreMove shutter2] }
 

@@ -45,8 +45,8 @@ class create clock {
     }
 }
 
-clock crate PMACBINO bino s1clk
-clock crate PMACBINO bino s2clk
+clock crate PMACBINO bino shutter1clk
+clock crate PMACBINO bino shutter2clk
 
 msg_srvproc $server clk_set    { exptime } { s1clk-clk_set    $exptime;  s2clk-clk_set    $exptime }
 msg_srvproc $server clk_change { exptime } { s1clk-clk_change $exptime;  s2clk-clk_change $exptime }

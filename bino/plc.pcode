@@ -77,7 +77,7 @@ defn func exposuretime { tag } {
     endif
 }
 
-defn plc shutter1 {} { [exposuretime s1clk] }
-defn plc shutter2 {} { [exposuretime s2clk] }
+defn plc shutter1 {} { [exposuretime shutter1] }
+defn plc shutter2 {} { [exposuretime shutter2] }
 
 

@@ -1,10 +1,12 @@
-
-
     set ::mega::poweredwfs 0
+    set ::mega::poweredfinder 0
+    set ::mega::poweredwfscam 0
     set ::tA 400
-    msg_publish PMACMEGA tA	    tA
-    msg_publish PMACMEGA k	    ::mega::k
-    msg_publish PMACMEGA poweredwfs ::mega::poweredwfs
+    msg_publish PMACMEGA tA	       tA
+    msg_publish PMACMEGA k	       ::mega::k
+    msg_publish PMACMEGA poweredwfs    ::mega::poweredwfs
+    msg_publish PMACMEGA poweredfinder ::mega::poweredfinder
+    msg_publish PMACMEGA poweredwfscam ::mega::poweredwfscam
 
     set ::mega::homedk 1
 
@@ -43,6 +45,8 @@
 	}
     }
     proc ::updateWFSPowered args {
+	set ::mega::poweredwfscam    $::mega::WFSCamPwr 
+	set ::mega::poweredfinder    $::mega::WFSPleoraPwr
 	if { ![set ::mega::poweredwfs [expr $::mega::WFSCamPwr && $::mega::WFSPleoraPwr]] } {
 	    set ::mega::homedk     0
 	    set ::mega::homedwfs   0
@@ -81,6 +85,8 @@
 	set time [clock seconds]
 	set end  [expr [clock seconds] + $timeout]
 
+	# MC 2/21/12 An explicit position may have been commanded - leaving status set - but position moved
+	#set ::mega::WFSStatus 14
 	set ::mega::WFSSelectBits $bits
 
 	while { $::mega::WFSStatus ne $pos && $end >= [set time [clock seconds]] } {

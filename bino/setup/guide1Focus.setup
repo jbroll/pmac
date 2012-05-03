@@ -1,6 +1,6 @@
 
 pmac::axdef guide1Focus {
-    var guide1FocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
+    var guide1FocusScale [format %.3f [expr 2048*28.44/0.5]]
 }
 
 

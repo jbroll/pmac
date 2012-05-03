@@ -1,19 +1,3 @@
-proc yink { opt listName { bool 1 } } {
-        upvar $listName list
-    
-    if { [set n [lsearch $list $opt]] < 0 } {
-        if { $bool } {  return 0
-        } else {        return {}
-        }
-    }
-
-    set list [lreplace [K $list [unset list]] $n $n]
-    
-    if { $bool } {      return 1
-    } else {            return $opt
-    }
-}
-
 
  proc set-x { pattern { xpattern {} } } {
      rename ::proc ::_proc

@@ -37,6 +37,7 @@ Mask
 wfs
     Y	CS 5 motor 11
     X	CS 5 motor 10
+    F   CS 6 motor 12
 
 	Needed amp enable + brake off to home
 		See if there is a delay between amp enable and 
@@ -60,6 +61,11 @@ guide1
 guide2
 	X	19
 	Focus	20
+
+	john@chomp : ./bino set guide2FocusHomeSpeed 1
+	john@chomp : ./bino set guide2FocusiPropGain 1000000
+	john@chomp : ./bino set guide2FocusFeedRate 1
+
 guideS
     X	CS 10 Motor 23
 

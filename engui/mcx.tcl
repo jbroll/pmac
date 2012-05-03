@@ -27,6 +27,7 @@ layout.register msg_stat -positional 3
 
 set mosBrakeOverride    0
 set EStopErrorState	0
+set EStop 		0
 
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
@@ -160,7 +161,7 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACMEGA k k
     msg_subscribe PMACMEGA homedk homedk { limit homedk ::khm { red green } {} }
 
-    msg_subscribe PMACMEGA EStopErrorState EStopErrorState	{}	.1
+    msg_subscribe PMACMEGA EStopErrorState EStopErrorState update-estop	.1
 
 
 

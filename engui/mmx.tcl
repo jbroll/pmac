@@ -27,8 +27,10 @@ source debug.tcl
 
 
 layout.register msg_stat -positional 3
+
 set mosBrakeOverride    0
-set EStopErrorState 0
+set EStopErrorState 	0
+set EStop 		0
 
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
@@ -160,7 +162,7 @@ bind $::cmd <KeyPress-Return> {
 
     msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
-    msg_subscribe PMACMMIRS EStopErrorState EStopErrorState {}	.1
+    msg_subscribe PMACMMIRS EStopErrorState EStopErrorState update-estop	.1
 
 proc stop { cs   } { msg_cmd PMACMMIRS "abort $cs"    2000 }
 proc home { axis } { msg_cmd PMACMMIRS "$axis home" 120000 }

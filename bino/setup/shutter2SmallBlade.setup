@@ -19,7 +19,7 @@ pmac::axset shutter2SmallBlade {
 
 	AccTime     =      75
 	AccSCur     =      25
-	FeedRate    =       6
+	FeedRate    =      50
 
 	HomeOff     =       1
 	HomeSpeed   =       4

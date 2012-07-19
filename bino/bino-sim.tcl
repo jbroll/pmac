@@ -1,11 +1,6 @@
 
 namespace eval bino {}
 
-set ::bino::s1clktottimer -8388608
-set ::bino::s1clkexptimer -8388608
-set ::bino::s2clktottimer -8388608
-set ::bino::s2clkexptimer -8388608
-
 set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load -7.3 Engage 427.00 }
 set   ::bino::maskElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
@@ -93,6 +88,8 @@ proc ::bino::sim-post {} {
 	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
 	trace variable ::bino::${changer}ArmName w "grating-track-frame 1"
     }
+
+    ::bino::sim-update 100
 }
 
 proc ::bino::sim-setup {} {
@@ -148,15 +145,34 @@ proc ::bino::sim-setup {} {
     set ::bino::EncoderOK 			1
 }
 
-proc update-clk { setup tag } {
-	upvar ::${setup}::${tag}exposeMode	exposeMode
+
+set ::bino::shutter1clkexposeMode      0
+set ::bino::shutter1clkexposing        0
+set ::bino::shutter1clktottimer -8388608
+set ::bino::shutter1clkexptimer -8388608
+
+set ::bino::shutter1shutterSync  0
+set ::bino::shutter1shutterWait  0
+
+set ::bino::shutter2clkexposeMode      0
+set ::bino::shutter2clkexposing        0
+set ::bino::shutter2clktottimer -8388608
+set ::bino::shutter2clkexptimer -8388608
+
+set ::bino::shutter2shutterSync  0
+set ::bino::shutter2shutterWait  0
+
+
+proc update-clk { update setup tag } {
+	upvar ::${setup}::${tag}clkexposeMode	exposeMode
+	upvar ::${setup}::${tag}clkexptimer	exptimer
+	upvar ::${setup}::${tag}clktottimer	tottimer
+	upvar ::${setup}::${tag}clkexposing	exposing
+	upvar ::${setup}::${tag}clktimeleft	timeleft
+	upvar ::${setup}::${tag}clkelapsecs	elapsed
+
 	upvar ::${setup}::${tag}shutterWait	shutterWait
 	upvar ::${setup}::${tag}shutterSync	shutterSync
-	upvar ::${setup}::${tag}exptimer	exptimer
-	upvar ::${setup}::${tag}tottimer	tottimer
-	upvar ::${setup}::${tag}exposing	exposing
-	upvar ::${setup}::${tag}timeleft	timeleft
-	upvar ::${setup}::${tag}elapsed		elapsed
 
     if { [catch {
 	if { [set exptimer [expr $exptimer - ($update * [preprocess::CYCLES_PER_MSEC])]] < -8388608 } {
@@ -182,22 +198,22 @@ proc update-clk { setup tag } {
     } reply] } { puts $reply }
 }
 
-proc ::bino::sim-update {} {
-    update-clk bino s1clk 
-    update-clk bino s2clk 
+proc ::bino::sim-update { update } {
+    update-clk $update bino shutter1
+    update-clk $update bino shutter2 
 
-
-    after $update "::mega::sim-update $update"
+    after $update "::bino::sim-update $update"
 }
 
-proc ::bino::largeBladeAxisPreMove { tag setup cs axis inc rotary } {
-	upvar ::${setup}::${tag}exposeMode	exposeMode
+proc ::bino::LargeBladeAxisPreMove { tag setup cs axis inc rotary } {
+	upvar ::${setup}::${tag}clkexposeMode	exposeMode
+	upvar ::${setup}::${tag}clkexptimer	exptimer
+	upvar ::${setup}::${tag}clktottimer	tottimer
+	upvar ::${setup}::${tag}clkexposing	exposing
+	upvar ::${setup}::${tag}clkelapsed	elapsed
+
 	upvar ::${setup}::${tag}shutterWait	shutterWait
 	upvar ::${setup}::${tag}shutterSync	shutterSync
-	upvar ::${setup}::${tag}exptimer	exptimer
-	upvar ::${setup}::${tag}tottimer	tottimer
-	upvar ::${setup}::${tag}exposing	exposing
-	upvar ::${setup}::${tag}elapsed	elapsed
 
     if { $exposeMode > 1 } {
 	if { $exposeMode == 3 } {
@@ -205,7 +221,7 @@ proc ::bino::largeBladeAxisPreMove { tag setup cs axis inc rotary } {
 	    set exposeMode       2
 	}
 
-	set exptimer [expr [set ::${setup}::timeleft] * [preprocess::CYCLES_PER_MSEC] - 8388607]
+	set exptimer [expr [set ::${setup}::${tag}clktimeleft] * [preprocess::CYCLES_PER_MSEC] - 8388607]
 	set exposing 1
     }
 
@@ -218,21 +234,22 @@ proc ::bino::largeBladeAxisPreMove { tag setup cs axis inc rotary } {
 
     after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
 }
-proc ::bino::smallBladeAxisPreMove { tag setup cs axis inc rotary } {
-	upvar ::${setup}::${tag}exposeMode	exposeMode
+proc ::bino::SmallBladeAxisPreMove { tag setup cs axis inc rotary } {
+	upvar ::${setup}::${tag}clkexposeMode	exposeMode
+	upvar ::${setup}::${tag}clkexptimer	exptimer
+	upvar ::${setup}::${tag}clktottimer	tottimer
+	upvar ::${setup}::${tag}clkexposing	exposing
+	upvar ::${setup}::${tag}clkelapsed	elapsed
+	upvar ::${setup}::${tag}clktimestop	timestop
+
 	upvar ::${setup}::${tag}shutterWait	shutterWait
 	upvar ::${setup}::${tag}shutterSync	shutterSync
-	upvar ::${setup}::${tag}exptimer	exptimer
-	upvar ::${setup}::${tag}tottimer	tottimer
-	upvar ::${setup}::${tag}exposing	exposing
-	upvar ::${setup}::${tag}elapsed		elapsed
-	upvar ::${setup}::${tag}timestop	timestop
 
-    while { $shutterSync } { vwait ::${setup}::shutterSync }
+    while { $shutterSync } { vwait ::${setup}::${tag}shutterSync }
 
     if { $exposeMode > 0 } {
 	if { $shutterWait } {
-	    while { $exptimer !=  -8388608 } { vwait ::${setup}::exptimer }
+	    while { $exptimer !=  -8388608 } { vwait ::${setup}::${tag}clkexptimer }
 	    set shutterWait 0
 
 	    set timestop $tottimer
@@ -250,10 +267,7 @@ proc ::bino::smallBladeAxisPreMove { tag setup cs axis inc rotary } {
     after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
 }
 
-proc ::bino::s1largeBladeAxisPreMove { args } { largeBladeAxisPreMove s1clk {*}$args }
-proc ::bino::s1smallBladeAxisPreMove { args } { smallBladeAxisPreMove s1clk {*}$args }
-proc ::bino::s2largeBladeAxisPreMove { args } { largeBladeAxisPreMove s2clk {*}$args }
-proc ::bino::s2smallBladeAxisPreMove { args } { smallBladeAxisPreMove s2clk {*}$args }
-
-proc ::bino::sim-update {} {}
-
+proc ::bino::shutter1LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shutter1 {*}$args }
+proc ::bino::shutter1SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter1 {*}$args }
+proc ::bino::shutter2LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shutter2 {*}$args }
+proc ::bino::shutter2SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter2 {*}$args }

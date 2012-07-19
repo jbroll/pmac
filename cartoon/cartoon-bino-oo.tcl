@@ -14,22 +14,30 @@ source canvas-oo-msg.tcl
 msg_client PMACBINO
      set s PMACBINO
 
+proc grarm-scale { x } { return [expr { $x*.21 - 50 }] }
+proc ftarm-scale { x } { return [expr { $x*.50 - 30 }] }
+proc mkarm-scale { x } { return [expr { $x*.50 - 30 }] }
+
 namespace eval bino {
     source stack-oo.tcl
 
     set bino [canvas-oo-msg create bino [canvas .c -width 600 -height 600]]
     grid  .c
 
+    set ::ActiveColors  { orange grey20 }
+
     proc grating { n x y sx sy } {
 	csys $x $y g$n -scale [list $sx $sy] {
-	 oval   0 0 100 100 
-	 rect   0 0  90  10 -fill grey  -outline black
-	 oval -50 0   5   5 -fill green -outline red
+	 csys 0 0 g${n}table -rot $::s:grating${n}TiltActual,0 {
+	     oval   0 0 100 100 
+	     rect   0 0  90  10 -fill grey  -outline black
+	     oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -fill green -outline red 
+	 }
 
-	 csys 0 0 g${n}track1 -rot 15 { rect 110 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track2 -rot 30 { rect 110 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track3 -rot 45 { rect 110 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track4 -rot 60 { rect 110 0  90 10   -fill grey -outline black }
+	 csys 0 0 g${n}track1 -rot  0 { rect 105 0  90 10   -fill grey -outline black }
+	 csys 0 0 g${n}track2 -rot 15 { rect 105 0  90 10   -fill grey -outline black }
+	 csys 0 0 g${n}track3 -rot 30 { rect 105 0  90 10   -fill grey -outline black }
+	 csys 0 0 g${n}track4 -rot 45 { rect 105 0  90 10   -fill grey -outline black }
 	}
     }
 
@@ -48,12 +56,12 @@ namespace eval bino {
 	shutter 2 -50 -100 1 1  35
 
 	stack   filter 0 100  1 1 
-	csys 50 0 filterArmCS -scale { -1 1 } -in filter {
-	    set maskArm [oval PMACBINO:filterArmActual,0 0 10 10 -fill pink -scale { -1 1 }]
+	csys 50 15 filterArmCS -scale { -1 1 } -in filter {
+	    set maskArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 	stack   mask   0  90 -1 1 
-	csys 50 0 maskArmCS -scale { -1 1 } -in mask {
-	    set maskArm [oval PMACBINO:maskArmActual,0 0 10 10 -fill pink -scale { -1 1 }]
+	csys 50 15 maskArmCS -scale { -1 1 } -in mask {
+	    set maskArm [oval PMACBINO:maskArmActual!mkarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 
 	csys 0 200 focalplane {

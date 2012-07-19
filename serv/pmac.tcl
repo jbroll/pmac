@@ -16,6 +16,7 @@ namespace eval pmac {
 
     proc abort { cs } {
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
+	set ::${cs}Handler {}
     }
 
     proc update { setup List Scan after } {

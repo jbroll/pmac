@@ -1,5 +1,5 @@
 
-    set ledStalk [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]
+    #set ledStalk [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]
 
 
     proc abs-inc { setup axis pos type } {

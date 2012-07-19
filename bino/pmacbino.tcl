@@ -1,4 +1,4 @@
-#!/bin/env tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
 
@@ -47,6 +47,9 @@ if { $::env(HOST) eq "chomp" } {
     source filter.tcl
     source mask.tcl
     source wfs.tcl
+
+    source clock.tcl
+    source shutter.tcl
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 

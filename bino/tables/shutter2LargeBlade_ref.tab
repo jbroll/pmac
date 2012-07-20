@@ -3,7 +3,7 @@ hold	499.1
 
 NAME	Axis
 ----	-----
-open	 10
-reset	-10
-close	 10
-cover	 -5
+open	 60
+reset	-60
+close	 60
+cover	-25

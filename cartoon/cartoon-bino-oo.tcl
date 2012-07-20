@@ -1,4 +1,4 @@
-#!//data/mmti/bin.linux/tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 package require Tk
 
@@ -29,31 +29,51 @@ namespace eval bino {
     proc grating { n x y sx sy } {
 	csys $x $y g$n -scale [list $sx $sy] {
 	 csys 0 0 g${n}table -rot $::s:grating${n}TiltActual,0 {
-	     oval   0 0 100 100 
-	     rect   0 0  90  10 -fill grey  -outline black
-	     oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -fill green -outline red 
+	     oval   0 0 100 100 -fill white -outline $::s:grating${n}ElevOLop@ActiveColors,black
+	     rect   0 0  90  10 -fill grey  -outline $::s:grating${n}ElevOLop@ActiveColors,black
+	     oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -fill green -outline $::s:grating${n}ArmOLop@ActiveColors,black 
 	 }
 
-	 csys 0 0 g${n}track1 -rot  0 { rect 105 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track2 -rot 15 { rect 105 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track3 -rot 30 { rect 105 0  90 10   -fill grey -outline black }
-	 csys 0 0 g${n}track4 -rot 45 { rect 105 0  90 10   -fill grey -outline black }
+	 foreach rot {  0 15 30 45 } i { 0 1 2 3 } {
+	    csys 0 0 g${n}track1 -rot $rot {
+		rect 105 0  90 10   -fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
+		    text -55 0 slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] -fill blue }
+
+	        set ::grating${n}(slot$i,y) $rot
+		set ::grating${n}(slot$i) [rect -170   0 120  15		\
+			-fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
+		    text -55 0 $::s:grating${n}ElevName[expr $i+1],Slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] }
+		]
+	     }
+	 }
 	}
     }
 
-    proc shutter { n x y sx sy rot } {
-	csys $x $y s$n -rot $rot -scale [list $sx $sy] {
-	 csys  15 0 s${n}track1 { rect   $::s:shutter${n}LargeBladeActual,0 0  30   5  -fill grey -outline black }
-	 csys -15 0 s${n}track2 { rect   $::s:shutter${n}SmallBladeActual,0 0  30   5  -fill grey -outline black }
+    proc shutter { n x y sx sy } {
+	csys $x $y s$n -scale [list $sx $sy] {
+	 rect   0  0 100 100 -fill blue
+
+	 csys  60 0 s${n}track0 {
+	  rect      $::s:shutter${n}LargeBladeActual,0 0  120  120  	\
+	   -outline $::s:shutter${n}LargeBladeOLop@ActiveColors,black -fill grey
+	 }
+	 csys -60 0 s${n}track1 {
+	  rect      $::s:shutter${n}SmallBladeActual,0 0  120  120  	\
+	   -outline $::s:shutter${n}SmallBladeOLop@ActiveColors,black -fill grey 
+	 }
+
+	 rect   -160   0 120 120 -fill white -outline white
+	 rect    160   0 120 120 -fill white -outline white
+
 	}
     }
 
     $bino csys 0 0 page {
+	shutter 1    0    5 1 1
+	shutter 2    0 -120 1 1
+
 	grating 1  130 -200  1 -1
 	grating 2 -130 -200 -1 -1
-
-	shutter 1  50 -100 1 1 -35
-	shutter 2 -50 -100 1 1  35
 
 	stack   filter 0 110  1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
@@ -94,7 +114,7 @@ namespace eval bino {
 		bino amov [set ::${item}($slot)]  -50 0 0 [set ${item}Arm]
 		bino draw [set ::${item}($slot)]
 	    } else {
-		bino amov [set ::${item}($slot)] -190 [set ::${item}($slot,y)] 0 ${item}rack
+		bino amov [set ::${item}($slot)] -170 [set ::${item}($slot,y)] 0 ${item}rack
 		bino draw [set ::${item}($slot)]
 	    }
 	}

@@ -44,7 +44,7 @@
 		    error "grating$which: Cannot move arm if tilt not homed"
 		} 
 
-		set slot [set ::bino::grating${which}TiltName]
+		set slot [::bino::grating${which}-changer current]
 
 		switch $slot {
 		    {} { 	error "grating$which: Cannot move arm when not at a slot" }

@@ -15,8 +15,8 @@ msg_client PMACBINO
      set s PMACBINO
 
 proc grarm-scale { x } { return [expr { $x*.21 - 50 }] }
-proc ftarm-scale { x } { return [expr { $x*.50 - 30 }] }
-proc mkarm-scale { x } { return [expr { $x*.50 - 30 }] }
+proc ftarm-scale { x } { return [expr { $x*.45 - 0 }] }
+proc mkarm-scale { x } { return [expr { $x*.45 - 0 }] }
 
 namespace eval bino {
     source stack-oo.tcl
@@ -55,13 +55,13 @@ namespace eval bino {
 	shutter 1  50 -100 1 1 -35
 	shutter 2 -50 -100 1 1  35
 
-	stack   filter 0 100  1 1 
-	csys 50 15 filterArmCS -scale { -1 1 } -in filter {
-	    set maskArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
+	stack   filter 0 110  1 1 19.5
+	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
+	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
-	stack   mask   0  90 -1 1 
-	csys 50 15 maskArmCS -scale { -1 1 } -in mask {
-	    set maskArm [oval PMACBINO:maskArmActual!mkarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
+	stack   mask   0  90 -1 1 19.5
+	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
+	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
 	}
 
 	csys 0 200 focalplane {
@@ -82,6 +82,25 @@ namespace eval bino {
 	    rect  90 0 25 25   -fill {} -outline black
 	    text  90 0 G2     -tag xxx
         }
+
+	proc itemSelected { item args } {
+		variable ${item}Arm
+
+	    set slot [msg_get PMACBINO ${item}ElevSlot]
+
+	puts "$item [set ::${item}Selected]"
+
+	    if { [set ::${item}Selected] ne "" } {
+		bino amov [set ::${item}($slot)]  -50 0 0 [set ${item}Arm]
+		bino draw [set ::${item}($slot)]
+	    } else {
+		bino amov [set ::${item}($slot)] -190 [set ::${item}($slot,y)] 0 ${item}rack
+		bino draw [set ::${item}($slot)]
+	    }
+	}
+
+	msg_subscribe PMACBINO   maskSelected   maskSelected "[namespace current]::itemSelected mask"
+	msg_subscribe PMACBINO filterSelected filterSelected "[namespace current]::itemSelected filter"
     }
 }
 

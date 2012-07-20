@@ -323,6 +323,7 @@ proc ::pmac::simulate { setup } {
 	    }
 	}
 	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+	  try {
 	    #puts stderr "Servo $setup $cs $axis"
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
@@ -388,8 +389,11 @@ proc ::pmac::simulate { setup } {
 
 	    set Commanded [expr $Commanded + $inc]
 	    set Moving  1
+	  } on error message {
+		puts $message
+	  }
 
-	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
+	  set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
 	}
 
 	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {

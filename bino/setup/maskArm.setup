@@ -21,7 +21,7 @@ pmac::axset maskArm {
 
 	AccTime     =    100
 	AccSCur     =     20
-	FeedRate    =     50
+	FeedRate    =    100
 
 	HomeOff     =      1
 	HomeAfter     =    0

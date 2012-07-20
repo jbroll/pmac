@@ -24,7 +24,7 @@ pmac::axset filterArm {
 
 	AccTime     =    100
 	AccSCur     =     20
-	FeedRate    =    150
+	FeedRate    =    100
 
 	HomeOff     =      0
 	HomeAfter     =    6

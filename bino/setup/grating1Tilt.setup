@@ -25,7 +25,7 @@ pmac::axset grating1Tilt {
 
 	AccTime     =      75
 	AccSCur     =      25
-	FeedRate    =       1.5
+	FeedRate    =       5
 
 	HomeOff     =       1
 	HomeSpeed   =       1.5

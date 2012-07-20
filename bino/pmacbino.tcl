@@ -9,6 +9,8 @@ set ::src /data/mmti/src/pmac/bino
 package require TclOO
 package require math::geometry
 
+source trace.tcl
+
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
@@ -65,6 +67,9 @@ pmac::start  [lindex $argv 0] bino PMACBINO $pmac
 
 msg_allow  PMACBINO *
 msg_up     PMACBINO
+
+#traceproc + ::pmac::* - ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
+traceproc + ::bino::sim-set*
 
 vwait forever
 

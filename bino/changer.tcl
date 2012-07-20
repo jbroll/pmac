@@ -3,6 +3,15 @@
 
 package require TclOO
 
+proc callback { proc name indx op  } { $proc }
+
+proc yield-while { expr args } {
+    foreach var $args { trace add variable $var write [list callback [info coroutine]] }
+    #puts "[uplevel [list subst $expr]]"
+    while { [uplevel expr [list $expr]] } { yield }
+    foreach var $args { trace rem variable $var write [list callback [info coroutine]] }
+}
+
 oo::class create changer {
 	variable dash setup     cslist    prefix	  	\
 		 current   changer   command   stateFile 	\
@@ -49,6 +58,10 @@ oo::class create changer {
 	set current 
     }
     method select  { slot } {
+	if { $current eq [lookup-pos $setup [lindex $axes 1] [::lookup $setup [lindex $axes 1] $slot]] } { 
+	    puts "null move to $slot on changer $changer"
+	    return
+	}
 	pmac::cs-try $setup $cslist {
 	    my slot    $current
 
@@ -64,7 +77,7 @@ oo::class create changer {
 	    }
 
 	    my slot    $slot
-	    set  current  $slot
+	    set  current  [lookup-pos $setup [lindex $axes 1] [::lookup $setup [lindex $axes 1] $slot]]
 	    set ::${setup}::$command $current
 	    my save-state
 
@@ -109,21 +122,16 @@ oo::class create changer {
 	 lock  {
 	    set ${prefix}PinsTimedOut 0
 
-	    set timer [after 3000 [subst {
-		set ${prefix}PinsTimedOut       1	
-		set ${prefix}${which}PinsAreUnLocked 1
-		set ${prefix}${which}PinsAreLocked   0
-	    }]]
+	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
 
 	    set ${prefix}${which}PinsUnLock 0
 	    set ${prefix}${which}PinsLock   1
 
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]           } {
-		vwait ${prefix}${which}PinsAreUnLocked
-	    }
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $value } {
-		vwait ${prefix}${which}PinsAreLocked 
-	    }
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] }	\
+		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
+
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $value } 	\
+		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
 		error "pins lock timeout"
@@ -143,9 +151,8 @@ oo::class create changer {
 	    set ${prefix}${which}PinsLock  0
 	    set ${prefix}${which}PinsUnLock 1
 
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != $value } {
-		vwait ${prefix}${which}PinsAreUnLocked
-	    }
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $value } 	\
+		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
 		error "pins unlock timeout"

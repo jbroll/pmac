@@ -1,0 +1,9 @@
+select	497.5
+hold	499.1
+
+NAME	Axis
+----	-----
+open	 10
+reset	-10
+close	 10
+cover	 -5

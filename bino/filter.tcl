@@ -6,6 +6,7 @@
 
     msg_srvcoro PMACBINO filter-changer   { args } { ::bino::filter-changer	  {*}$args }
     msg_publish PMACBINO filter	::bino::filter
+    msg_publish PMACBINO filterSelected ::bino::filterSelected
 
 
     shim ::filter          { args  } { error "cannot move filter axes together" }
@@ -20,7 +21,29 @@
     }
 
     shim filterArm { where args } {
+	set start $::bino::filterArmActual			; # This logic tracks when filters move into the beam
+	set target [::lookup bino filterArm $where]
+
+	if { $::bino::filterFrameSense		\
+	  && $::bino::filterArmEngage		\
+	  && $target < $::bino::filterArmActual } {
+	    set ::bino::filterSelected $::bino::filterElevName
+	}
+
 	shim:next filterArm $where {*}$args
+
+	if {!$::bino::filterFrameSense 		\
+	  && $::bino::filterArmEngage		\
+	  && $target > $start } {
+	    if { $::bino::filterSelected ne {} } {
+		if { $::bino::filterSelected ne $::bino::filterElevName } {
+		    ::lookupRemap bino filterElev $::bino::filterSelected $::bino::filterElevSlot
+		    ::bino::filter-changer write-tags 
+		}
+
+		set ::bino::filterSelected {}
+	    }
+	}
 
 	switch $where {
 	    home {

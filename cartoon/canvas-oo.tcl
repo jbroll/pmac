@@ -101,6 +101,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 
 
     method draw { { id {} } } {
+
 	set id [my tag $id]
 
 	if { [info exists C($id,pos)] && !$C($id,ok) } {
@@ -131,6 +132,8 @@ proc   K { x y } { set x } 	; # This is just for fun.
 		     no     { set rt 0 }
 		     yes    { set rt [lindex $C($id,pos) 3] }
 		     tot    { set rt $C($id,rt) }
+		     -total  { set rt [expr { -($C($id,rt)) }]  }
+		     -parent { set rt [expr { -(-($C($C($id,in),rt)) + [lindex $C($id,pos) 3]) }] }
 		     total  { set rt $C($id,rt) }
 		     parent { set rt [expr -($C($C($id,in),rt)) + [lindex $C($id,pos) 3]] }
 		     default { error "invalid -rmode : $C($id,-rmode)" }
@@ -218,6 +221,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	 default {
 	    set xy [my $expn $rx $ry {*}$A]
 	    set id [$c create $type [transform $tx {*}$xy] {*}$B]
+	    foreach { name value } $A { set C($id,$name) $value }
 	 }
 	}
 	switch $type {
@@ -234,7 +238,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	set C($id,in)  $in
 	set C($id,tr)  $tx
 	set C($id,sc)  $sc
-	set C($id,ok)    1
+	set C($id,ok)    0
 	set C($id,ex)  $expn
 	set C($id,A)   $A
 	set C($id,rt)  [expr $r + $C($C($id,in),rt)]
@@ -255,6 +259,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	    set C(stk) [K [lrange $C(stk) 0 end-1] [set $C(stk) {}]]
 	}
 
+	my draw $id
 	return $id
     }
  }

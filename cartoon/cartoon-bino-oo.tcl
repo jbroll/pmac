@@ -34,15 +34,23 @@ namespace eval bino {
 	     oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -fill green -outline $::s:grating${n}ArmOLop@ActiveColors,black 
 	 }
 
+	 if { $sx < 1 } {
+	    set anchor e
+	    set total -total
+	 } else {
+	    set anchor w
+	    set total  total
+	 }
+
 	 foreach rot {  0 15 30 45 } i { 0 1 2 3 } {
 	    csys 0 0 g${n}track1 -rot $rot {
-		rect 105 0  90 10   -fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
-		    text -55 0 slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] -fill blue }
+		rect 105 0  90 15   -fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
+		    text -40 0 slot$i -anchor $anchor -fill blue -rmode $total }
 
 	        set ::grating${n}(slot$i,y) $rot
-		set ::grating${n}(slot$i) [rect -170   0 120  15		\
+		set ::grating${n}(slot$i) [rect 105 0 90  15		\
 			-fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
-		    text -55 0 $::s:grating${n}ElevName[expr $i+1],Slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] }
+		    text -40 0 $::s:grating${n}ElevName[expr $i+1],Slot$i -rmode $total -anchor $anchor }
 		]
 	     }
 	 }
@@ -72,8 +80,8 @@ namespace eval bino {
 	shutter 1    0    5 1 1
 	shutter 2    0 -120 1 1
 
-	grating 1  130 -200  1 -1
-	grating 2 -130 -200 -1 -1
+	grating 1  100 -200  1 -1
+	grating 2 -100 -200 -1 -1
 
 	stack   filter 0 110  1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {

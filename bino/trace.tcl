@@ -6,13 +6,17 @@ proc traceproc { args } {
 
     foreach { op pattern } $args {
 	switch $op {
-	 + { lappend procs {*}[info procs $pattern] }
+	 + { lappend procs {*}[info commands $pattern] }
 	 - { intersect3 $procs [info procs $pattern] in1 in2 inB
 	    set procs $in1
 	 }
 	}
     }
-    foreach proc $procs { trace add execution $proc { enter leave } traceproc-print }
+
+    intersect3 $procs traceproc-print in1 in2 inB
+    set procs $in1
+
+    foreach proc $procs {trace add execution $proc { enter leave } traceproc-print }
 }
 
 

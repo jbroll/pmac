@@ -62,8 +62,8 @@ namespace eval bino {
 	   -outline $::s:shutter${n}SmallBladeOLop@ActiveColors,black -fill grey 
 	 }
 
-	 rect   -160   0 120 120 -fill white -outline white
-	 rect    160   0 120 120 -fill white -outline white
+	 rect   -160   0 120 120 -fill [.c cget -background] -outline [.c cget -background]
+	 rect    160   0 120 120 -fill [.c cget -background] -outline [.c cget -background]
 
 	}
     }

@@ -63,12 +63,12 @@
 	if { $type eq "long" } {
 	    shutter $which reset open
 	} else {
-	    shutter $which reset open *close cover
+	    shutter $which reset open *close1 close2 cover
 	}
     }
 
     msg_srvcoro PMACBINO shut-close { { which both } } {
-	shutter $which open *close cover
+	shutter $which open *close1 close2 cover
     }
 
     msg_srvcoro PMACBINO shut-reset { { which both } } {
@@ -80,7 +80,7 @@
     msg_srvcoro PMACBINO shut-pause { { which both } } {
 	shut-set $which clkexposeMode 1
 
-	shutter $which close cover
+	shutter $which close1 close2 cover
 
 	shut-set $which clkexposeMode 2
     }

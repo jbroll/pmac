@@ -5,5 +5,6 @@ NAME	Axis
 ----	-----
 open	-60
 reset	-60
-close	 60
+close1	 60
+close2	 60
 cover	 25

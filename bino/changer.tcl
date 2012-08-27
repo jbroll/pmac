@@ -3,15 +3,6 @@
 
 package require TclOO
 
-proc callback { proc name indx op  } { $proc }
-
-proc yield-while { expr args } {
-    foreach var $args { trace add variable $var write [list callback [info coroutine]] }
-    #puts "[uplevel [list subst $expr]]"
-    while { [uplevel expr [list $expr]] } { yield }
-    foreach var $args { trace rem variable $var write [list callback [info coroutine]] }
-}
-
 oo::class create changer {
 	variable dash setup     cslist    prefix	  	\
 		 current   changer   command   stateFile 	\

@@ -10,6 +10,7 @@ package require TclOO
 package require math::geometry
 
 source trace.tcl
+source yield-while.tcl
 
 source $top/serv/server.tcl
 source $top/bino/bino.conf

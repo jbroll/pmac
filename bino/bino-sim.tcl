@@ -104,6 +104,8 @@ proc ::bino::sim-post {} {
     foreach changer { grating1 grating2 } {
 	set current [set ::bino::$changer]
 
+	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
+
 	foreach slot { 1 2 3 4 } {
 	    set ::bino::${changer}slot${slot}Frame [expr { $current ne "slot$slot" }]
 	}

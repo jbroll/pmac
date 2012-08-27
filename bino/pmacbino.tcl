@@ -69,7 +69,7 @@ msg_allow  PMACBINO *
 msg_up     PMACBINO
 
 #traceproc + ::pmac::* - ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
-traceproc + ::bino::sim-set*
+#traceproc + ::bino::sim-set*
 
 vwait forever
 

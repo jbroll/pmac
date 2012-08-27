@@ -31,6 +31,12 @@ proc lamps { args } {
     catch { if { $::henear } { set ::lamps orange } }
 
     set ::BeamColor [list {} $::lamps ]
+
+    if { $::stageAxisActual < 149.0 } {
+	array set  ::MirrColors { grey85 red {} red yellow red   pink red   orange red   default {} }
+    } else {
+	array set  ::MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
+    }
 }
 
 set TextColor { {} black }
@@ -41,36 +47,43 @@ array set  MirrColors { grey85 {} {} {} yellow red   pink red   orange red   def
 namespace eval bino {
     source stack-oo.tcl
 
-    set bino [canvas-oo-msg create bino [canvas .c -width 600 -height 600]]
+    set bino [canvas-oo-msg create bino [canvas .c -width 600 -height 800]]
     grid  .c
 
     set ::ActiveColors  { orange grey20 }
 
     proc grating { n x y sx sy } {
-	csys $x $y g$n -scale [list $sx $sy] -rot -30 {
-	 csys 0 0 g${n}table -rot $::s:grating${n}TiltActual,0 {
-	     oval   0 0  90  90 -fill white -outline $::s:grating${n}ElevOLop@ActiveColors,black
-	     rect   0 0  80  10 -fill grey  -outline $::s:grating${n}ElevOLop@ActiveColors,black
-	     oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -fill green -outline $::s:grating${n}ArmOLop@ActiveColors,black 
+	variable grating${n}Arm
+
+	csys $x $y grating${n}rack -scale [list $sx $sy] -rot -30 {
+	 csys 0 0 g{$n}table -rot $::s:grating${n}TiltActual,0 {
+	       oval   0 0  90  90 -fill white                                       -outline $::s:grating${n}TiltOLop@ActiveColors,black
+	       rect   0 0  80  10 -fill grey                                        -outline $::s:grating${n}TiltOLop@ActiveColors,black
+	     set grating${n}Arm	\
+	      [oval $::s:grating${n}ArmActual!grarm-scale,0 0   10   10 -scale { 1 1 } -fill green -outline $::s:grating${n}ArmOLop@ActiveColors,black]
 	 }
 
 	 if { $sx < 1 } {
-	    set anchor e
+	    set anchor1 w
+	    set anchor2 w
 	    set total -total
 	 } else {
-	    set anchor w
+	    set anchor1 w
+	    set anchor2 w
 	    set total  total
 	 }
 
 	 foreach rot {  0 15 30 45 } i { 0 1 2 3 } {
-	    csys 0 0 g${n}track1 -rot $rot {
-		rect 105 0  80 15   -fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
-		    text -40 0 slot$i -anchor $anchor -fill blue -rmode $total }
+	    set j $i
+	    incr j
+	    csys 0 0 grating${n}slot$i -rot $rot {
+		rect  95 0  80 15   -fill grey -outline $::s:grating${n}TiltOLop@ActiveColors,black -scale [list $sx $sy] {
+		    text -40 0 slot$i -anchor $anchor1 -fill blue -rmode $total }
 
-	        set ::grating${n}(slot$i,y) $rot
-		set ::grating${n}(slot$i) [rect  95 0 80  15		\
-			-fill grey -outline $::s:grating${n}ElevOLop@ActiveColors,black {
-		    text -40 0 $::s:grating${n}ElevName[expr $i+1],Slot$i -rmode $total -anchor $anchor }
+	        set ::grating${n}(slot$j,y) $rot
+		set ::grating${n}(slot$j) [rect  95 0 80  15		\
+			-fill grey -outline $::s:grating${n}TiltOLop@ActiveColors,black -scale [list $sx $sy] {
+		    text -40 0 $::s:grating${n}TiltName$j,Slot$j -rmode $total -anchor $anchor2 }
 		]
 	     }
 	 }
@@ -89,14 +102,14 @@ namespace eval bino {
 	  rect      $::s:shutter${n}SmallBladeActual,0 0  120  120  	\
 	   -outline $::s:shutter${n}SmallBladeOLop@ActiveColors,black -fill grey 
 	 }
-
-#	 rect   -160   0 120 120 -fill [.c cget -background] -outline [.c cget -background]
-#	 rect    160   0 120 120 -fill [.c cget -background] -outline [.c cget -background]
-
 	}
     }
 
     $bino csys 0 0 page {
+
+
+	grating 1 -100 -150 -1 -1
+	grating 2  100 -150  1 -1
 
 	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill LAMPBINO:shutter@BeamColor,
 
@@ -104,27 +117,21 @@ namespace eval bino {
 	    csys 0 LAMPBINO:stageAxisActual,0 calstage-y {
 		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill LAMPBINO:shutter@BeamColor,
 	    }
-	    rect  200 300 400 400 -fill grey85      -rot 45
+	    rect  225 326 450 450 -fill grey85      -rot 45
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
 	}
 
-	rect 0 -80 600 300 -fill grey85
-
-
-	shutter 1 -100 -225 1 1
-	shutter 2  100 -225 1 1
-
-	grating 1  100 -100  1 -1
-	grating 2 -100 -100 -1 -1
-
-	stack   filter 0 110  1 1 19.5
-	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
-	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
-	}
-
-	stack   mask   0  90 -1 1 19.5
+	stack   mask   0 110  1 1 19.5
 	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
 	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
+	}
+
+
+
+
+	stack   filter 0  90 -1 1 19.5
+	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
+	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 
 	oval -175 225 75 75 -fill :lamps, -outline :lamps%BallColors, {
@@ -132,6 +139,10 @@ namespace eval bino {
 	    text 0   0 HeNeAr -fill :henear@TextColor,
 	    text 0  20 Penray -fill :penray@TextColor,
 	}
+
+	canv -50 -150 200 125 shutter1 { shutter 1 0 0 1 1 }
+	canv  50 -150 200 125 shutter2 { shutter 2 0 0 1 1 }
+
 
 
 if { 0 } {
@@ -159,30 +170,61 @@ if { 0 } {
 	rect  270 0 40 40   -fill {} -outline black
 	text  270 0 G2     -tag xxx
 
-	proc itemSelected { item args } {
+	proc itemSelected { item here there args } {
 		variable ${item}Arm
 
+	switch $item {
+	     mask -
+	   filter {
 	    set slot [msg_get PMACBINO ${item}ElevSlot]
+  	 }
+	 grating1 -
+	 grating2 {
+	    set slot [msg_get PMACBINO ${item}TiltSlot]
+	 }
+	}
 
-	puts "$item [set ::${item}Selected]"
+
+	puts "$item $slot : [set ::${item}Selected]"
+
+if { $slot eq {} } { return }
+
 
 	    if { [set ::${item}Selected] ne "" } {
-		bino amov [set ::${item}($slot)]  -50 0 0 [set ${item}Arm]
+		bino amov [set ::${item}($slot)]  $here 0 0 [set ${item}Arm]
 		bino draw [set ::${item}($slot)]
 	    } else {
-		bino amov [set ::${item}($slot)] -170 [set ::${item}($slot,y)] 0 ${item}rack
+
+		switch $item {
+		     mask -
+		   filter {
+		    set slot [msg_get PMACBINO ${item}ElevSlot]
+		    set y [set ::${item}($slot,y)]
+		    set cs ${item}rack
+		 }
+		 grating1 -
+		 grating2 {
+		    set slot [msg_get PMACBINO ${item}TiltSlot]
+		    set y 0
+		    set cs ${item}$slot
+		 }
+		}
+
+		bino amov [set ::${item}($slot)] $there $y 0 $cs
 		bino draw [set ::${item}($slot)]
 	    }
 	}
 
-	msg_subscribe PMACBINO     maskSelected     maskSelected "[namespace current]::itemSelected mask"
-	msg_subscribe PMACBINO   filterSelected   filterSelected "[namespace current]::itemSelected filter"
-	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1"
-	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2"
+	msg_subscribe PMACBINO     maskSelected     maskSelected "[namespace current]::itemSelected mask     -50 -170"
+	msg_subscribe PMACBINO   filterSelected   filterSelected "[namespace current]::itemSelected filter   -50 -170"
+	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1  50 95 "
+	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2  50 95 "
 
 	msg_subscribe LAMPBINO henear          henear lamps
 	msg_subscribe LAMPBINO penray          penray lamps
 	msg_subscribe LAMPBINO incand          incand lamps
+
     }
 }
+trace add variable stageAxisActual write lamps
 

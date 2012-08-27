@@ -18,7 +18,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
     variable c C
 
     constructor { canvas { Tr {} } } {
-	procs erase rmov amov size coords draw line poly rect oval arc ngon text csys
+	procs erase rmov amov size coords draw line poly rect oval arc ngon text csys canv
 
 	set c $canvas
 	set C(,tr) [transforms [scale 1 -1]	\
@@ -169,16 +169,17 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	return $tag
     }
 
-    method line { x y coords args } { my item line xx {} $x $y $coords {} {*}$args }
-    method poly { x y coords args } { my item poly xx {} $x $y $coords {} {*}$args }
-    method rect { args }            { my item poly rt {} {*}$args }
-    method oval { args }            { my item oval bb {} {*}$args }
-    method arc  { args }            { my item arc  bb {} {*}$args }
-    method ngon { args }            { my item poly rp { -sides -start -extent } {*}$args }
-    method text { x y text args }   { my item text xy { -rmode } $x $y 0 0 -text $text {*}$args }
-    method csys { x y id   args }   { my item csys {} {} $x $y $id 0 {*}$args }
+    method line { x y coords args } { my item line   {}  xx {} $x $y $coords {} {*}$args }
+    method poly { x y coords args } { my item poly   {}  xx {} $x $y $coords {} {*}$args }
+    method rect { args }            { my item poly   {}  rt {} {*}$args }
+    method oval { args }            { my item oval   {}  bb {} {*}$args }
+    method arc  { args }            { my item arc    {}  bb {} {*}$args }
+    method ngon { args }            { my item poly   {}  rp { -sides -start -extent } {*}$args }
+    method text { x y text args }   { my item text   {}  xy { -rmode } $x $y 0 0 -text $text {*}$args }
+    method csys { x y id   args }   { my item csys   {}  {} {} $x $y $id 0 {*}$args }
+    method canv { x y w h id args } { my item window $id xy { -anchor } $x $y $w $h {*}$args }
 
-    method item { type expn opts x y rx ry args } {
+    method item { type wid expn opts x y rx ry args } {
 	foreach A  {} B {} r 0 in {} sc { { 1 1 } } body {} break
 
 	if { [llength $args] % 2 } {
@@ -218,6 +219,19 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	    set xy [my $expn [expr $rx*$sx] [expr $ry*$sx] {*}$A]
 	    set id [$c create $type [transform [translate [lindex $tx 4] [lindex $tx 5]] $xy] {*}$B]
 	 }
+	 window {
+	    set sx [expr sqrt([lindex $tx 0]*[lindex $tx 0]+[lindex $tx 1]*[lindex $tx 1])]
+	    set xy [my $expn [expr $rx*$sx] [expr $ry*$sx] {*}$A]
+
+	    lappend B -width [lindex $xy 0] -height [lindex $xy 1]
+
+	    canvas-oo-msg create $wid [canvas $c.$wid {*}$B]
+
+	    lappend A -window $c.$wid
+
+	    set xy [my $expn $x $y]
+	    set id [$c create $type [transform $tx {*}$xy] {*}$A]
+	 }
 	 default {
 	    set xy [my $expn $rx $ry {*}$A]
 	    set id [$c create $type [transform $tx {*}$xy] {*}$B]
@@ -248,15 +262,26 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	foreach { name value } $A { set C($id,$name) $value }
 
 	if { $body ne {} } {
-	    lappend C(stk) $id
+	    switch $type {
+	     window {
+		set path [uplevel 2  { namespace path }]
 
-	    set path [uplevel 2  { namespace path }]
+		uplevel 2 [list namespace path [list [namespace current] {*}$path]]
+		uplevel 2 [list $wid csys 0 0 page $body]
+		uplevel 2 [list namespace path [list {*}$path]]
+	     }
+	     default {
+		lappend C(stk) $id
 
-	    uplevel 2 [list namespace path [list [namespace current] {*}$path]]
-	    uplevel 2 $body
-	    uplevel 2 [list namespace path [list {*}$path]]
+		set path [uplevel 2  { namespace path }]
 
-	    set C(stk) [K [lrange $C(stk) 0 end-1] [set $C(stk) {}]]
+		uplevel 2 [list namespace path [list [namespace current] {*}$path]]
+		uplevel 2 $body
+		uplevel 2 [list namespace path [list {*}$path]]
+
+		set C(stk) [K [lrange $C(stk) 0 end-1] [set $C(stk) {}]]
+	     }
+	    }
 	}
 
 	my draw $id

@@ -85,7 +85,7 @@
 	shut-set $which clkexposeMode 2
     }
 
-    msg_srvcoro PMACBINO { shut-cont shut-cont-proc { which both } } { args } {
+    msg_srvcoro PMACBINO shut-cont { { which both } args } {
 	shut-set $which clkexposeMode 2
 
 	shutter  $which reset open

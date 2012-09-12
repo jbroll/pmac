@@ -2,13 +2,13 @@
     #
     changer create ::bino::grating1-changer bino grating1 /data/mmti/etc/bino/grating1.state\
 	    -axes 	 { grating1Arm grating1Tilt }					\
-	    -subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
-	    -hold 1
+	    -subpins { current { slot1 0 3 slot2 0 3 slot3 0 3 slot4 0 3 } }		\
+	    -hold 0
 
     changer create ::bino::grating2-changer bino grating2 /data/mmti/etc/bino/grating2.state\
 	    -axes 	 { grating2Arm grating2Tilt }					\
-	    -subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
-	    -hold 1
+	    -subpins { current { slot1 0 3 slot2 0 3 slot3 0 3 slot4 0 3 } }		\
+	    -hold 0
 
     msg_srvcoro PMACBINO grating1-changer { args } { ::bino::grating1-changer {*}$args }
     msg_srvcoro PMACBINO grating2-changer { args } { ::bino::grating2-changer {*}$args }
@@ -60,7 +60,7 @@
 			if { $enga && ( $where eq "hold" || $where eq "select" ) } {
 			    set pins 0
 			} else {
-			    set pins [set ::bino::grating${which}${slot}PinsAreLocked]
+			    set pins [set ::bino::grating${which}${slot}PinsAreUnLocked]
 			}
 
 			if { [set ::bino::grating${which}FrameDeployed] && [set ::bino::grating${which}${slot}Frame] } {
@@ -91,7 +91,7 @@
 	    }
 	}
 	
-	if { [set ::bino::grating${which}AllPinsAreLocked] != 0xFF } {
+	if { [set ::bino::grating${which}AllPinsAreLocked] != 0x00 } {
 	    error "grating$which: all pins must be locked to move tilt : [set ::bino::grating${which}AllPinsAreLocked]"
 	}
 

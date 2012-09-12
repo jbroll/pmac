@@ -1,4 +1,10 @@
 
+Add grating mag encoder to display
+Swap home limits on Tilt and home arm in "load" position.
+Home of Tilt must leave Tilt in a know slot position : "empty"
+
+Remember that grating "hold" feature is OFF
+
 Make "Binospec Up" depend on all servers + homes.
 
 Change other "Binospec Up" to pmacbino up.
@@ -27,6 +33,16 @@ Adam IO
 !! Limit check for incremental moves
 
 !! PMatch on amp enable?
+
+Grating
+    Arm
+    Tile CS 
+
+	Homing logic doesn't work.
+
+    Amp Fault signal does not seem to be conneced correctly - Its being 
+    used as a "sync" signal between the amps.
+
 
 Mask
     Arm	 CS 2 motor 22

@@ -446,13 +446,13 @@ proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
 }
 
-trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
-trace variable grating1BrakeOverride w { limit grating1BrakeOverride    side1brk  { green red } {} }
-trace variable grating2BrakeOverride w { limit grating2BrakeOverride    side2brk  { green red } {} }
-
 set maskBrakeOverride    0
 set grating1BrakeOverride 0
 set grating2BrakeOverride 0
+
+trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
+trace variable grating1BrakeOverride w { limit grating1BrakeOverride    side1brk  { green red } {} }
+trace variable grating2BrakeOverride w { limit grating2BrakeOverride    side2brk  { green red } {} }
 
 
 proc print { value name indx op } {

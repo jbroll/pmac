@@ -50,12 +50,14 @@ if { $::env(HOST) eq "chomp" } {
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
+    pmac::start  [lindex $argv 0] bino PMACBINO $pmac
 
 set ::PMAC_DEBUG 1
+    pmac:command $::PMAC {i124=$100001}
 
-pmac::start  [lindex $argv 0] bino PMACBINO $pmac
+puts "FIXME : i124=[pmac:command $::PMAC i124]"
 
-#puts HERE
+
 #set ::bino::wfsXAmpEnbl 0
 #set ::bino::wfsXAmpEnbl 1
 #pmac:command $::PMAC "&[preprocess::wfsXCNumber]#[preprocess::wfsXMotor]o0"

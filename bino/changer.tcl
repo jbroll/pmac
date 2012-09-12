@@ -97,13 +97,17 @@ oo::class create changer {
     method pins     { where } {
 	if { [set index [lsearch $pins [set which [set $subpins]]]] < 0 } {
 	    switch $which {
-		empty { return } 
+		empty { 
+		    puts "null pins unlock request on empty slot"
+		    return
+		}
 	        default {
-			error "unknown pins $which for $changer"
+		    error "unknown pins $which for $changer"
 		}
 	    }
 	}
-	set value [lindex $pins $index+1]
+	set   valueLocked [lindex $pins $index+1]
+	set valueUnLocked [lindex $pins $index+2]
 
 	switch -exact -- $where {
 	 lock  {
@@ -118,10 +122,10 @@ oo::class create changer {
 	    set ${prefix}${which}PinsUnLock 0
 	    set ${prefix}${which}PinsLock   1
 
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]           } {
+	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueUnLocked } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $value } {
+	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  !=    $valueLocked } {
 		vwait ${prefix}${which}PinsAreLocked 
 	    }
 
@@ -140,10 +144,10 @@ oo::class create changer {
 		set ${prefix}${which}PinsAreLocked   1
 	    }]]
 
-	    set ${prefix}${which}PinsLock  0
+	    set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
-	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != $value } {
+	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != $valueUnLocked } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }
 
@@ -153,6 +157,7 @@ oo::class create changer {
 		after cancel $timer
 	    }
 	 }
+	 default { error "changer pins lock|unlock" }
 	}
     }
 

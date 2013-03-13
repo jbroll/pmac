@@ -16,6 +16,7 @@ namespace eval pmac {
 
     proc abort { cs } {
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
+	
 	catch { rename [set ::${cs}Handler] {} }
 	set ::${cs}Handler {}
     }
@@ -147,6 +148,8 @@ namespace eval pmac {
 	set ::Error OK
 
 	foreach cs $args {
+	    puts "$cs ::${setup}::${cs}Busy [set ::${setup}::${cs}Busy]"
+
 	    if { [set ::${setup}::${cs}Busy] } { error "$cs busy" }
 
 	    if { [set ::${cs}Handler] ne {} } {
@@ -235,6 +238,7 @@ namespace eval pmac {
 	    }
 	}
 
+puts stderr "CS Error $error"
 	if { $errors ne {} } {
 	    error "$errors"
 	}

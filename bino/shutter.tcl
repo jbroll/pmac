@@ -23,6 +23,7 @@
 		    shut-set $which shutterWait 0
 		}
 
+puts "SHUTTER $where"
 		switch $which {
 		 both { 
 		    ::shutter1SmallBlade $where nowait 		; # so it is waiting at Sync
@@ -85,7 +86,7 @@
 	shut-set $which clkexposeMode 2
     }
 
-    msg_srvcoro PMACBINO shut-cont { { which both } args } {
+    msg_srvcoro PMACBINO shut-resume { { which both } args } {
 	shut-set $which clkexposeMode 2
 
 	shutter  $which reset open

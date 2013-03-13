@@ -554,12 +554,12 @@ proc ::pmac::server { option setup server pmac } {
 	}
 
 	    msg_srvproc $PSERV abort { args } [subst {
-		pmac::abort {*}\$args
-		csclear {*}\$args
+		foreach cs \$args {
+		    pmac::abort \$cs
+		    csclear     \$cs
+		}
 	    }]
 	    msg_srvproc $PSERV csclear { cs } [subst {
-		#catch { rename \[set ::\${cs}Handler] {} }
-
 		set ::${setup}::\${cs}Busy   0
 		set ::${setup}::\${cs}Done   1
 

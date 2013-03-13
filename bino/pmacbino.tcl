@@ -72,5 +72,8 @@ msg_up     PMACBINO
 #traceproc + ::pmac::* - ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
 #traceproc + ::bino::sim-set*
 
+
+set ::PMAC_DEBUG 1
+
 vwait forever
 

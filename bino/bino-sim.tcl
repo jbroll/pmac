@@ -228,7 +228,7 @@ proc ::bino::sim-update { update } {
     after $update "::bino::sim-update $update"
 }
 
-proc ::bino::LargeBladeAxisPreMove { tag setup cs axis inc rotary } {
+proc ::bino::LargeBladeAxisPreMove { tag setup cs axis } {
 	upvar ::${setup}::${tag}clkexposeMode	exposeMode
 	upvar ::${setup}::${tag}clkexptimer	exptimer
 	upvar ::${setup}::${tag}clktottimer	tottimer
@@ -255,9 +255,9 @@ proc ::bino::LargeBladeAxisPreMove { tag setup cs axis inc rotary } {
 
     set shutterSync 0
 
-    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
+    after idle [list ::pmac::sim-servo $setup $cs $axis]
 }
-proc ::bino::SmallBladeAxisPreMove { tag setup cs axis inc rotary } {
+proc ::bino::SmallBladeAxisPreMove { tag setup cs axis } {
 	upvar ::${setup}::${tag}clkexposeMode	exposeMode
 	upvar ::${setup}::${tag}clkexptimer	exptimer
 	upvar ::${setup}::${tag}clktottimer	tottimer
@@ -289,7 +289,7 @@ proc ::bino::SmallBladeAxisPreMove { tag setup cs axis inc rotary } {
 	}
     }
 
-    after idle [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]
+    after idle [list ::pmac::sim-servo $setup $cs $axis]
 }
 
 proc ::bino::shutter1LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shutter1 {*}$args }

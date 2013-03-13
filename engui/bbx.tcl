@@ -9,6 +9,8 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source uuca-gui.tcl
+
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
@@ -314,6 +316,7 @@ layout -in . -subst {
 	    }
 	}
 
+	page UUCA { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
     }
 
@@ -476,6 +479,7 @@ msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
 msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
 
 
+uuca-gui-init
 
 
 

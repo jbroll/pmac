@@ -63,4 +63,7 @@ pmac::axset default {
     iDeadSize    =    4096
     iBigStepLim  =   41943
     iHoldDecel   =    6578
+
+    BrakeHeldState = 0
+    BrakeFreeState = 1
 }

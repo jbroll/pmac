@@ -82,7 +82,7 @@ if { $::env(HOST) eq "chomp" } {
 
     set shuteng 0
     msg_publish PMACMEGA shuteng   shuteng
-    set shuteng 0
+    set shutcleng 0
     msg_publish PMACMEGA shutcleng shutcleng
 
     msg_publish PMACMEGA date_st0  date_st0   

@@ -44,12 +44,12 @@
 
     # Helpers called from traces when values need to be updated
     #
-    method set-x      { id op action data name indx op } { upvar $name value;  my amov   $id [my $action $value $data] - -; my draw $id }
-    method set-y      { id op action data name indx op } { upvar $name value;  my amov   $id - [my $action $value $data] -; my draw $id }
-    method set-r      { id op action data name indx op } { upvar $name value;  my amov   $id - - [my $action $value $data]; my draw $id }
-    method set-coords { id op action data name indx op } { upvar $name value;  my coords $id [my $action $value $data]    ; my draw $id }
-    method set-size   { id op action data name indx op } { upvar $name value;  my size   $id {*}[my $action $value $data] ; my draw $id }
-    method set-option { id op action data name indx op } { upvar $name value;  $c itemconfigure $id $op [my $action $value $data] }
+    method set-x      { id op action name data var indx op } { upvar #0 $name value;  my amov   $id [my $action $value $data] - -; my draw $id }
+    method set-y      { id op action name data var indx op } { upvar #0 $name value;  my amov   $id - [my $action $value $data] -; my draw $id }
+    method set-r      { id op action name data var indx op } { upvar #0 $name value;  my amov   $id - - [my $action $value $data]; my draw $id }
+    method set-coords { id op action name data var indx op } { upvar #0 $name value;  my coords $id [my $action $value $data]    ; my draw $id }
+    method set-size   { id op action name data var indx op } { upvar #0 $name value;  my size   $id {*}[my $action $value $data] ; my draw $id }
+    method set-option { id op action name data var indx op } { upvar #0 $name value;  $c itemconfigure $id $op [my $action $value $data] }
 
     # Set up the traces
     #
@@ -59,13 +59,19 @@
 	    set data   {}
 	    switch -glob $varname {
 		*@* { set action indx;  foreach { varname data } [split $varname @] break }
-		*!* { set action xxec;  foreach { varname data } [split $varname !] break }
 		*%* { set action hash;  foreach { varname data } [split $varname %] break }
+		*!* { set action xxec;  foreach { varname data } [split $varname !] break }
 	    }
 	    if { $server eq {} } {
-		trace variable ::$varname w             [namespace code [list my set-$cb $id $option $action $data]]
+		trace variable ::$varname w             [namespace code [list my set-$cb $id $option $action $varname $data]]
 	    } else {
-		msg_subscribe $server $varname $varname [namespace code [list my set-$cb $id $option $action $data]] .1
+		msg_subscribe $server $varname $varname [namespace code [list my set-$cb $id $option $action $varname $data]] .1
+	    }
+	    switch $action {
+	     indx -
+	     hash {
+		trace variable ::$data w                [namespace code [list my set-$cb $id $option $action $varname $data]]
+	     }
 	    }
 	}
 

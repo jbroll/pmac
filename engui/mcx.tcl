@@ -163,9 +163,6 @@ bind $::cmd <KeyPress-Return> {
 
 
 
-proc stop  { cs   } { msg_cmd PMACMEGA "abort $cs" 2000	 	}
-proc home  { axis } { msg_cmd PMACMEGA "$axis home" 120000	}
-
 proc scan  { }     { msg_cmd PMACMEGA "tbscan" 60000 }
 
 proc khome { }     { msg_cmd PMACMEGA "kmove home" 120000	}

@@ -9,6 +9,8 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source uuca-gui.tcl
+
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
@@ -22,6 +24,8 @@ source logstail.tcl
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 set Safe2MoveColors { red green }
+set OnOffColors     { red green }
+
 
 font create title -size 10 -weight bold
 
@@ -56,6 +60,7 @@ font create title -size 10 -weight bold
 source /data/mmti/src/msg/msg.tcl
 
 msg_client PMACBINO
+msg_client LAMPBINO
 msg_client POWSBINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	
@@ -289,14 +294,29 @@ layout -in . -subst {
 	    . -sticky news
 
 	    & @ { }
-	    & x x @ "Single Object Guider" -font title -anchor w - - - - - - -
+	    & x @ "Single Object Guider" -font title -anchor w x @ Lamps -font title -anchor w
 	    & @ { }
+	    & x x x row {
+		& ! Shutter -background LAMPBINO:shutter@OnOffColors,red ! HeNeAr -background LAMPBINO:henear@OnOffColors,red 
+		& ! Penray  -background  LAMPBINO:penray@OnOffColors,red ! Incand -background LAMPBINO:incand@OnOffColors,red }
+		& @ { }
+
+	   & @ { }
+ 	     row {
 	    [axisbox PMACBINO guideS			\
 			guideS 	[list guideSX     X   ]	\
 			guideSF	[list guideSFocus Focus ]
+	    ] }
+
+	    @ {       }
+
+	    row { [axisbox LAMPBINO stage			\
+			stage 	[list stageAxis    stage]
 	    ]
+	    }
 	}
 
+	page UUCA { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
     }
 
@@ -409,12 +429,23 @@ cordsub PMACBINO XX shutter1Small	Blade
 cordsub PMACBINO XX shutter1Large	Blade
 cordsub PMACBINO XX shutter2Small	Blade
 cordsub PMACBINO XX shutter2Large	Blade
+cordsub LAMPBINO XX stage		Axis
 
-catch { msg_waitgroup PMACBINO XX } reply ; puts $reply
+catch { msg_waitgroup PMACBINO XX } reply
 
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
+
+msg_subscribe LAMPBINO shutter shutter
+msg_subscribe LAMPBINO henear  henear
+msg_subscribe LAMPBINO penray  penray
+msg_subscribe LAMPBINO incand  incand
+
+proc shutter { args } { msg_cmd LAMPBINO "shutter [expr { !$::shutter }]" }
+proc henear  { args } { msg_cmd LAMPBINO "henear  [expr { !$::henear  }]" }
+proc penray  { args } { msg_cmd LAMPBINO "penray  [expr { !$::penray  }]" }
+proc incand  { args } { msg_cmd LAMPBINO "incand  [expr { !$::incand  }]" }
 
 set color0 { { green lightgreen } { red pink } }
 set color1 { { red pink } { green lightgreen } }
@@ -434,6 +465,7 @@ msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     {
 msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { $color0 } { On Off }"
 msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { $color0 } { On Off }"
 
+
 msg_subscribe POWSBINO CommPlate     CommPlate    	"vformat %.1f"
 msg_subscribe POWSBINO SidePanel     SidePanel    	"vformat %.1f"
 msg_subscribe POWSBINO BleedResistor BleedResistor	"vformat %.1f"
@@ -444,6 +476,12 @@ msg_subscribe POWSBINO MezBoard      MezBoard     	"vformat %.1f"
 msg_subscribe POWSBINO PMAC          PMAC         	"vformat %.1f"
 msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
 msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
+
+
+uuca-gui-init
+
+
+
 
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]

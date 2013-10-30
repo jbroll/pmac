@@ -16,6 +16,9 @@
     msg_publish PMACBINO  grating1	::bino::grating1
     msg_publish PMACBINO  grating2	::bino::grating2
 
+    msg_publish PMACBINO grating1Selected ::bino::grating1Selected
+    msg_publish PMACBINO grating2Selected ::bino::grating2Selected
+
     shim   grating1Arm        { args } { gratingArm        1 {*}$args }
     shim   grating2Arm        { args } { gratingArm        2 {*}$args }
     shim   grating1Arm-check  { args } { gratingArm-check  1 {*}$args }
@@ -44,7 +47,7 @@
 		    error "grating$which: Cannot move arm if tilt not homed"
 		} 
 
-		set slot [set ::bino::grating${which}TiltName]
+		set slot [::bino::grating${which}-changer current]
 
 		switch $slot {
 		    {} { 	error "grating$which: Cannot move arm when not at a slot" }
@@ -73,6 +76,7 @@
 		}
 	    }
 	}
+
 	shim:next grating${which}Arm-check $where {*}$args
     }
 
@@ -99,7 +103,32 @@
     }
 
     proc gratingArm { which where args } {
+	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
+	set target [::lookup bino grating${which}Arm $where]
+	set slot [::bino::grating${which}-changer current]
+
+	upvar ::bino::grating${which}${slot}Frame	Frame
+	upvar ::bino::grating${which}ArmEngage		ArmEngage
+	upvar ::bino::grating${which}ArmActual		ArmActual
+	upvar ::bino::grating${which}Selected		Selected
+	
+
+	if { $Frame && $ArmEngage && $target < $ArmActual } {
+	    set ::bino::grating${which}Selected [set ::bino::grating${which}TiltName]
+	}
+
     	shim:next grating${which}Arm $where {*}$args
+
+	if { $ArmEngage && $target > $start } {
+	    if { $Selected ne {} } {
+		if { $Selected ne [set ::bino::grating${which}TiltName] } {
+		    ::lookupRemap bino grating${which}Tilt $::bino::maskSelected [::bino::grating${which}TiltSlot]
+		    ::bino::grating${which}-changer write-tags 
+		}
+
+		set ::bino::grating${which}Selected {}
+	    }
+	}
 
 	switch $where {
 	    home {

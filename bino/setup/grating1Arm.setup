@@ -18,7 +18,7 @@ pmac::axset grating1Arm {
 
 	AccTime     =    500
 	AccSCur     =     50
-	FeedRate    =      5
+	FeedRate    =     50
 
 	HomeOff     =      2
 	HomeSpeed   =      5

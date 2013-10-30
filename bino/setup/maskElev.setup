@@ -20,7 +20,7 @@ pmac::axset maskElev {
 
 	AccTime     =   1000
 	AccSCur     =    250
-	FeedRate    =     15
+	FeedRate    =     25
 
 	HomeOff     =     24.5
 	HomeAfter    =     0

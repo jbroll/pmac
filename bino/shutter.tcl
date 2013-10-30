@@ -1,232 +1,112 @@
 
-    set ::mega::statel -1
-    set ::mega::states -1
-    set ::mega::guide  0
-    set ::mega::gvalid 0
 
-    msg_publish PMACMEGA statel	::mega::statel
-    msg_publish PMACMEGA states	::mega::states
-    msg_publish PMACMEGA guide	::mega::guide
+    array set ShutWhich { 1 shutter1 2 shutter2 both { shutter1 shutter2 } }
+    array set ShutCoord { 1 { shutter1Large shutter1Small } 
+			  2 { shutter2Large shutter2Small }
+		       both { shutter1Large shutter1Small shutter2Large shutter2Small } }
 
-	array set State {
-	        {}	-1
-		init    -1
-		noguide  0
-		reset    1
-		home     2
-		preclose 3
-		close    4
-		close2   4
-		guide    5
-		cover    6
-		science  7
-		science2 7
+    proc shut-set { which args } {
+	foreach shut $::ShutWhich($which) { foreach { name value } $args { set ::bino::$shut$name $value } }
+    }
+
+    proc shutter { which args } {
+	set cs     $::ShutCoord($which)
+
+	::pmac::cs-try bino $cs {
+	    shut-set $which LargeBladeBrake 1 SmallBladeBrake 1 shutterSync 1
+
+	    foreach where $args {
+		if { [string index $where 0] eq "*" } {
+		    shut-set $which shutterWait 1
+		    set where [string range $where 1 end]
+		} else {
+		    shut-set $which shutterWait 0
+		}
+
+puts "SHUTTER $where"
+		switch $which {
+		 both { 
+		    ::shutter1SmallBlade $where nowait 		; # so it is waiting at Sync
+		    ::shutter2SmallBlade $where nowait 		; # so it is waiting at Sync
+		    ::shutter1LargeBlade $where nowait
+		    ::shutter2LargeBlade $where nowait
+		
+		    ::pmac::cs-while-not-done bino {*}$cs
+		}
+		 s1 -
+		 s2 {
+		    ::shutter${which}SmallBlade $where nowait	; # so it is waiting at Sync
+		    ::shutter${which}LargeBlade $where nowait 
+		    
+		    ::pmac::cs-while-not-done bino {*}$cs
+		 }
+		}
+	    }
+
+	    shut-set $which LargeBladeBrake 0
+	    shut-set $which SmallBladeBrake 0
 	}
-
-    proc shutter-gvalid { name indx op } {
-	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::largeGuide && $::mega::smallBladeActual >= $::smallGuide }] 
     }
 
-    proc shutter { L lMode S sMode } {
-	set ::bino::shutterSync 1		; # Force a small/large move sync
-	set ::bino::shutterSync 1		; # Force a small/large move sync
+    msg_srvcoro PMACBINO { shutter shutter-proc } { where { which both } } {
+	shut-set $which clkexposeMode 0
 
-						; # Call the small blade first
-	::smallBlade $S nowait 			; # so it is waiting at Sync
-	catch { ::largeBlade $L nowait } reply; puts $reply
-
-	::pmac::cs-while-not-done bino shutter1LargeBlade shutter1SmallBlade shutter2SmallBlade shutter2LargeBlade
-
-	set ::mega::statel $::State($L)
-	set ::mega::states $::State($S)
+	shutter $which $where
     }
 
-    proc shutter-guide/cover-check { { mode science } } {
-	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
-	    return [expr [largeBlade-check guide] || [smallBlade-check guide]]
+    msg_srvcoro PMACBINO shut-open { exptime { type long } { which both } } {
+	shut-set $which clkexposing   0 clkexposeMode 3
+
+	set ::date_st0 [clock format [clock seconds]]
+
+	clk_set $exptime $which
+
+	if { $type eq "long" } {
+	    shutter $which reset open
 	} else {
-	    return [expr [largeBlade-check cover] || [smallBlade-check cover]]
+	    shutter $which reset open *close1 close2 cover
 	}
     }
 
-    proc shutter-guide/cover { { mode science } } {
-	if { $mode eq "science" && ( $::mega::guide || $::mega::guide_is_cover ) } {
-	    shutter guide {} guide {}
-	} else {
-	    shutter cover {} cover {}
-	}
+    msg_srvcoro PMACBINO shut-close { { which both } } {
+	shutter $which open *close1 close2 cover
     }
 
-    msg_srvcoro PMACMEGA { shutter shutter-proc } { small { large {} } args } {
-	set exposeMode 0
+    msg_srvcoro PMACBINO shut-reset { { which both } } {
+	shut-set $which clkexposing   0 clkexposeMode 0
 
-	if { $large eq {} } { set large $small }
-
-	set ::mega::shutterWait 0
-
-	::pmac::cs-try mega { large small } {
-	    shutter $small {} $large {}
-	}
+	shutter $which reset
     }
 
-    msg_srvcoro PMACMEGA open_long { exptime } {
-	set ::mega::exposing   0
-	set ::mega::exposeMode 3
+    msg_srvcoro PMACBINO shut-pause { { which both } } {
+	shut-set $which clkexposeMode 1
 
-   	if { [largeBlade-check reset] || [smallBlade-check reset] } {
-	    puts "error - can't open shutter unless in reset position"
-            error "Can't open shutter unless blades in reset position"
-        }
+	shutter $which close1 close2 cover
 
-	set ::date_st0 [clock format [clock seconds]]
-	clk_set $exptime
-
-	::pmac::cs-try mega { large small } {
-	    shutter science {} science {}
-	}
+	shut-set $which clkexposeMode 2
     }
 
-    msg_srvproc PMACMEGA open_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
-	set ::mega::exposing   0
-	set ::mega::exposeMode 3
+    msg_srvcoro PMACBINO shut-resume { { which both } args } {
+	shut-set $which clkexposeMode 2
 
-   	if { [largeBlade-check reset] || [smallBlade-check reset] } {
-	    puts "error - can't open unless in reset position"
-            error "Can't open shutter unless blades in reset position"
-        }
-	set ::date_st0 [clock format [clock seconds]]
-
-	clk_set $exptime
-	coroutine open_short-coro autoclose science
-    }
-    msg_srvproc PMACMEGA guide_short { exptime } {		# NB! this returns immedietly, motion occures in coro.
-	set ::mega::exposing   0
-	set ::mega::exposeMode 3
-
-	set ::date_st0 [clock format [clock seconds]]
-
-	clk_set $exptime
-	coroutine open_short-coro autoclose guide
+	shutter  $which reset open
     }
 
-    msg_srvproc PMACMEGA { autoclose auroclose-proc } { { start science } } {
-	coroutine autoclose-coro autoclose science
+    msg_srvcoro PMACBINO dark { exptime { which both } } {
+	clk_set $exptime $which
+	clk_start        $which
+
+	shutter $which dark
     }
 
-    msg_srvcoro PMACMEGA autoclose { { start science } } {
-	set ::mega::shutterWait 1				; # The shutter is going to close
-
-	::pmac::cs-try mega { large small } {
-	    set ::mega::largeBladeBrake 1
-	    set ::mega::smallBladeBrake 1
-	    after 100
-
-	    shutter $start {}  close  {}
-	    shutter $start {}  close2 {}
-
-	    shutter-guide/cover $start
-
-	    set ::mega::largeBladeBrake 0
-	    set ::mega::smallBladeBrake 0
-	}
+    msg_srvcoro PMACBINO dark_cont { { which both } } {
+	clk_start $which 
+	shutter $which dark
     }
 
-    msg_srvcoro PMACMEGA reset {} {
-	set ::mega::exposing   0
-	set ::mega::exposeMode 0
 
-	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { 
-	    set ::mega::statel $::State($L)
-	    set ::mega::states $::State($S)
+    msg_srvcoro PMACBINO cover { { which both } } {
+	shut-set $which clkexposeMode 0
 
-	    return
-	}
-
-	# if { ![largeBlade-check reset] && ![smallBlade-check reset] } { return }
-
-	::pmac::cs-try mega { large small } {
-	    shutter reset {}    reset {}
-	}
-    }
-
-    msg_srvcoro PMACMEGA pause {} {
-	set ::mega::exposeMode 1
-
-	::pmac::cs-try mega { large small } {
-	    set ::mega::largeBladeBrake 1
-	    set ::mega::smallBladeBrake 1
-	    after 100
-
-	    shutter close {} close {}
-	    shutter-guide/cover
-
-	    set ::mega::largeBladeBrake 0
-	    set ::mega::smallBladeBrake 0
-	}
-	set ::mega::exposeMode 2
-    }
-
-    msg_srvcoro PMACMEGA { cont cont-proc } { args } {
-	set ::mega::exposeMode 2
-
-	::pmac::cs-try mega { large small } {
-	    set ::mega::largeBladeBrake 1
-	    set ::mega::smallBladeBrake 1
-	    after 100
-
-	    shutter reset   {} reset   {}
-	    shutter science {} science {}
-
-	    set ::mega::largeBladeBrake 0
-	    set ::mega::smallBladeBrake 0
-	}
-    }
-
-    msg_srvcoro PMACMEGA dark { exptime } {
-	clk_set $exptime
-	clk_start
-	if { ![shutter-guide/cover-check dark] } { return }
-
-	::pmac::cs-try mega { large small } {
-	    shutter-guide/cover dark
-	}
-    }
-
-    msg_srvcoro PMACMEGA dark_cont {} {
-	clk_start
-	if { ![shutter-guide/cover-check dark] } { return }
-
-	::pmac::cs-try mega { large small } {
-	    shutter-guide/cover dark
-	}
-    }
-
-    msg_srvcoro PMACMEGA guide {} {
-	set ::mega::exposeMode 0
-	set ::mega::guide 1
-
-	if { ![largeBlade-check guide] && ![smallBlade-check guide] } {
-	    set ::mega::statel $::State(guide)
-	    set ::mega::states $::State(guide)
-
-	    return
-	}
-
-	::pmac::cs-try mega { large small } {
-	    shutter guide {} guide {}
-	}
-    }
-
-    msg_srvcoro PMACMEGA cover { } {
-	set ::mega::exposeMode 0
-	if { ![largeBlade-check cover] && ![smallBlade-check cover] } {
-	    set ::mega::statel $::State(cover)
-	    set ::mega::states $::State(cover)
-
-	    return
-	}
-
-	::pmac::cs-try mega { large small }  {
-	    shutter cover {} cover {}
-	}
+	shutter $which cover
     }

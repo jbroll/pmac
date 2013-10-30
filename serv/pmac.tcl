@@ -16,6 +16,9 @@ namespace eval pmac {
 
     proc abort { cs } {
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
+	
+	catch { rename [set ::${cs}Handler] {} }
+	set ::${cs}Handler {}
     }
 
     proc update { setup List Scan after } {
@@ -101,6 +104,8 @@ namespace eval pmac {
     }
 
     proc move { setup cs program args } {
+	if { [set ::${cs}Handler] eq {} } { error "no done handler for $cs" }
+
 	try { set number  [preprocess::${cs}CSNumber] } on error message { error "unknow cs? $cs" }
 	try { set program [preprocess::$program]      } on error message { error "unknow program? $program" }
 
@@ -143,6 +148,8 @@ namespace eval pmac {
 	set ::Error OK
 
 	foreach cs $args {
+	    puts "$cs ::${setup}::${cs}Busy [set ::${setup}::${cs}Busy]"
+
 	    if { [set ::${setup}::${cs}Busy] } { error "$cs busy" }
 
 	    if { [set ::${cs}Handler] ne {} } {
@@ -231,13 +238,13 @@ namespace eval pmac {
 	    }
 	}
 
+puts stderr "CS Error $error"
 	if { $errors ne {} } {
 	    error "$errors"
 	}
     }
 
     proc cs-handle-done { setup cName args } {
-
 	if { [set ::${setup}::${cName}LastDone] eq [set ::${setup}::${cName}Done] } { return }
 
 	set  ::${setup}::${cName}LastDone [set ::${setup}::${cName}Done]

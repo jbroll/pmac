@@ -49,6 +49,10 @@ oo::class create changer {
 	set current 
     }
     method select  { slot } {
+	if { $current eq [lookup-pos $setup [lindex $axes 1] [::lookup $setup [lindex $axes 1] $slot]] } { 
+	    puts "null move to $slot on changer $changer"
+	    return
+	}
 	pmac::cs-try $setup $cslist {
 	    my slot    $current
 
@@ -64,7 +68,7 @@ oo::class create changer {
 	    }
 
 	    my slot    $slot
-	    set  current  $slot
+	    set  current  [lookup-pos $setup [lindex $axes 1] [::lookup $setup [lindex $axes 1] $slot]]
 	    set ::${setup}::$command $current
 	    my save-state
 
@@ -113,21 +117,25 @@ oo::class create changer {
 	 lock  {
 	    set ${prefix}PinsTimedOut 0
 
-	    set timer [after 3000 [subst {
-		set ${prefix}PinsTimedOut       1	
-		set ${prefix}${which}PinsAreUnLocked 1
-		set ${prefix}${which}PinsAreLocked   0
-	    }]]
+	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
 
 	    set ${prefix}${which}PinsUnLock 0
 	    set ${prefix}${which}PinsLock   1
 
+<<<<<<< HEAD
 	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueUnLocked } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }
 	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  !=    $valueLocked } {
 		vwait ${prefix}${which}PinsAreLocked 
 	    }
+=======
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] }	\
+		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
+
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $value } 	\
+		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
+>>>>>>> c8922a5d12e6ae45d05dbebd614cc0504a59c4bb
 
 	    if { [set ${prefix}PinsTimedOut] } {
 		error "pins lock timeout"
@@ -147,9 +155,14 @@ oo::class create changer {
 	    set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
+<<<<<<< HEAD
 	    while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != $valueUnLocked } {
 		vwait ${prefix}${which}PinsAreUnLocked
 	    }
+=======
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $value } 	\
+		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
+>>>>>>> c8922a5d12e6ae45d05dbebd614cc0504a59c4bb
 
 	    if { [set ${prefix}PinsTimedOut] } {
 		error "pins unlock timeout"

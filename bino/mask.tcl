@@ -1,12 +1,13 @@
     # Mask changer assembly
     #
     changer create ::bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state	\
-	    -axes 	 { maskArm maskElev }					\
-	    -subpins   { null { {} 2 } }
+	    -axes 	 { maskArm maskElev }						\
+	    -subpins   { null { {} 3 } }
 
 
-    msg_srvcoro PMACBINO mask-changer     { args } { ::bino::mask-changer	  {*}$args }
+    msg_srvcoro PMACBINO mask-changer { args } { ::bino::mask-changer {*}$args }
     msg_publish PMACBINO mask ::bino::mask
+    msg_publish PMACBINO maskSelected ::bino::maskSelected
 
     proc ::mask          { args  } { error "cannot move mask axes together" }
     proc ::mask-check    { args  } { error "cannot move mask axes together" }
@@ -20,7 +21,29 @@
     }
 
     shim maskArm { where args } {
-	shim:next maskArm	$where {*}$args
+	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
+	set target [::lookup bino maskArm $where]
+
+	if { $::bino::maskFrameSense		\
+	  && $::bino::maskArmEngage		\
+	  && $target < $::bino::maskArmActual } {
+	    set ::bino::maskSelected $::bino::maskElevName
+	}
+
+	shim:next maskArm $where {*}$args
+
+	if {!$::bino::maskFrameSense 		\
+	  && $::bino::maskArmEngage		\
+	  && $target > $start } {
+	    if { $::bino::maskSelected ne {} } {
+		if { $::bino::maskSelected ne $::bino::maskElevName } {
+		    ::lookupRemap bino maskElev $::bino::maskSelected $::bino::maskElevSlot
+		    ::bino::mask-changer write-tags 
+		}
+
+		set ::bino::maskSelected {}
+	    }
+	}
 
 	switch $where {
 	    home {

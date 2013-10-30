@@ -20,7 +20,7 @@ pmac::axset shutter1LargeBlade {
 
 	AccTime     =      75
 	AccSCur     =      25
-	FeedRate    =       6
+	FeedRate    =     200
 
 	HomeOff     =       1
 	HomeSpeed   =       4

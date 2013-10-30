@@ -115,7 +115,6 @@ proc ::pmac::simulate { setup } {
 		set ::${setup}::${cs}${Axis}ULimBit  1
 		set ::${setup}::${cs}${Axis}MLimBit  1
 		set ::${setup}::${cs}${Axis}OLop     1
-		set ::${setup}::${cs}${Axis}Running  0
 		set ::${setup}::${cs}${Axis}Brake    0
 
 		set ::${setup}::EStop    		 0
@@ -268,7 +267,7 @@ proc ::pmac::simulate { setup } {
 		    upvar ::${setup}::${cs}${axis}Desired	Desired
 		    upvar ::${setup}::${cs}${axis}FeedRate	FeedRate
 		    upvar ::${setup}::${cs}${axis}Commanded     Commanded
-		    upvar ::${setup}::${cs}${axis}Running       Running
+		    upvar ::${setup}::${cs}Running       	Running
 
 		    upvar ::${setup}::${cs}${axis}VelZero   	VelZero
 		    upvar ::${setup}::${cs}${axis}InPos     	InPos
@@ -278,27 +277,25 @@ proc ::pmac::simulate { setup } {
 		    set Target $Desired
 		}
 
-		if { [::preprocess::${cs}${axis}IsRotary] } {
-		    set dir [circle-dir $Actual $Target]
-		} else {
-		    set dir [expr ($Target > $Actual) * 2 - 1]
-		}
-
-		set inc [expr $dir * $FeedRate * $::SIMCLOCK/1000.0]
 
 		set Commanded $Actual
 
 		set VelZero 0
 		set InPos   0
 
-		#puts stderr "Start Servo $setup $cs $axis $inc"
+		#puts stderr "Start Servo $setup $cs $axis"
 
 		set Running 1
 
 		set ::${setup}::${cs}${axis}BrakeSave [set ::${setup}::${cs}${axis}Brake]
 	        ::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeFreeState]
 
-		after idle [list ::pmac::sim-servo $setup $cs $axis $inc [::preprocess::${cs}${axis}IsRotary]]
+                if { [info commands ::preprocess::${cs}${axis}AxisPreMove] ne {} } {
+                    after idle [list ::${setup}::${cs}${axis}AxisPreMove $setup $cs $axis]
+                } else {
+                    after idle [list                  ::pmac::sim-servo  $setup $cs $axis]
+                }
+
 	    }
 	    set ::${setup}::${cs}InPosition   	0
 	}
@@ -310,26 +307,44 @@ proc ::pmac::simulate { setup } {
 	    after 250 "::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeHeldState]"
 	}
 	proc ::pmac::sim-abort { setup cs args } {
-	    #catch { after cancel [set ::${setup}::${cs}Servo] } reply; #puts $reply
+puts stderr "Abort $cs"
 
-	    foreach axis $args {
+	    foreach axis [preprocess::${cs}Axes] {
 		set ::${setup}::${cs}${axis}OLop    0
-		set ::${setup}::${cs}${axis}Running 0
+
+		if { [set ::${setup}::${cs}Running] } {
+puts stderr "set ::${setup}::${cs}${axis}Running 0"
+		    set ::${setup}::${cs}Running 0
+
+puts stderr "::pmac::sim-servo $setup $cs $axis"
+		    ::pmac::sim-servo $setup $cs $axis
+		}
 	    }
 	}
-	proc ::pmac::sim-servo { setup cs axis inc rotary } {
+	proc ::pmac::sim-servo { setup cs axis } {
+	  try {
 	    #puts stderr "Servo $setup $cs $axis"
+		    set rotary [::preprocess::${cs}${axis}IsRotary]
 
 		    upvar ::${setup}::${cs}${axis}Actual 	Actual
 		    upvar ::${setup}::${cs}${axis}Target	Target
-		    upvar ::${setup}::${cs}${axis}Commanded Commanded
+		    upvar ::${setup}::${cs}${axis}Commanded  Commanded
 
-		    upvar ::${setup}::${cs}${axis}OLop		OLop
+		    upvar ::${setup}::${cs}${axis}OLop	 	  OLop
 		    upvar ::${setup}::${cs}${axis}AmpEnbl	Enable
 		    upvar ::${setup}::${cs}${axis}VelZero      VelZero
 		    upvar ::${setup}::${cs}${axis}InPos          InPos
-		    upvar ::${setup}::${cs}${axis}Running      Running
-		    upvar ::${setup}::${cs}${axis}Moving       Moving
+		    upvar ::${setup}::${cs}Running             Running
+		    upvar ::${setup}::${cs}${axis}Moving        Moving
+		    upvar ::${setup}::${cs}${axis}FeedRate    FeedRate
+
+		    if { [::preprocess::${cs}${axis}IsRotary] } {
+			set dir [circle-dir $Actual $Target]
+		    } else {
+			set dir [expr { ($Target > $Actual) * 2 - 1 }]
+		    }
+
+		    set inc [expr $dir * $FeedRate * $::SIMCLOCK/1000.0]
 
 	    if { $Enable && $Running && !$OLop } {
 		set Actual [expr { $rotary ? mod360($Commanded) : $Commanded }]
@@ -354,6 +369,7 @@ proc ::pmac::simulate { setup } {
 		    set VelZero 1
 		    set Moving  0
 
+puts stderr "Setting CS Done $cs"
 		    set ::${setup}::${cs}Error [preprocess::ErrNotRunning]
 		    set ::${setup}::${cs}Done 1
 
@@ -383,8 +399,11 @@ proc ::pmac::simulate { setup } {
 
 	    set Commanded [expr $Commanded + $inc]
 	    set Moving  1
+	  } on error message {
+		puts stderr $message
+	  }
 
-	    set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis $inc $rotary]]
+	  set ::${setup}::${cs}Servo [after $::SIMCLOCK [list ::pmac::sim-servo $setup $cs $axis]]
 	}
 
 	proc ::pmac::setvalue { name addr bits var { indx {} } { op w } } {

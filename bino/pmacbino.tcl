@@ -1,4 +1,4 @@
-#!/bin/env tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
 
@@ -8,6 +8,9 @@ set ::src /data/mmti/src/pmac/bino
 
 package require TclOO
 package require math::geometry
+
+source trace.tcl
+source yield-while.tcl
 
 source $top/serv/server.tcl
 source $top/bino/bino.conf
@@ -48,6 +51,9 @@ if { $::env(HOST) eq "chomp" } {
     source mask.tcl
     source wfs.tcl
 
+    source clock.tcl
+    source shutter.tcl
+
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
     pmac::start  [lindex $argv 0] bino PMACBINO $pmac
@@ -64,6 +70,12 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 
 msg_allow  PMACBINO *
 msg_up     PMACBINO
+
+#traceproc + ::pmac::* - ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
+#traceproc + ::bino::sim-set*
+
+
+set ::PMAC_DEBUG 1
 
 vwait forever
 

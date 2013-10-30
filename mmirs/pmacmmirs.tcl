@@ -29,9 +29,9 @@ catch {
     }
 }
 
-  if { [yink -debug argv 1] } {
-    set-x * { ::preprocess* ::pmac::update ::pmac::setvalue ::live-run ::tcl::* ::msgcat::* }
-  }
+#  if { [yink -debug argv 1] } {
+#    set-x * { ::preprocess* ::pmac::update ::pmac::setvalue ::live-run ::tcl::* ::msgcat::* }
+#  }
 
 
   msg_server PMACMMIRS

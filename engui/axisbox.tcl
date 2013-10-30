@@ -47,7 +47,7 @@ proc paste { args } {
     return $reply
 }
 
-proc limit { var w { colors { green red } } { text {} } args } {
+proc limit { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
     set state [expr { !![set ::$var] }]
 
     if { ![info exists ::$w] } { return }
@@ -55,14 +55,17 @@ proc limit { var w { colors { green red } } { text {} } args } {
     foreach w [set ::$w] {
 	if { [info command $w] eq {} } { continue }
 
-	$w configure -background [lindex $colors $state]
+	$w configure       -background [lindex [lindex $colors $state] 0]
+	catch {
+	     $w configure -activebackground [lindex [lindex $colors $state] 1]
+	}
 	if { $text ne {} } {
 	    $w configure -text [lindex $text $state]
 	}
     }
 }
 
-proc lrake { var w { colors { green red } } { text {} } args } {
+proc lrake { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
     foreach w [set ::$w] {
 	$w configure -background [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]]
 	if { $text ne {} } {

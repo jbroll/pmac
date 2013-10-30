@@ -16,13 +16,13 @@ pmac::axset grating2Arm {
 	iVelFeed    =    200
 	iIntegGain  =  10000
 
-	AccTime     =    500
+	AccTime     =    200
 	AccSCur     =     50
 	FeedRate    =     20
 
 	HomeOff     =      2
 	HomeSpeed   =     15
-	LimNudge    =      1
+	LimNudge    =      4
 
 	HomeToPLimit=	   0
 

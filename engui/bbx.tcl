@@ -173,7 +173,7 @@ proc mcu { str } {
 
 layout.define output { server name io } {
     [set ::$io 0
-     proc $io {} "msg_set $server $io \[expr !\$::$io]"
+     proc $io {} "msg_cmd $server \"$io \[expr !\$::$io]\""
     ]
     @ "$name" -anchor e ! ::w$io Off -command $io 
 }
@@ -416,20 +416,23 @@ msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
 
-msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { red green } { Off On }"
-msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { red green } { Off On }"
-msg_subscribe POWSBINO pwrcontrol  pwrcontrol  "limit pwrcontrol  wpwrcontrol  { red green } { Off On }"
-msg_subscribe POWSBINO pwrbarcode  pwrbarcode  "limit pwrbarcode  wpwrbarcode  { red green } { Off On }"
-msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      { red green } { Off On }"
-msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { red green } { Off On }"
-msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { red green } { Off On }"
+set color0 { { green lightgreen } { red pink } }
+set color1 { { red pink } { green lightgreen } }
 
-msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { red green } { Off On }"
-msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { green red } { On Off }"
-msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { green red } { On Off }"
-msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     { green red } { On Off }"
-msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { green red } { On Off }"
-msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { green red } { On Off }"
+msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { $color1 } { Off On }"
+msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { $color1 } { Off On }"
+msg_subscribe POWSBINO pwrcontrol  pwrcontrol  "limit pwrcontrol  wpwrcontrol  { $color1 } { Off On }"
+msg_subscribe POWSBINO pwrbarcode  pwrbarcode  "limit pwrbarcode  wpwrbarcode  { $color1 } { Off On }"
+msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      { $color1 } { Off On }"
+msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { $color1 } { Off On }"
+msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { $color1 } { Off On }"
+
+msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { $color1 } { Off On }"
+msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { $color0 } { On Off }"
+msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { $color0 } { On Off }"
+msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     { $color0 } { On Off }"
+msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { $color0 } { On Off }"
+msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { $color0 } { On Off }"
 
 msg_subscribe POWSBINO CommPlate     CommPlate    	"vformat %.1f"
 msg_subscribe POWSBINO SidePanel     SidePanel    	"vformat %.1f"
@@ -450,9 +453,9 @@ set maskBrakeOverride    0
 set grating1BrakeOverride 0
 set grating2BrakeOverride 0
 
-trace variable maskBrakeOverride     w { limit    maskBrakeOverride  frchangerbrk { green red } {} }
-trace variable grating1BrakeOverride w { limit grating1BrakeOverride    side1brk  { green red } {} }
-trace variable grating2BrakeOverride w { limit grating2BrakeOverride    side2brk  { green red } {} }
+trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk { $color0 } {}"
+trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $color0 } {}"
+trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $color0 } {}"
 
 
 proc print { value name indx op } {

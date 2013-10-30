@@ -29,6 +29,8 @@ pmac::axset grating2Tilt {
 	HomeSpeed   =       1.5
 	LimNudge    =       1
 
+	HomeAfter   = 	    0.260
+
 	BrakeHeldState = 1
 	BrakeFreeState = 0
 

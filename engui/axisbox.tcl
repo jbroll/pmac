@@ -1,6 +1,22 @@
 
 set StatusBits { PLimit MLimit Moving OLop VelZero StopLim AmpEnbl AmpFault FolErr InPos }
 
+array set StatusBitHints {
+	PLimit	{Positive limit of motion}
+	MLimit	{Negative limit of motion}
+	Moving	{Axis is moving}
+	OLop	{Axis is open loop}
+	VelZero	{Axis velicity is zero}
+	StopLim	{Axis is stopped on limit}
+	AmpEnbl	{Amplifier Enable}
+	AmpFault {Amplifier Fault}
+	FolErr	{Following Error}
+	InPos	{Axis is in posiiton}
+}
+
+set GreenRed4 { { green lightgreen } { red pink } }
+set RedGreen4 { { red pink } { green lightgreen } }
+
 proc go { server axis args } {
     if { [string trim [[set ::L$axis] get]] ne {} } {
 	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
@@ -116,7 +132,7 @@ proc axiscol { server cs axis tag } {
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
 	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -width 1 -padx 5 } - - - 
 	= ${cs}Status  - - - 
-	row { [: bit $::StatusBits name { + - M O V S E A F In } { @ ::_$axis$bit $name }] } - - - 
+	row { [: bit $::StatusBits name { + - M O V S E A F In } { @ ::_$axis$bit $name -hint "$::StatusBitHints($bit)" }] } - - - 
     }
 }
 proc axisbox { server assembly args } {
@@ -179,7 +195,7 @@ proc axissub { server group axis } {
 	set L [string toupper [string index $limit 0]]
 
 	msg_subscribe $server ${axis}${L}LimBit ${axis}${L}LimBit \
-		"limit ${axis}${L}LimBit ${axis}${limit} { green red } {}" {} {} $group
+		"limit ${axis}${L}LimBit ${axis}${limit} { $::GreenRed4 } {}" {} {} $group
     }
     foreach bit $::StatusBits {
 	switch $bit {

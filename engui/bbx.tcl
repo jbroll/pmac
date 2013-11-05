@@ -3,6 +3,7 @@
 package require Tk
 
 source /data/mmti/src/mmtitcl/unix.tcl
+source /data/mmti/src/mmtitcl/hint.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
 source /data/mmti/src/mmtitcl/layout.tcl
 source /data/mmti/src/mmtitcl/layout-msg.tcl
@@ -322,7 +323,10 @@ layout -in . -subst {
 
     & row { @ > = ::cmd command -width 40
 	  & x   = reply }
+    & @ .hint Status -width 40 - - -
 }
+
+hints .hint
 
 bind $::cmd <KeyPress-Return> {
    set ::reply [msg_cmd PMACBINO "pmac $::command" 10000]
@@ -331,15 +335,17 @@ bind $::cmd <KeyPress-Return> {
 
 
 
-    set  incolors { green  yellow }
-    set outcolors { red    yellow }
+    set  incolors { { green lightgreen } { yellow lightyellow } }
+    set outcolors { { red   pink       } { yellow lightyellow } }
 
     proc maskpins { axis prefix x io colors args } {
 	upvar #0 ${axis}Pins$io pins
 
 	if { $pins ne {} } {
-	    [set ::${prefix}a$x]   configure -background [lindex $colors [expr !!($pins & 1)]]
-	    [set ::${prefix}b$x]   configure -background [lindex $colors [expr !!($pins & 2)]]
+	    [set ::${prefix}a$x]   configure -background       [lindex [lindex $colors [expr !!($pins & 1)]] 0]
+	    [set ::${prefix}a$x]   configure -activebackground [lindex [lindex $colors [expr !!($pins & 1)]] 1]
+	    [set ::${prefix}b$x]   configure -background       [lindex [lindex $colors [expr !!($pins & 2)]] 0]
+	    [set ::${prefix}b$x]   configure -activebackground [lindex [lindex $colors [expr !!($pins & 2)]] 1]
 	}
     }
 
@@ -347,8 +353,10 @@ bind $::cmd <KeyPress-Return> {
 	upvar #0 grating${g}slot${slot}Pins$io pins
 
 	if { $pins ne {} } {
-	    [set ::g${g}a$slot$x] configure -background [lindex $colors [expr !!($pins & 1)]]
-	    [set ::g${g}b$slot$x] configure -background [lindex $colors [expr !!($pins & 2)]]
+	    [set ::g${g}a$slot$x] configure -background       [lindex [lindex $colors [expr !!($pins & 1)]] 0]
+	    [set ::g${g}a$slot$x] configure -activebackground [lindex [lindex $colors [expr !!($pins & 1)]] 1]
+	    [set ::g${g}b$slot$x] configure -background       [lindex [lindex $colors [expr !!($pins & 2)]] 0]
+	    [set ::g${g}b$slot$x] configure -activebackground [lindex [lindex $colors [expr !!($pins & 2)]] 1]
 	}
     }
 
@@ -379,18 +387,18 @@ bind $::cmd <KeyPress-Return> {
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { red green } {}"
-    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { red green } {}"
-    msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { red green } {}"
-    msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { red green } {}"
+    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { $RedGreen4 } {}"
+    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { $RedGreen4 } {}"
+    msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { $RedGreen4 } {}"
+    msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $RedGreen4 } {}"
 
     msg_subscribe PMACBINO filter		  filter
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "maskpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "maskpins   filter f  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { red green } {}"
-    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { red green } {}"
-    msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { red green } {}"
-    msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { red green } {}"
+    msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $RedGreen4 } {}"
+    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $RedGreen4 } {}"
+    msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $RedGreen4 } {}"
+    msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { $RedGreen4 } {}"
 
     foreach g { 1 2 } {
 	msg_subscribe PMACBINO grating$g		grating$g
@@ -410,9 +418,9 @@ bind $::cmd <KeyPress-Return> {
 	msg_subscribe PMACBINO grating${g}slot3Frame        grating${g}slot3Frame   	"slotframe $g 3"
 	msg_subscribe PMACBINO grating${g}slot4Frame        grating${g}slot4Frame   	"slotframe $g 4"
 
-	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { red green } {}"
-	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { red green } {}"
-	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { red green } {}"
+	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $RedGreen4 } {}"
+	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $RedGreen4 } {}"
+	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { $RedGreen4 } {}"
     }
 
 
@@ -447,23 +455,20 @@ proc henear  { args } { msg_cmd LAMPBINO "henear  [expr { !$::henear  }]" }
 proc penray  { args } { msg_cmd LAMPBINO "penray  [expr { !$::penray  }]" }
 proc incand  { args } { msg_cmd LAMPBINO "incand  [expr { !$::incand  }]" }
 
-set color0 { { green lightgreen } { red pink } }
-set color1 { { red pink } { green lightgreen } }
+msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwrcontrol  pwrcontrol  "limit pwrcontrol  wpwrcontrol  { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwrbarcode  pwrbarcode  "limit pwrbarcode  wpwrbarcode  { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { $RedGreen4 } { Off On }"
 
-msg_subscribe POWSBINO pwrpmac     pwrpmac     "limit pwrpmac     wpwrpmac     { $color1 } { Off On }"
-msg_subscribe POWSBINO pwrdrive    pwrdrive    "limit pwrdrive    wpwrdrive    { $color1 } { Off On }"
-msg_subscribe POWSBINO pwrcontrol  pwrcontrol  "limit pwrcontrol  wpwrcontrol  { $color1 } { Off On }"
-msg_subscribe POWSBINO pwrbarcode  pwrbarcode  "limit pwrbarcode  wpwrbarcode  { $color1 } { Off On }"
-msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      { $color1 } { Off On }"
-msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { $color1 } { Off On }"
-msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { $color1 } { Off On }"
-
-msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { $color1 } { Off On }"
-msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { $color0 } { On Off }"
-msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { $color0 } { On Off }"
-msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     { $color0 } { On Off }"
-msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { $color0 } { On Off }"
-msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { $color0 } { On Off }"
+msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { $RedGreen4 } { Off On }"
+msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { $GreenRed4 } { On Off }"
+msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { $GreenRed4 } { On Off }"
+msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     { $GreenRed4 } { On Off }"
+msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { $GreenRed4 } { On Off }"
+msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { $GreenRed4 } { On Off }"
 
 
 msg_subscribe POWSBINO CommPlate     CommPlate    	"vformat %.1f"
@@ -487,13 +492,15 @@ proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
 }
 
-set maskBrakeOverride    0
-set grating1BrakeOverride 0
-set grating2BrakeOverride 0
+catch { 
+    set maskBrakeOverride    0
+    set grating1BrakeOverride 0
+    set grating2BrakeOverride 0
+}
 
-trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk { $color0 } {}"
-trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $color0 } {}"
-trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $color0 } {}"
+trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk { $GreenRed4 } {}"
+trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
+trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
 
 proc print { value name indx op } {

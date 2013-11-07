@@ -58,7 +58,7 @@ if { $::env(HOST) eq "chomp" } {
 
     pmac::start  [lindex $argv 0] bino PMACBINO $pmac
 
-set ::PMAC_DEBUG 1
+set ::PMAC_DEBUG 0
     pmac:command $::PMAC {i124=$100001}
 
 puts "FIXME : i124=[pmac:command $::PMAC i124]"
@@ -71,7 +71,7 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 
-#traceproc + ::pmac::* - ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
+#traceproc + ::pmac::cs-* - ::pmac::cs-handle-done ; #- ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
 #traceproc + ::bino::sim-set*
 
 

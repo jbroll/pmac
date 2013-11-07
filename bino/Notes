@@ -28,6 +28,7 @@ Adam IO
 	DI2 - Estop red == OK
 
 !! Add check for 24 volts
+!! Add check for EStop
 
 !! Brake override should disable Held/Free buttons on axisbox.
 !! Limit check for incremental moves
@@ -49,6 +50,8 @@ Mask
     Elev CS 2 motor  9
 
 	Still appears to need o0 to get things going?
+
+    When homing arm elev brake is on?
 
 wfs
     Y	CS 5 motor 11

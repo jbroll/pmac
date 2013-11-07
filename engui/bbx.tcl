@@ -73,11 +73,11 @@ set gslots "[: s [iota 1 4] { slot$s }] empty"
 proc setpins { type where args } {
     switch $where {
 	UnLock {
-	    msg_set PMACBINO ${type}PinsLock    0
+	    #msg_set PMACBINO ${type}PinsLock    0
 	    msg_set PMACBINO ${type}PinsUnLock  1
 	}
 	Lock {
-	    msg_set PMACBINO ${type}PinsLock    1
+	    #msg_set PMACBINO ${type}PinsLock    1
 	    msg_set PMACBINO ${type}PinsUnLock  0
 	}
     }
@@ -85,11 +85,11 @@ proc setpins { type where args } {
 proc pins { g where which args } {
     switch $where {
 	UnLock {
-	    msg_set PMACBINO grating${g}slot${which}PinsLock    0
+	    #msg_set PMACBINO grating${g}slot${which}PinsLock    0
 	    msg_set PMACBINO grating${g}slot${which}PinsUnLock  1
 	}
 	Lock {
-	    msg_set PMACBINO grating${g}slot${which}PinsLock    1
+	    #msg_set PMACBINO grating${g}slot${which}PinsLock    1
 	    msg_set PMACBINO grating${g}slot${which}PinsUnLock  0
 	}
     }

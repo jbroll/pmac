@@ -10,7 +10,7 @@ bino-sources.tcl : FORCE
 
 docs: FORCE
 	../serv/pmac-docs bino.conf setup > pmacbino-axes.html
-	../serv/gdocs john@cfa.harvard.edu $PASS pmacbino-axes.html pmacbino-axes.html text/html
+	../serv/gdocs jroll@cfa.harvard.edu ${PASS} pmacbino-axes.html pmacbino-axes.html text/html
 
 install:
 	cp pmacbino /data/mmti/sbin/.

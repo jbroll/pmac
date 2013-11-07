@@ -21,6 +21,11 @@
     }
 
     shim maskArm { where args } {
+	if { $where == "home" } {
+	    shim:next maskArm $where {*}$args
+	    return
+	}
+
 	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
 	set target [::lookup bino maskArm $where]
 

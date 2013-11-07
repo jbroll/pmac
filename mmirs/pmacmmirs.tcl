@@ -365,7 +365,7 @@ if { 0 } {
     msg_publish PMACMMIRS gatevalve      ::mmirs::gateValveName
 
     foreach wheel { mos dekker grism filter1 filter2 } {
-	msg_publish PMACMMIRS ${wheel}ID ::mmirs::${wheel}Name
+	msg_publish PMACMMIRS ${wheel}ID ::mmirs::${wheel}WheelName
     }
 
     set ::gvalid 1

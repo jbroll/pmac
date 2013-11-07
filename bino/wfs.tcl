@@ -1,5 +1,6 @@
 
     #set ledStalk [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]
+    set ledStalk {}
 
 
     proc abs-inc { setup axis pos type } {
@@ -10,7 +11,6 @@
     }
 
     proc exclude-zone { x0 y0 x1 y1 poly } {
-return
 	if { [math::geometry::polylinesIntersect [list [list $x0 $y0] [list $x1 $y1]] $poly] } {
 	    error "wfs moves through led stalk zone!!" 
 	}

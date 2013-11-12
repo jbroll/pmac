@@ -198,7 +198,8 @@ proc ::pmac::server { option setup server pmac } {
 	-save    -
 	-reset   -
 	-server  -
-	-program {
+	-program 
+	-server+program {
 	    puts -nonewline "Connecting..."
 	    flush stdout
 	    set start [clock seconds]
@@ -222,6 +223,10 @@ proc ::pmac::server { option setup server pmac } {
     }
 
     switch $option {
+	-server+program {
+	    after 1000
+	    pmac::program
+	}
 	-program {
 	    after 1000
 	    pmac::program

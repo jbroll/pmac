@@ -57,8 +57,8 @@ defn plc Bits {} {
 				       + [grating2slot3PinsAreLocked] * 16 \
 				       + [grating2slot4PinsAreLocked] * 64
 
-	[maskPinsAreLocked           ] = [maskPinsALocked]   + [maskPinsBLocked]   * 2
-	[maskPinsAreUnLocked         ] = [maskPinsAUnLocked] + [maskPinsBUnLocked] * 2
+	[maskPinsAreLocked           ] = [maskPinALocked]   + [maskPinBLocked]   * 2
+	[maskPinsAreUnLocked         ] = [maskPinAUnLocked] + [maskPinBUnLocked] * 2
 }
 
 defn func exposuretime { tag } {

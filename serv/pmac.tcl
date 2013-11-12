@@ -238,7 +238,6 @@ namespace eval pmac {
 	    }
 	}
 
-puts stderr "CS Error $error"
 	if { $errors ne {} } {
 	    error "$errors"
 	}

@@ -198,7 +198,7 @@ proc ::pmac::server { option setup server pmac } {
 	-save    -
 	-reset   -
 	-server  -
-	-program 
+	-program -
 	-server+program {
 	    puts -nonewline "Connecting..."
 	    flush stdout

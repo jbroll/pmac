@@ -59,7 +59,15 @@ font create title -size 10 -weight bold
 
 source /data/mmti/src/msg/msg.tcl
 
-msg_client PMACBINO
+set ::LIVE {}
+
+proc reconnect {} {
+    foreach item $::LIVE {
+	msg_cmd PMACBINO "live add $item"
+    }
+}
+
+msg_client PMACBINO reconnect
 msg_client UUCABINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	

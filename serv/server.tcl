@@ -577,7 +577,6 @@ proc ::pmac::server { option setup server pmac } {
 	    msg_publish $PSERV pmac-debug ::PMAC_DEBUG
 
 	    msg_srvproc $PSERV live { op name } {
-puts "live $op $name"
 		switch $op {
 		 1 -
 		 add { puts "live add $name"
@@ -610,9 +609,10 @@ puts "live $op $name"
 	    set ::LIVE {}
 	    proc ::live-run { setup } {
                 set n     20
-                set first 0
+                set first  0
 
 		pmac::allowset 0
+
                 while { $first < [llength $::LIVE] } {
                         set names [lrange $::LIVE $first [expr $first + $n-1]]
 

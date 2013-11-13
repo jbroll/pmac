@@ -44,7 +44,7 @@ if { $::env(HOST) eq "chomp" } {
   }
 
   msg_server PMACBINO
-  pmac::server  [lindex $argv 0] bino PMACBINO $pmac
+  if { [catch { pmac::server  [lindex $argv 0] bino PMACBINO $pmac } reply] } { puts $reply; exit }
 
     source grating.tcl
     source filter.tcl
@@ -74,8 +74,6 @@ msg_up     PMACBINO
 #traceproc + ::pmac::cs-* - ::pmac::cs-handle-done ; #- ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
 #traceproc + ::bino::sim-set*
 
-
-set ::PMAC_DEBUG 1
 
 vwait forever
 

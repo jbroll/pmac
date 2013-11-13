@@ -25,6 +25,7 @@ source logstail.tcl
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 set Safe2MoveColors { red green }
+set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
 
 
@@ -51,8 +52,6 @@ font create title -size 10 -weight bold
 
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
-	msg_cmd POWSBINO "pwbrs232   on" 	; after  4000 "set ::wait 1" ; vwait ::wait
-
 	mcu ECY
 
 	msg_cmd POWSBINO "pwrdrive   on"
@@ -60,7 +59,15 @@ font create title -size 10 -weight bold
 
 source /data/mmti/src/msg/msg.tcl
 
-msg_client PMACBINO
+set ::LIVE {}
+
+proc reconnect {} {
+    foreach item $::LIVE {
+	msg_cmd PMACBINO "live add $item"
+    }
+}
+
+msg_client PMACBINO reconnect
 msg_client UUCABINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	
@@ -197,7 +204,11 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } [estop PMACBINO] @ ::wEncOK EncOK ! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >>
+			@ ::match {Program Match} @ {    } [estop PMACBINO]
+			@ ::wEncOK EncOK 
+			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
+			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,red
 	& @ {}
     }
 

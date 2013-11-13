@@ -1,28 +1,12 @@
 
+#set layout.debug 1
+
 proc iota { fr to { in 1 } } {
     for { set res {} } { $fr <= $to } { incr fr $in } {lappend res $fr }
     set res
 }
 
 
-set ServoItems {
-    iIntegGain iFolErrorTmp iOutputCmdLim
-    iBigStepLim iPropGain iHomeOffset
-    iMaxAcc iInPosCounts iPosFeedback
-    iMaxVel iFrictionFeed iDeadFactor
-    iHomeAccSCur iPosCapChan iPWMScale
-    iIntegMode iFlagMode iHomeSpeed
-    iFolError iDerivGain iPSoftLimit
-    iHomeMaxAcc iAccelFeed iDecodeCtl
-    iFolWarning iRolloverRng iJogSpeed
-    iVelFeedback iMSoftLimit iMotorScale
-    iTriggerSpdS iHomeFlag iOutputInvrt
-    iTriggerType iMotorActive iFlagAddr
-    iHardware1T iHoldDecel iPFMDirInvrt
-    iOutputMode iInPosBand iJogCalcTime
-    iHomeTrig iErrDecel iHomeAccTime
-    iDeadSize iEncGateIndx iVelFeed
-}
 
 set DetentItems {
     MvDetents
@@ -44,60 +28,6 @@ set DetentItems {
 }
 
 set MoveItems {
-    FeedRate
-    AccSCur
-    ActualCts
-    Target
-    Brake
-
-    Desired
-    Commanded
-    Tol
-    DesiredDir
-    HomeAfter
-    LimNudge
-
-    HasLimits
-    HomeSpeed
-
-    ULimPos
-    PLimPos
-    MLimPos
-    HLimPos
-    Range
-    LastLimPos
-
-
-
-    HasCamLimits
-    SkipChecks
-    DAC
-
-    AccTime
-
-    HomeOff
-    HomePos
-
-    FlagSpeed
-    CommandedCts
-    HomeFlagTrig
-
-
-    HomeToULimit
-    HomeToPLimit
-    HomeToHLimit
-    HomeToMLimit
-    LimitFlip
-    EncoderEnbl
-    HomeToFlags
-    Actual
-    HasTrigger
-    PosCapture
-    Enc3rdCh
-    JogDistanceReg
-    BrakeSave
-    LimBuffer
-    IndexFRate
 }
 
 set ::LIVE {}
@@ -108,13 +38,13 @@ proc setlive { server w } {
 	set name [string range $var 1 end]
 
 	switch $op {
-	 add { puts "live add $name"
+	 add { #puts "live add $name"
 
 	    if { [set n [lsearch $::LIVE $name]] <= -1 } {
 		lappend ::LIVE $name
 	    }
 	 }
-	 del { puts "live del $name"
+	 del { #puts "live del $name"
 
 	    if { [set n [lsearch $::LIVE $name]] >  -1 } {
 		set ::LIVE [lreplace $::LIVE $n $n]
@@ -151,9 +81,6 @@ proc tweak { server cs ax } {
 	foreach name $::MoveItems {
 	    msg_subscribe $server $ax$name $ax$name
 	}
-	foreach name $::ServoItems {
-	    msg_subscribe $server $ax$name $ax$name
-	}
 	foreach name $::DetentItems {
 	    msg_subscribe $server $ax$name $ax$name
 	}
@@ -174,28 +101,129 @@ proc tweak { server cs ax } {
 	    -checkbutton.onvalue  add
 	    -checkbutton.offvalue del
 	}]
-	layout -in [toplevel .$ax] {
+
+	layout.macro @= { 
+		
+		set _n [lindex $spec 1]
+
+		msg_subscribe $server $ax$_n $ax$_n
+
+		set spec [lreplace $spec 1 1]
+		layout.replace checkbutton -text $_n  << -anchor w -variable _$ax$_n = $ax$_n >>
+	}
+
+
+	layout -in [toplevel .$ax] -subst {
 	    notebook {
 		page Move {
+
+			row { 
+			    -sticky news 
+
+			    $VarOptions
+			    set ax $ax	
+			    set server PMACBINO
+
+			  &  @= FeedRate
+			  &  @= AccSCur
+			  &  @= ActualCts
+			  &  @= Target
+			  &  @= Brake
+
+			  &  @= Desired
+			  &  @= Commanded
+			  &  @= Tol
+			  &  @= DesiredDir
+			  &  @= HomeAfter
+			  &  @= LimNudge
+
+			  &  @= HasLimits
+			  &  @= HomeSpeed
+
+			  &  @= ULimPos
+			  &  @= PLimPos
+			  &  @= MLimPos
+			  &  @= HLimPos
+			  &  @= Range
+			  &  @= LastLimPos
+			}
+
+		     	row { 
+			    -sticky news 
+
+			    $VarOptions
+			    set ax $ax	
+			    set server PMACBINO
+
+
+			  &  @= HasCamLimits
+			  &  @= SkipChecks
+			  &  @= DAC
+
+			  &  @= AccTime
+
+			  &  @= HomeOff
+			  &  @= HomePos
+
+			  &  @= FlagSpeed
+			  &  @= CommandedCts
+			  &  @= HomeFlagTrig
+
+			  &  @= EncoderEnbl
+			  &  @= HomeToFlags
+			  &  @= Actual
+			  &  @= HasTrigger
+			  &  @= PosCapture
+			  &  @= Enc3rdCh
+			  &  @= JogDistanceReg
+			  &  @= BrakeSave
+			  &  @= LimBuffer
+			  &  @= IndexFRate
+			}
+			row {
+			    -sticky news 
+
+			    $VarOptions
+			    set ax $ax	
+			    set server PMACBINO
+
+			  &  @= HomeToULimit
+			  &  @= HomeToPLimit
+			  &  @= HomeToHLimit
+			  &  @= HomeToMLimit
+			  &  @= LimitFlip
+			}
+		}
+		page Servo {
+		    set ax $ax	
+		    set server PMACBINO
+
 			-sticky news 
 
 		    $VarOptions
-		    [by3items $ax $::MoveItems]
+
+		    & @= iMotorActive	@= iMotorScale	@= iFlagAddr
+		    & @= iPropGain 	@= iHomeOffset	@= iMaxVel	@= iOutputCmdLim
+		    & @= iIntegGain 	@= iHomeSpeed	@= iMaxAcc	@= iBigStepLim 
+		    & @= iDerivGain 	@= iHomeMaxAcc	@= iInPosCounts	@= iDeadFactor
+		    & @= iIntegMode	@= iJogSpeed	@= iFrictionFeed @= iDeadSize
+		    & @= iVelFeed	@= iHomeAccSCur @= iHoldDecel
+		    & @= iAccelFeed 	@= iHomeAccTime	x x		@= iDecodeCtl
+		    & @= iInPosBand 	@= iPSoftLimit	@= iMSoftLimit
+		    & @= iFolError	@= iFolWarning 	@= iRolloverRng	
+		    & @= iVelFeedback	@= iPosFeedback
+		    #& @= iTriggerSpdS 	@= iHomeFlag 	@= iOutputInvrt
+		    #& @= iTriggerType 
+		    
 		}
 		[? { [info exists Wheels($ax)] } {
 		    page Detent {
 			    -sticky news 
 
 			$VarOptions
-			[by3items $ax $::DetentItems]
+			= XXX
 		    }
 		}]
-		page Servo {
-			-sticky news 
-
-		    $VarOptions
-		    [by3items $ax $::ServoItems]
-		}
 		page Names {
 			-sticky news 
 

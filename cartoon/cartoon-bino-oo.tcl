@@ -11,7 +11,7 @@ source ngon.tcl
 source canvas-oo.tcl
 source canvas-oo-msg.tcl
 
-msg_client LAMPBINO
+msg_client UUCABINO
 msg_client PMACBINO
      set s PMACBINO
 
@@ -111,11 +111,11 @@ namespace eval bino {
 	grating 1 -100 -150 -1 -1
 	grating 2  100 -150  1 -1
 
-	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill LAMPBINO:shutter@BeamColor,
+	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
 
-	csys LAMPBINO:stageAxisActual,0 0 calstage-x {
-	    csys 0 LAMPBINO:stageAxisActual,0 calstage-y {
-		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill LAMPBINO:shutter@BeamColor,
+	csys UUCABINO:stageAxisActual,0 0 calstage-x {
+	    csys 0 UUCABINO:stageAxisActual,0 calstage-y {
+		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:shutter@BeamColor,
 	    }
 	    rect  225 326 450 450 -fill grey85      -rot 45
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
@@ -161,14 +161,16 @@ if { 0 } {
 	# Guider 1
 	#
 	rect -270 0 40 300  -fill {} -outline black
-	rect -270 0 40 40   -fill {} -outline black
-	text -270 0 G1     
+	rect -270 PMACBINO:guide1X,0 40 40   -fill {} -outline black {
+	    text 0 0 G1     
+	}
 
 	# Guider 2
 	#
 	rect  270 0 40 300  -fill {} -outline black
-	rect  270 0 40 40   -fill {} -outline black
-	text  270 0 G2     -tag xxx
+	rect  270 PMACBINO:guide2X,0 40 40   -fill {} -outline black {
+	    text 0 0 G2
+	}
 
 	proc itemSelected { item here there args } {
 		variable ${item}Arm
@@ -220,9 +222,9 @@ if { $slot eq {} } { return }
 	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1  50 95 "
 	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2  50 95 "
 
-	msg_subscribe LAMPBINO henear          henear lamps
-	msg_subscribe LAMPBINO penray          penray lamps
-	msg_subscribe LAMPBINO incand          incand lamps
+	msg_subscribe UUCABINO henear          henear lamps
+	msg_subscribe UUCABINO penray          penray lamps
+	msg_subscribe UUCABINO incand          incand lamps
 
     }
 }

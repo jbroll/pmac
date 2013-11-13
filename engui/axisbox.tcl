@@ -220,7 +220,7 @@ proc axissub { server group axis } {
     msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }" {} {} $group
     msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"		{} {} $group
     msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1 {} $group
-    msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }    {} {} $group
+    msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }   .1 {} $group
     msg_subscribe $server ${axis}Name      ${axis}Name       { vformat %.3f }    {} {} $group
     msg_subscribe $server ${axis}Names     ${axis}Names      [list update-names $axis] {} {} $group
 

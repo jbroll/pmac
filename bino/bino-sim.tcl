@@ -296,3 +296,4 @@ proc ::bino::shutter1LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shut
 proc ::bino::shutter1SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter1 {*}$args }
 proc ::bino::shutter2LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shutter2 {*}$args }
 proc ::bino::shutter2SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter2 {*}$args }
+

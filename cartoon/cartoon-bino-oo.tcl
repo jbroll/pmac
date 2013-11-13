@@ -2,11 +2,15 @@
 #
 package require Tk
 
+set src /data/mmti/src/pmac/bino
+
 source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source 2d.tcl
 source ngon.tcl
+
+set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]]
 
 source canvas-oo.tcl
 source canvas-oo-msg.tcl
@@ -145,30 +149,32 @@ namespace eval bino {
 
 
 
-if { 0 } {
-	csys 0 200 focalplane {
-	    #rect 0 0 150 150   -fill {} -outline black
+if { 1 } {
+	csys 0 0 focalplane {
+	    rect 0 0 200 210   -fill {} -outline black
+
+	    poly 0 0 $ledStalk -scale 1 -fill green
 
 	    rect PMACBINO:wfsXPos,0 PMACBINO:wfsYPos,-50 25 25 -fill {} -outline black {
 		text 0 0 WFS     -fill black
 	    }
 
-	    text 0 50 SOG      -fill black
-	    rect 0 50 25 25    -fill {} -outline black
+#	    text 0 50 SOG      -fill black
+#	    rect 0 50 25 25    -fill {} -outline black
         }
 }
 
 	# Guider 1
 	#
 	rect -270 0 40 300  -fill {} -outline black
-	rect -270 PMACBINO:guide1X,0 40 40   -fill {} -outline black {
+	rect -270 PMACBINO:guide1XPos,0 40 40   -fill {} -outline black {
 	    text 0 0 G1     
 	}
 
 	# Guider 2
 	#
 	rect  270 0 40 300  -fill {} -outline black
-	rect  270 PMACBINO:guide2X,0 40 40   -fill {} -outline black {
+	rect  270 PMACBINO:guide2XPos,0 40 40   -fill {} -outline black {
 	    text 0 0 G2
 	}
 

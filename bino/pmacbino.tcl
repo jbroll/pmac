@@ -25,14 +25,14 @@ source $top/mmirs/shim.tcl
 proc // { args } {}
 
 proc bino-Ok? {} {
-    #if { !$::bino::Save2Move } { error "Safe2Move not set?" }
+    if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
     if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
 }
 
 #
 # Environment
 #
-if { $::env(HOST) eq "chomp" } {
+if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     set pmac pmacbinoA
 } else {
     set pmac pmacmmirs

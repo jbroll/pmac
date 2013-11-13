@@ -7,9 +7,11 @@ proc transform-check { setup cname { file {} } } {
 	    set ::${setup}::trans($cname,file) $file
 	}
 
+	set ::${setup}::trans($cname,file) $file
+
 	set ::${setup}::trans($cname,fwd)   [transform-from-starbase [set ::${setup}::trans($cname,file)]]
 	set ::${setup}::trans($cname,rev)   [inverse [set ::${setup}::trans($cname,fwd)]]
-	set ::${setup}::trans($cname,mtime) [file mtime $::env(MMTIETC)/$setup/$cname.transform]
+	set ::${setup}::trans($cname,mtime) [file mtime [set ::${setup}::trans($cname,file)]]
     }
 }
 

@@ -1,18 +1,16 @@
 
-    #set ledStalk [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]
-    set ledStalk {}
-
+    set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]]
 
     proc abs-inc { setup axis pos type } {
 	switch $type {
 	 Abs { return $pos }
-	 Inc { return [expr [set ::${setup}::${axis}Pos] + $pos] }
+	 Inc { return [expr [set ::${setup}::${axis}] + $pos] }
 	}
     }
 
     proc exclude-zone { x0 y0 x1 y1 poly } {
-	if { [math::geometry::polylinesIntersect [list [list $x0 $y0] [list $x1 $y1]] $poly] } {
-	    error "wfs moves through led stalk zone!!" 
+	if { [math::geometry::polylinesIntersect [list $x0 $y0 $x1 $y1] $poly] } {
+	    error "wfs moves out of patrol region!!"
 	}
     }
 
@@ -20,16 +18,14 @@
 	bino-Ok?
 
 	switch $where {
-	 home {
-	    if { !$::bino::wfsYHomed || $::bino::wfsYActual > 2 } {
-			 set ::bino::wfsXHomeToPLimit 0
-	    } else     { set ::bino::wfsXHomeToPLimit 1 }
-	 }
 	 default { if { !$::bino::wfsYHomed } { error "cannot move wfsX : wfsY not homed" } }
 	}
 
-	exclude-zone $::bino::wfsXPos               $::bino::wfsYPos	\
-	        [abs-inc bino wfsX $where $type] $::bino::wfsYPos $::ledStalk 
+	foreach { xpos ypos } [transform-apply bino wfs rev [list [abs-inc bino wfsXActual $where $type] $::bino::wfsYActual]] break
+
+	puts "move to $xpos $ypos"
+
+	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsX $where $wait $type
     }
@@ -39,15 +35,18 @@
 
 	switch $where {
 	 home {
-	    if { !$::bino::wfsXHomed || $::bino::wfsXActual > 2 } {
-			 set ::bino::wfsYHomeToPLimit 0
-	    } else     { set ::bino::wfsYHomeToPLimit 1 }
+             if { !$::bino::wfsXHomed || $::bino::wfsXHomed && $::bino::wfsXActual < 0 } {
+                        set ::bino::wfsXHomeToPLimit 0
+             } else   { set ::bino::wfsXHomeToPLimit 1 }
 	 }
 	 default { if { !$::bino::wfsXHomed } { error "cannot move wfsY : wfsX not homed" } }
 	}
 
-	exclude-zone $::bino::wfsXPos      $::bino::wfsYPos		\
-		     $::bino::wfsXPos [abs-inc bino wfsY $where $type] $::ledStalk 
+	foreach { xpos ypos } [transform-apply bino wfs rev [list $::bino::wfsXActual [abs-inc bino wfsYActual $where $type]]] break
+
+	puts "move to $xpos $ypos"
+
+	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsY $where $wait $type
     }
@@ -56,7 +55,26 @@
 	bino-Ok?
 
 	exclude-zone $::bino::wfsXPos             $::bino::wfsYPos \
-	            [abs-inc bino wfsX $x $type] [abs-inc bino wfsY $y $type] $::ledStalk 
+	            [abs-inc bino wfsXPos $x $type] [abs-inc bino wfsYPos $y $type] $::ledStalk 
 
 	shim:next wfs $x $y $wait $type
+    }
+
+    msg_srvcoro PMACBINO wfs-led { where } {
+	switch $where {
+	 enter {
+	    pmac::cs-try bino wfs {
+		wfs 107.000 -105
+		wfs 107.000 -135.4
+		wfs 101.375 -135.4
+	    }
+	 }
+	 leave {
+	    pmac::cs-try bino wfs {
+		wfs 101.375 -135.4
+		wfs 107.000 -135.4
+		wfs 107.000 -105
+	    }
+	 }
+	}
     }

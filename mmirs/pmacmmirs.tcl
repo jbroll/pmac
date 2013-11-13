@@ -36,7 +36,8 @@ catch {
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac
-  set EStopErrorState 1
+
+  set ::mmirs::EStopErrorState 1
 
     # Backwards compatible interface just calls entries in the standard msg interface.
     #

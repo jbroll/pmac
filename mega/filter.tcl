@@ -3,6 +3,8 @@ source $top/mmirs/wheelpair.tcl
 
     wheelpair mega PMACMEGA filter { top bot }
 
+
+    msg_publish PMACMEGA gblk      gblk 			; # set if gblk in optical path - analgous to gvalid
     msg_publish PMACMEGA  fltnname [msg_published PMACMEGA filterName]
     msg_publish PMACMEGA tfltnname [msg_published PMACMEGA topName]
     msg_publish PMACMEGA bfltnname [msg_published PMACMEGA botName]
@@ -14,11 +16,20 @@ source $top/mmirs/wheelpair.tcl
 
     trace add variable [msg_published PMACMEGA topBusy] write "lookup-flt t topWheel ::mega::topWheelSlot"
     trace add variable [msg_published PMACMEGA botBusy] write "lookup-flt b botWheel ::mega::botWheelSlot"
+    trace add variable [msg_published PMACMEGA filterName] write filter-gvalid
 
     msg_publish PMACMEGA tfltid    tfltid
     msg_publish PMACMEGA bfltid    bfltid
     msg_publish PMACMEGA tfltser   tfltser
     msg_publish PMACMEGA bfltser   bfltser
+
+    proc filter-gvalid { name indx op } {
+	#puts "gblk: $::gblk filterName: $::mega::filterName"
+        #puts "gblk index [string first gblk $::mega::filterName]" 
+        set ::gblk [expr { [string first gblk $::mega::filterName] >= 0 } ]
+    }
+
+    filter-gvalid init  {} {}
 
     proc lookup-flt { which axis slot name indx op } {
 	upvar $name busy
@@ -50,7 +61,13 @@ source $top/mmirs/wheelpair.tcl
 	after  1000
 
 	set cs {}
+	set fdirtyt 0; set fdirtyb 0
+	if { $::mega::IndicesTainted } {
+		set fdirtyt 1
+		set fdirtyb 1
+	}
 	if { $top } {
+	    set fdirtyt 1
 	    starbase_new NIKT { NAME pos }
 	    starbase_new SERT { NAME pos }
 	    starbase_new ID_T { NAME pos }
@@ -58,6 +75,7 @@ source $top/mmirs/wheelpair.tcl
 	}
 
 	if { $bot } {
+	    set fdirtyb 1
 	    starbase_new NIKB { NAME pos }
 	    starbase_new SERB { NAME pos }
 	    starbase_new ID_B { NAME pos }
@@ -118,13 +136,16 @@ source $top/mmirs/wheelpair.tcl
 	    starbase_write SERT /data/mmti/etc/mega/topWheel_ser.tab
 	    starbase_write ID_T /data/mmti/etc/mega/topWheel_flt.tab
 	    starbase_write NIKT /data/mmti/etc/mega/topWheel_nick.tab
+	    set fdirtyt 0
 	}
 
 	if { $bot } {
 	    starbase_write SERB /data/mmti/etc/mega/botWheel_ser.tab
 	    starbase_write ID_B /data/mmti/etc/mega/botWheel_flt.tab
 	    starbase_write NIKB /data/mmti/etc/mega/botWheel_nick.tab
+	    set fdirtyb 0
 	}
 
-    }
+    	set ::mega::IndicesTainted [expr $fdirtyt + $fdirtyb ]
+}
 

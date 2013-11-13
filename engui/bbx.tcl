@@ -298,7 +298,8 @@ layout -in . -subst {
 	    & @ { }
 	    & x x x row {
 		& ! Shutter -background UUCABINO:shutter@OnOffColors,red ! HeNeAr -background UUCABINO:henear@OnOffColors,red 
-		& ! Penray  -background  UUCABINO:penray@OnOffColors,red ! Incand -background UUCABINO:incand@OnOffColors,red }
+		& ! Penray  -background  UUCABINO:penray@OnOffColors,red ! Incand -background UUCABINO:incand@OnOffColors,red
+		}
 		& @ { }
 
 	   & @ { }
@@ -316,7 +317,7 @@ layout -in . -subst {
 	    }
 	}
 
-	page UUCA { [uuca-gui] }
+	page UUCA  { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
     }
 
@@ -324,6 +325,8 @@ layout -in . -subst {
 	  & x   = reply }
     & @ .hint Status -width 40 - - -
 }
+
+uuca-gui-init
 
 hints .hint
 
@@ -423,6 +426,7 @@ bind $::cmd <KeyPress-Return> {
     }
 
 
+
 cordsub PMACBINO XX mask		Arm Elev
 cordsub PMACBINO XX filter		Arm Elev
 cordsub PMACBINO XX grating1		Arm Tilt
@@ -480,9 +484,6 @@ msg_subscribe POWSBINO MezBoard      MezBoard     	"vformat %.1f"
 msg_subscribe POWSBINO PMAC          PMAC         	"vformat %.1f"
 msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
 msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
-
-
-uuca-gui-init
 
 
 

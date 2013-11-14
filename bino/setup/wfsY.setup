@@ -1,6 +1,6 @@
 
 pmac::axdef wfsY {
-    var wfsYScale [format %.3f [expr 327680/6.0]]
+    var wfsYScale [format %.3f [expr 32768/6.0]]
 }
 
 

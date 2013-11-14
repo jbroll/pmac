@@ -51,6 +51,9 @@ Mask
 
 	Still appears to need o0 to get things going?
 
+	&2#22o0
+	&2#9 o0
+
     When homing arm elev brake is on?
 
 wfs
@@ -66,6 +69,10 @@ wfs
 
     XY - Brake control PWM bits not working. !! Need SafeToMove
 
+	+limit @ ~95.9 
+	Stalk bump at -87.8
+
+
 filter changer
 	Pins on cyclinder A not mapped correctly in software?
 
@@ -77,6 +84,8 @@ guide1
 	X	 7
 	Focus	 8
 
+	./bino set guide1XAmpEnbl 1
+
 guide2
 	X	19
 	Focus	20
@@ -85,9 +94,11 @@ guide2
 	john@chomp : ./bino set guide2FocusiPropGain 1000000
 	john@chomp : ./bino set guide2FocusFeedRate 1
 
+	./bino set guide2XAmpEnbl 1
+
 guideS
     X	CS 10 Motor 23
 
-    Cable for encoder not working?
+	./bino set guideSXAmpEnbl 1
 
 

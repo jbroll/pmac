@@ -18,14 +18,29 @@
 	bino-Ok?
 
 	switch $where {
-	 default { if { !$::bino::wfsYHomed } { error "cannot move wfsX : wfsY not homed" } }
+	 home {
+             if { !$::bino::wfsYHomed || $::bino::wfsYHomed && $::bino::wfsYActual < 0 } {
+                        set ::bino::wfsXHomeToPLimit 0
+             } else   { set ::bino::wfsXHomeToPLimit 1 }
+
+	     shim:next wfsX $where $wait $type
+	     return
+	 }
+	 default { if { !$::bino::wfsXHomed } { error "cannot move wfsY : wfsX not homed" } }
+	}
+
+	switch $where {
+	 home {
+	     shim:next wfsX $where $wait $type
+	     return
+	 }
 	}
 
 	foreach { xpos ypos } [transform-apply bino wfs rev [list [abs-inc bino wfsXActual $where $type] $::bino::wfsYActual]] break
 
 	puts "move to $xpos $ypos"
 
-	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
+#	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsX $where $wait $type
     }
@@ -35,9 +50,12 @@
 
 	switch $where {
 	 home {
-             if { !$::bino::wfsXHomed || $::bino::wfsXHomed && $::bino::wfsXActual < 0 } {
-                        set ::bino::wfsXHomeToPLimit 0
-             } else   { set ::bino::wfsXHomeToPLimit 1 }
+             if { !$::bino::wfsXHomed || $::bino::wfsXHomed && $::bino::wfsXActual > 10 } {
+                        set ::bino::wfsYHomeToPLimit 0
+             } else   { set ::bino::wfsYHomeToPLimit 1 }
+
+	     shim:next wfsY $where $wait $type
+	     return
 	 }
 	 default { if { !$::bino::wfsXHomed } { error "cannot move wfsY : wfsX not homed" } }
 	}
@@ -46,7 +64,7 @@
 
 	puts "move to $xpos $ypos"
 
-	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
+#	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsY $where $wait $type
     }
@@ -57,6 +75,7 @@
 	exclude-zone $::bino::wfsXPos             $::bino::wfsYPos \
 	            [abs-inc bino wfsXPos $x $type] [abs-inc bino wfsYPos $y $type] $::ledStalk 
 
+	puts "shim:next wfs $x $y $wait $type"
 	shim:next wfs $x $y $wait $type
     }
 

@@ -5,8 +5,8 @@ mar30a
 NAME	BASIS
 ----	-----
 angle	   0
-sx	   1
-sy	   1
-tx	-139
-ty	-106
+sx	  -1
+sy	  -1
+tx	 139
+ty	 106
 zoom	   1

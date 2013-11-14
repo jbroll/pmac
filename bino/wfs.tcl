@@ -38,9 +38,7 @@
 
 	foreach { xpos ypos } [transform-apply bino wfs rev [list [abs-inc bino wfsXActual $where $type] $::bino::wfsYActual]] break
 
-	puts "move to $xpos $ypos"
-
-#	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
+	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsX $where $wait $type
     }
@@ -62,9 +60,7 @@
 
 	foreach { xpos ypos } [transform-apply bino wfs rev [list $::bino::wfsXActual [abs-inc bino wfsYActual $where $type]]] break
 
-	puts "move to $xpos $ypos"
-
-#	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
+	exclude-zone $::bino::wfsXPos $::bino::wfsYPos $xpos $ypos $::ledStalk 
 
 	shim:next wfsY $where $wait $type
     }

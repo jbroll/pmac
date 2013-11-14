@@ -24,7 +24,6 @@ proc go { server axis args } {
 }
 proc inc { server axis dir args } {
     if { [string trim [set ::Inc$axis]] ne {} } {
-	puts [expr $dir*[set ::Inc$axis]]
 	msg_cmd $server "$axis [expr $dir*[set ::Inc$axis]] Inc" 240000
     }
 }

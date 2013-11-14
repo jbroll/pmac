@@ -38,6 +38,12 @@ proc ::bino::sim-setall { g name indx op } {
 		+ [set ::bino::grating${g}slot2PinsAreLocked] *  4	\
 		+ [set ::bino::grating${g}slot3PinsAreLocked] * 16	\
 		+ [set ::bino::grating${g}slot4PinsAreLocked] * 64]
+
+    set ::bino::grating${g}AllPinsAreUnLocked [expr			\
+		  [set ::bino::grating${g}slot1PinsAreUnLocked] *  1	\
+		+ [set ::bino::grating${g}slot2PinsAreUnLocked] *  4	\
+		+ [set ::bino::grating${g}slot3PinsAreUnLocked] * 16	\
+		+ [set ::bino::grating${g}slot4PinsAreUnLocked] * 64]
 }
 
 proc ::bino::sim-setpin { slot type name indx op } {

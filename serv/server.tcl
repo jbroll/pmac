@@ -183,7 +183,9 @@ proc ::pmac::server { option setup server pmac } {
 	    lappend ::auto_path /data/mmti/tcl $::top/pmacio/lib
 	    package require recv
 
-	    load   /data/mmti/lib/libtclsignal.so
+	    if { [catch { load   /data/mmti/lib/libtclsignal.so } reply] } {
+		puts "error loading libtclsignal.so: $reply"
+	    }
 	}
     }
     switch $option {

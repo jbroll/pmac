@@ -1,6 +1,7 @@
 #!/usr/bin/env tclkit8.6
 #
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
+lappend auto_path /Users/john/lib/tcllib-1.15/modules
 
 set top ..
 

@@ -13,7 +13,7 @@ source ngon.tcl
 set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]]
 
 source canvas-oo.tcl
-source canvas-oo-msg.tcl
+source canvas-msg.tcl
 
 msg_client UUCABINO
 msg_client PMACBINO
@@ -49,9 +49,9 @@ array set  BallColors { grey85 {} {} {} yellow black pink black orange black def
 array set  MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
 
 namespace eval bino {
-    source stack-oo.tcl
+    source stack.tcl
 
-    set bino [canvas-oo-msg create bino [canvas .c -width 600 -height 800]]
+    set bino [canvas-msg create bino [canvas .c -width 600 -height 800]]
     grid  .c
 
     set ::ActiveColors  { orange grey20 }

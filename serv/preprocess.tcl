@@ -247,6 +247,12 @@ namespace eval preprocess {
 			    [lsearch $::AllCoords $cName]]]
 
 		    foreach {mName mNumber} $motors {
+			    set fullName $cName$mName
+
+			    lappend runList "ChekDesiredProg $fullName"
+		    }
+
+		    foreach {mName mNumber} $motors {
 
 			    set fullName $cName$mName
 

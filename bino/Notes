@@ -51,8 +51,9 @@ Mask
 
 	Still appears to need o0 to get things going?
 
-	&2#22o0
-	&2#9 o0
+	&2#22o0		<-- Clears amp fault on Arm
+
+	Brake not releasing on home elevator.
 
     When homing arm elev brake is on?
 

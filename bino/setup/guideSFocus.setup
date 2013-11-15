@@ -11,16 +11,21 @@ pmac::axset guideSFocus {
 	iFolError   =   32000
 	iInPosBand  =    2000
 
-	iPropGain   =   20000
+	iPropGain   =  500000
 	iDerivGain  =     200
 	iVelFeed    =     200
 	iIntegGain  =    2000
 
-	AccTime     =      75
+	iHomeAccTime=	  100
+	iHomeAccSCur=	   50
+
+	AccTime     =      50
 	AccSCur     =      25
-	FeedRate    =       6
+	FeedRate    =       1
 
 	HomeOff     =       1
 	HomeSpeed   =       1
 	LimNudge    =       1
+
+	iDecodeCtl  =	    3
 }

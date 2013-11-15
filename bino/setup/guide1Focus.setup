@@ -1,6 +1,6 @@
 
 pmac::axdef guide1Focus {
-    var guide1FocusScale [format %.3f [expr 2048*28.44/0.5]]
+    var guide1FocusScale [format %.3f [expr 5.681906 * 1000 * 17.6]]
 }
 
 
@@ -14,16 +14,21 @@ pmac::axset guide1Focus {
 	iFolError   =   32000
 	iInPosBand  =    2000
 
-	iPropGain   =  200000
+	iPropGain   =  500000
 	iDerivGain  =     200
 	iVelFeed    =     200
 	iIntegGain  =    2000
 
-	AccTime     =      75
-	AccSCur     =      25
-	FeedRate    =     0.5
+        iHomeAccTime=     100
+        iHomeAccSCur=      50
+
+	AccTime     =     100
+	AccSCur     =      50
+	FeedRate    =       1
 
 	HomeOff     =       1
-	HomeSpeed   =      0.5 
+	HomeSpeed   =       1 
 	LimNudge    =       1
+
+	iDecodeCtl  =       3
 }

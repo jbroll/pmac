@@ -118,6 +118,7 @@ defn func ChekDesired {Axis} {
 	if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software PLimit
 	  if ( [${Axis}PLimPos] > [${Axis}MLimPos] ) 			; Brian suggested this code!!
 	    if ([${Axis}Desired] > [${Axis}PLimPos])			; Plimit in bounds
+
 		[ProgError [${Axis}Coord] [ErrMoveRange]]
 	    endif
 	  else

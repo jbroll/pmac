@@ -118,11 +118,15 @@ proc ::pmac::program {} {
 
 	proc ::updatepos { setup cs actual1 actual2 axes args } {
 	    try {
-		set $actual1 [format %.3f [set $actual1]]
-		set $actual2 [format %.3f [set $actual2]]
-
 		set xpos [set $actual1]
 		set ypos [set $actual2]
+
+		if { $xpos == "" || $ypos == "" } {
+		    return
+		}
+
+		set $actual1 [format %.3f $xpos]
+		set $actual2 [format %.3f $ypos]
 
 		foreach { xpos ypos } [transform-apply $setup $cs rev [list $xpos $ypos]] break
 

@@ -6,6 +6,16 @@
  export S=PMACBINO
 
 case $x in
+    prog)
+	if [ "$1" != "" ] ; then
+	   ./pmacbino.tcl -code | mawk "/$1.*$2/,/close/ { print \$0 }" | ../pmacio/pmacio pmacbinoA
+	else
+	    ./pmacbino.tcl -program
+
+	fi
+
+
+	;;
     lst) msglst $S $*	;;
     set)
 	if [ "$2" = "" ] ; then

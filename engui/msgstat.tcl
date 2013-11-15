@@ -7,11 +7,14 @@ set msg_stat(Down+)	pink
 set msg_stat(Hung+)	paleyellow
 
 proc updateserverstat { w label var index op } {
+
     upvar $var S
 
     set l [string length $label]
 
     set width [$w cget -width]
+
+    puts "; server state: $S(connection)"
 
     $w configure 										\
 	    -text [format %.${width}s [format "%-[expr $width-5]s %s" $label $S(connection)]] 	\
@@ -21,6 +24,7 @@ proc updateserverstat { w label var index op } {
 
 proc msg_stat { w server label command { width 15 } { timeout 5000 } { updaterate 10000 }  } {
     set server [string toupper $server]
+    puts -nonewline "msg_stat: server is $server"
     upvar #0 $server S
 
     if { ![info exists ::$server] } {

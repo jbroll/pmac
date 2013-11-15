@@ -24,6 +24,8 @@ source logstail.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
+source srvui.tcl    ;# for Start/Stop notebook page
+
 set Safe2MoveColors { red green }
 set OnOffColors     { red green }
 
@@ -318,6 +320,7 @@ layout -in . -subst {
 
 	page UUCA { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
+	page {Start/Stop}     { [srvinit-ui] }
     }
 
     & row { @ > = ::cmd command -width 40
@@ -481,6 +484,9 @@ msg_subscribe POWSBINO PMAC          PMAC         	"vformat %.1f"
 msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
 msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
 
+# SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
+# Global variable UUCABINO exists : cannot open client connection
+# to appear in bbxbino.log.
 
 uuca-gui-init
 

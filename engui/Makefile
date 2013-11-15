@@ -9,7 +9,16 @@ mmx: mmx.tcl
 	xinc mmx.tcl > mmx
 	chmod +x mmx
 
-bbx: bbx.tcl
+bbx: bbx.tcl \
+     uuca-gui.tcl \
+     msgstat.tcl \
+     tweak.tcl \
+     axisbox.tcl \
+     debug.tcl \
+     estop.tcl \
+     actions.tcl \
+     logstail.tcl \
+     srvui.tcl 
 	xinc bbx.tcl > bbx
 	chmod +x bbx
 

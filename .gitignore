@@ -7,6 +7,8 @@ mega/megacam.tcl-junk
 mega/pmacmega
 mmirs/mmirs-sources.tcl
 
+mmirs/CVS
+
 engui/mmx
 engui/mcx
 engui/bbx
@@ -19,10 +21,17 @@ cartoon/cartoon-mega
 cartoon/cartoon-bino
 cartoon/cartoon-mmirs
 cartoon/cartoon-nirmos
+cartoon/*-oo
+
+BOZO*
+*gnud*
+*/*gnud*
 
 junk/
-  mega/junk/
   bino/junk/
  mmirs/junk/
 nirmos/junk/
-
+engui/junk/
+cartoon/junk/
+pmacio/junk/
+serv/junk/

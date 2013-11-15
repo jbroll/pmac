@@ -210,7 +210,7 @@ layout -in . -subst {
 			@ ::match {Program Match} @ {    } [estop PMACBINO]
 			@ ::wEncOK EncOK 
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
-			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,red
+			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink
 	& @ {}
     }
 

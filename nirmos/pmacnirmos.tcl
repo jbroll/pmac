@@ -1,6 +1,8 @@
-#!/bin/env tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 set top ..
+
+lappend auto_path /Users/john/lib/tcllib-1.15/modules
 
 source $top/serv/server.tcl
 source $top/nirmos/nirmos.conf

@@ -2,7 +2,7 @@
     #
     changer create ::bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state	\
 	    -axes 	 { maskArm maskElev }						\
-	    -subpins   { null { {} 3 } }
+	    -subpins   { null { {} 0 3 } }
 
 
     msg_srvcoro PMACBINO mask-changer { args } { ::bino::mask-changer {*}$args }
@@ -13,8 +13,8 @@
     proc ::mask-check    { args  } { error "cannot move mask axes together" }
 
     shim maskArm-check { where args } {
-	if { $::bino::maskPinsAreLocked || !$::bino::maskPinsAreUnLocked } {
-	    error "cannot move mask arm when pins are locked"
+	if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
+	    error "cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
 	}
 
 	shim:next maskArm-check $where {*}$args
@@ -58,7 +58,7 @@
     }
 
     shim maskElev-check { where args } {
-	if { !$::bino::maskPinsAreLocked || $::bino::maskPinsAreUnLocked } {
+    if { $::bino::maskPinsAreLocked < 3 || $::bino::maskPinsAreUnLocked > 0 } {
 	    error "cannot move mask elevator when pins are unlocked"
 	}
 

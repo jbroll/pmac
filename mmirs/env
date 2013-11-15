@@ -1,0 +1,16 @@
+
+export runlib=/data/mmti/src/ccdacq/lib/runlib
+
+export MMTIETC=/data/mmti/etc
+export MSGINIT=.
+
+export PATH=/home/john/bin:$PATH
+export HOST=`hostname`
+
+export PMACMMIRS=.:2347
+export POWSMMIRS=.:1232
+export DETECTOR=.:4556
+export MAGMBCR=.:4545
+
+export Location=mag
+

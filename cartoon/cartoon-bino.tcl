@@ -2,16 +2,20 @@
 #
 package require Tk
 
+set src /data/mmti/src/pmac/bino
+
 source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 source 2d.tcl
 source ngon.tcl
 
-source canvas-oo.tcl
-source canvas-oo-msg.tcl
+set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]]
 
-msg_client LAMPBINO
+source canvas-oo.tcl
+source canvas-msg.tcl
+
+msg_client UUCABINO
 msg_client PMACBINO
      set s PMACBINO
 
@@ -45,9 +49,9 @@ array set  BallColors { grey85 {} {} {} yellow black pink black orange black def
 array set  MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
 
 namespace eval bino {
-    source stack-oo.tcl
+    source stack.tcl
 
-    set bino [canvas-oo-msg create bino [canvas .c -width 600 -height 800]]
+    set bino [canvas-msg create bino [canvas .c -width 600 -height 800]]
     grid  .c
 
     set ::ActiveColors  { orange grey20 }
@@ -111,11 +115,11 @@ namespace eval bino {
 	grating 1 -100 -150 -1 -1
 	grating 2  100 -150  1 -1
 
-	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill LAMPBINO:shutter@BeamColor,
+	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
 
-	csys LAMPBINO:stageAxisActual,0 0 calstage-x {
-	    csys 0 LAMPBINO:stageAxisActual,0 calstage-y {
-		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill LAMPBINO:shutter@BeamColor,
+	csys UUCABINO:stageAxisActual,0 0 calstage-x {
+	    csys 0 UUCABINO:stageAxisActual,0 calstage-y {
+		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:shutter@BeamColor,
 	    }
 	    rect  225 326 450 450 -fill grey85      -rot 45
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
@@ -145,30 +149,34 @@ namespace eval bino {
 
 
 
-if { 0 } {
-	csys 0 200 focalplane {
-	    #rect 0 0 150 150   -fill {} -outline black
+if { 1 } {
+	csys 0 0 focalplane {
+	    rect 0 0 200 210   -fill {} -outline black
+
+	    poly 0 0 $ledStalk -scale 1 -fill green
 
 	    rect PMACBINO:wfsXPos,0 PMACBINO:wfsYPos,-50 25 25 -fill {} -outline black {
 		text 0 0 WFS     -fill black
 	    }
 
-	    text 0 50 SOG      -fill black
-	    rect 0 50 25 25    -fill {} -outline black
+#	    text 0 50 SOG      -fill black
+#	    rect 0 50 25 25    -fill {} -outline black
         }
 }
 
 	# Guider 1
 	#
 	rect -270 0 40 300  -fill {} -outline black
-	rect -270 0 40 40   -fill {} -outline black
-	text -270 0 G1     
+	rect -270 PMACBINO:guide1XPos,0 40 40   -fill {} -outline black {
+	    text 0 0 G1     
+	}
 
 	# Guider 2
 	#
 	rect  270 0 40 300  -fill {} -outline black
-	rect  270 0 40 40   -fill {} -outline black
-	text  270 0 G2     -tag xxx
+	rect  270 PMACBINO:guide2XPos,0 40 40   -fill {} -outline black {
+	    text 0 0 G2
+	}
 
 	proc itemSelected { item here there args } {
 		variable ${item}Arm
@@ -220,9 +228,9 @@ if { $slot eq {} } { return }
 	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1  50 95 "
 	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2  50 95 "
 
-	msg_subscribe LAMPBINO henear          henear lamps
-	msg_subscribe LAMPBINO penray          penray lamps
-	msg_subscribe LAMPBINO incand          incand lamps
+	msg_subscribe UUCABINO henear          henear lamps
+	msg_subscribe UUCABINO penray          penray lamps
+	msg_subscribe UUCABINO incand          incand lamps
 
     }
 }

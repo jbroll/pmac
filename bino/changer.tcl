@@ -122,14 +122,14 @@ oo::class create changer {
 	    set ${prefix}${which}PinsUnLock 0
 	    set ${prefix}${which}PinsLock   1
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueUnlocked }	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueLocked }	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $valueLocked } 	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $valueUnLocked } 	\
 		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
-		error "pins lock timeout"
+		error "pins lock timeout : should be $valueLocked : [set ${prefix}${which}PinsAreLocked]"
 	    } else {
 		after cancel $timer
 	    }
@@ -146,11 +146,11 @@ oo::class create changer {
 	    set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueUnlocked } 	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueUnLocked } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
-		error "pins unlock timeout"
+		error "pins unlock timeout : should be $valueUnLocked : [set ${prefix}${which}PinsAreUnLocked]"
 	    } else {
 		after cancel $timer
 	    }

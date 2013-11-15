@@ -9,7 +9,7 @@ source 2d.tcl
 source ngon.tcl
 
 source canvas-oo.tcl
-source canvas-oo-msg.tcl
+source canvas-msg.tcl
 
 
 set ::env(PMACNIRMOS) .:3422
@@ -19,10 +19,10 @@ msg_client PMACNIRMOS
 
 
 namespace eval nirmos {
-    source wheel-oo.tcl
-    source stack-oo.tcl
+    source wheel.tcl
+    source stack.tcl
 
-    set nirm [canvas-oo-msg create nirm [canvas .c -width 600 -height 750]	\
+    set nirm [canvas-msg create nirm [canvas .c -width 600 -height 750]	\
 		[list [transforms [scale 1.4 1.4] [translate -120 -150]]]]
     grid  .c
 
@@ -37,7 +37,7 @@ namespace eval nirmos {
 
 
     nirm csys 0 0 page {
-	stack masks 0 130 -0.8 1 
+	stack masks 0 130 -0.8 1 19
 
 	csys 50 0 maskArmCS -scale { -1 1 } -in masks {
 	    set maskArm [oval PMACNIRMOS:maskArmActual,0 0 10 10 -fill pink -scale { -1 1 }]

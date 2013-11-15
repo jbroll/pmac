@@ -27,6 +27,7 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 source srvui.tcl    ;# for Start/Stop notebook page
 
 set Safe2MoveColors { red green }
+set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
 
 
@@ -53,8 +54,6 @@ font create title -size 10 -weight bold
 
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
-	msg_cmd POWSBINO "pwbrs232   on" 	; after  4000 "set ::wait 1" ; vwait ::wait
-
 	mcu ECY
 
 	msg_cmd POWSBINO "pwrdrive   on"
@@ -62,7 +61,15 @@ font create title -size 10 -weight bold
 
 source /data/mmti/src/msg/msg.tcl
 
-msg_client PMACBINO
+set ::LIVE {}
+
+proc reconnect {} {
+    foreach item $::LIVE {
+	msg_cmd PMACBINO "live add $item"
+    }
+}
+
+msg_client PMACBINO reconnect
 msg_client UUCABINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	
@@ -199,7 +206,11 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >> @ ::match {Program Match} @ {    } [estop PMACBINO] @ ::wEncOK EncOK ! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >>
+			@ ::match {Program Match} @ {    } [estop PMACBINO]
+			@ ::wEncOK EncOK 
+			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
+			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,red
 	& @ {}
     }
 
@@ -300,7 +311,8 @@ layout -in . -subst {
 	    & @ { }
 	    & x x x row {
 		& ! Shutter -background UUCABINO:shutter@OnOffColors,red ! HeNeAr -background UUCABINO:henear@OnOffColors,red 
-		& ! Penray  -background  UUCABINO:penray@OnOffColors,red ! Incand -background UUCABINO:incand@OnOffColors,red }
+		& ! Penray  -background  UUCABINO:penray@OnOffColors,red ! Incand -background UUCABINO:incand@OnOffColors,red
+		}
 		& @ { }
 
 	   & @ { }
@@ -318,7 +330,7 @@ layout -in . -subst {
 	    }
 	}
 
-	page UUCA { [uuca-gui] }
+	page UUCA  { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
 	page {Start/Stop}     { [srvinit-ui] }
     }
@@ -327,6 +339,8 @@ layout -in . -subst {
 	  & x   = reply }
     & @ .hint Status -width 40 - - -
 }
+
+uuca-gui-init
 
 hints .hint
 
@@ -426,6 +440,7 @@ bind $::cmd <KeyPress-Return> {
     }
 
 
+
 cordsub PMACBINO XX mask		Arm Elev
 cordsub PMACBINO XX filter		Arm Elev
 cordsub PMACBINO XX grating1		Arm Tilt
@@ -487,9 +502,6 @@ msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # Global variable UUCABINO exists : cannot open client connection
 # to appear in bbxbino.log.
-
-uuca-gui-init
-
 
 
 

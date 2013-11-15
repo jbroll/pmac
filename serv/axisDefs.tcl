@@ -299,7 +299,7 @@ namespace eval preprocess {
     }
 
 
-    proc ::pmac::acc24 { card axis bit } {
+    proc ::pmac::acc24 { card axis { bit 0 } } {
         switch $axis {        
          base { set ::ACC24($card) $bit; return }
         }
@@ -309,15 +309,34 @@ namespace eval preprocess {
 	     set mem Y
 	     set off  4
 	     set bit 23
+	     set wid  1
+	     set sig {}
+	 }
+	 A - a {
+	     set mem Y
+	     set off  5
+	     set bit  8
+	     set wid  16
+	     set sig ,S
+	 }
+	 B - b {
+	     set mem Y
+	     set off  6
+	     set bit  8
+	     set wid  16
+	     set sig ,S
 	 }
 	 default {
 	     set mem X
 	     set off 0
 	     set bit [string map { home 16 plim 17 mlim 18 user 19 } $bit]
+	     set wid  1
+	     set sig {}
 	 }
 	}
 
-	return "$mem:\$[format %X [expr $::ACC24($card) + ($axis - 1) % 4 * 0x8 + $off]],$bit,1"
+
+	return "$mem:\$[format %X [expr $::ACC24($card) + ($axis - 1) % 4 * 0x8 + $off]],$bit,$wid$sig"
     }
 
     proc declareMPtr {a m name type base stride {offset 0} {size 1} {form U}} {

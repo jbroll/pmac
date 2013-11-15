@@ -225,7 +225,7 @@ proc   K { x y } { set x } 	; # This is just for fun.
 
 	    lappend B -width [lindex $xy 0] -height [lindex $xy 1]
 
-	    canvas-oo-msg create $wid [canvas $c.$wid {*}$B]
+	    canvas-msg create $wid [canvas $c.$wid {*}$B]
 
 	    lappend A -window $c.$wid
 

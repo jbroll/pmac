@@ -369,7 +369,6 @@ puts stderr "::pmac::sim-servo $setup $cs $axis"
 		    set VelZero 1
 		    set Moving  0
 
-puts stderr "Setting CS Done $cs"
 		    set ::${setup}::${cs}Error [preprocess::ErrNotRunning]
 		    set ::${setup}::${cs}Done 1
 

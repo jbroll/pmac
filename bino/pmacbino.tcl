@@ -1,6 +1,7 @@
 #!/usr/bin/env tclkit8.6
 #
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
+lappend auto_path /Users/john/lib/tcllib-1.15/modules
 
 set top ..
 
@@ -25,14 +26,14 @@ source $top/mmirs/shim.tcl
 proc // { args } {}
 
 proc bino-Ok? {} {
-    #if { !$::bino::Save2Move } { error "Safe2Move not set?" }
+    if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
     if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
 }
 
 #
 # Environment
 #
-if { $::env(HOST) eq "chomp" } {
+if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     set pmac pmacbinoA
 } else {
     set pmac pmacmmirs
@@ -44,7 +45,7 @@ if { $::env(HOST) eq "chomp" } {
   }
 
   msg_server PMACBINO
-  pmac::server  [lindex $argv 0] bino PMACBINO $pmac
+  if { [catch { pmac::server  [lindex $argv 0] bino PMACBINO $pmac } reply] } { puts $reply; exit }
 
     source grating.tcl
     source filter.tcl
@@ -74,8 +75,6 @@ msg_up     PMACBINO
 #traceproc + ::pmac::cs-* - ::pmac::cs-handle-done ; #- ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
 #traceproc + ::bino::sim-set*
 
-
-set ::PMAC_DEBUG 1
 
 vwait forever
 

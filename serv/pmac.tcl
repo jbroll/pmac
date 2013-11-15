@@ -209,6 +209,7 @@ namespace eval pmac {
 	    uplevel $code
 	} on error message {
 	    puts "Error in :$code: $message"
+	    puts $::errorInfo
 	    error $message
 	} finally {
 	    cs-offline $setup {*}$cslist
@@ -238,7 +239,6 @@ namespace eval pmac {
 	    }
 	}
 
-puts stderr "CS Error $error"
 	if { $errors ne {} } {
 	    error "$errors"
 	}

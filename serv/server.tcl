@@ -183,7 +183,9 @@ proc ::pmac::server { option setup server pmac } {
 	    lappend ::auto_path /data/mmti/tcl $::top/pmacio/lib
 	    package require recv
 
-	    load   /data/mmti/lib/libtclsignal.so
+	    if { [catch { load   /data/mmti/lib/libtclsignal.so } reply] } {
+		puts "error loading libtclsignal.so: $reply"
+	    }
 	}
     }
     switch $option {
@@ -198,7 +200,8 @@ proc ::pmac::server { option setup server pmac } {
 	-save    -
 	-reset   -
 	-server  -
-	-program {
+	-program -
+	-server+program {
 	    puts -nonewline "Connecting..."
 	    flush stdout
 	    set start [clock seconds]
@@ -222,6 +225,10 @@ proc ::pmac::server { option setup server pmac } {
     }
 
     switch $option {
+	-server+program {
+	    after 1000
+	    pmac::program
+	}
 	-program {
 	    after 1000
 	    pmac::program
@@ -572,7 +579,6 @@ proc ::pmac::server { option setup server pmac } {
 	    msg_publish $PSERV pmac-debug ::PMAC_DEBUG
 
 	    msg_srvproc $PSERV live { op name } {
-puts "live $op $name"
 		switch $op {
 		 1 -
 		 add { puts "live add $name"
@@ -605,9 +611,10 @@ puts "live $op $name"
 	    set ::LIVE {}
 	    proc ::live-run { setup } {
                 set n     20
-                set first 0
+                set first  0
 
 		pmac::allowset 0
+
                 while { $first < [llength $::LIVE] } {
                         set names [lrange $::LIVE $first [expr $first + $n-1]]
 

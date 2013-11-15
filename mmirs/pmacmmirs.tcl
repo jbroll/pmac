@@ -36,7 +36,8 @@ catch {
 
   msg_server PMACMMIRS
   pmac::server  [lindex $argv 0] mmirs PMACMMIRS $pmac
-  set EStopErrorState 1
+
+  set ::mmirs::EStopErrorState 1
 
     # Backwards compatible interface just calls entries in the standard msg interface.
     #
@@ -365,7 +366,7 @@ if { 0 } {
     msg_publish PMACMMIRS gatevalve      ::mmirs::gateValveName
 
     foreach wheel { mos dekker grism filter1 filter2 } {
-	msg_publish PMACMMIRS ${wheel}ID ::mmirs::${wheel}Name
+	msg_publish PMACMMIRS ${wheel}ID ::mmirs::${wheel}WheelName
     }
 
     set ::gvalid 1

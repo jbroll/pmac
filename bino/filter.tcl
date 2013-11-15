@@ -1,7 +1,8 @@
     # Filter changer assembly
     #
     changer create ::bino::filter-changer	bino filter /data/mmti/etc/bino/filter.state	\
-	    -axes 	 { filterArm filterElev }
+	    -axes 	 { filterArm filterElev }						\
+	    -subpins   { null { {} 0 1 } }
 
 
     msg_srvcoro PMACBINO filter-changer   { args } { ::bino::filter-changer	  {*}$args }

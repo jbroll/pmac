@@ -38,6 +38,12 @@ proc ::bino::sim-setall { g name indx op } {
 		+ [set ::bino::grating${g}slot2PinsAreLocked] *  4	\
 		+ [set ::bino::grating${g}slot3PinsAreLocked] * 16	\
 		+ [set ::bino::grating${g}slot4PinsAreLocked] * 64]
+
+    set ::bino::grating${g}AllPinsAreUnLocked [expr			\
+		  [set ::bino::grating${g}slot1PinsAreUnLocked] *  1	\
+		+ [set ::bino::grating${g}slot2PinsAreUnLocked] *  4	\
+		+ [set ::bino::grating${g}slot3PinsAreUnLocked] * 16	\
+		+ [set ::bino::grating${g}slot4PinsAreUnLocked] * 64]
 }
 
 proc ::bino::sim-setpin { slot type name indx op } {
@@ -296,3 +302,4 @@ proc ::bino::shutter1LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shut
 proc ::bino::shutter1SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter1 {*}$args }
 proc ::bino::shutter2LargeBladeAxisPreMove { args } { LargeBladeAxisPreMove shutter2 {*}$args }
 proc ::bino::shutter2SmallBladeAxisPreMove { args } { SmallBladeAxisPreMove shutter2 {*}$args }
+

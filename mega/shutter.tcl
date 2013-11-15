@@ -58,6 +58,7 @@
 
     trace add variable ::mega::largeBladeActual write shutter-gvalid
     trace add variable ::mega::smallBladeActual write shutter-gvalid
+    trace add variable ::mega::gblk write shutter-gvalid
 
 	array set State {
 	        {}	-1
@@ -78,7 +79,7 @@
     msg_srvproc PMACMEGA guideoff { }        { set ::mega::guide 0  }
 
     proc shutter-gvalid { name indx op } {
-	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::largeGuide && $::mega::smallBladeActual >= $::smallGuide }] 
+	set ::mega::gvalid [expr { $::mega::largeBladeActual <= $::largeGuide && $::mega::smallBladeActual >= $::smallGuide && !$::gblk } ] 
     }
 
     proc shutter { L lMode S sMode } {
@@ -189,8 +190,8 @@
 	set ::mega::exposeMode 0
 
 	if { ![largeBlade-check reset] && ![smallBlade-check reset] } { 
-	    set ::mega::statel $::State($L)
-	    set ::mega::states $::State($S)
+	    set ::mega::statel $::State(reset)
+	    set ::mega::states $::State(reset)
 
 	    return
 	}

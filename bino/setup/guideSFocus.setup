@@ -21,6 +21,6 @@ pmac::axset guideSFocus {
 	FeedRate    =       6
 
 	HomeOff     =       1
-	HomeSpeed   =       4
+	HomeSpeed   =       1
 	LimNudge    =       1
 }

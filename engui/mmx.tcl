@@ -28,8 +28,10 @@ source debug.tcl
 
 
 layout.register msg_stat -positional 3
+
 set mosBrakeOverride    0
-set EStopErrorState 0
+set EStopErrorState 	0
+set EStop 		0
 
 
 proc update-names { axis args } {
@@ -146,7 +148,7 @@ bind $::cmd <KeyPress-Return> {
 
     msg_subscribe PMACMMIRS ServoClock	  ServoClock	{}	.1
     msg_subscribe PMACMMIRS ServoClock2	  ServoClock2	{}	.1
-    msg_subscribe PMACMMIRS EStopErrorState EStopErrorState {}	.1
+    msg_subscribe PMACMMIRS EStopErrorState EStopErrorState update-estop	.1
 
 cordsub PMACMMIRS XX mos		Wheel
 cordsub PMACMMIRS XX dekker	Wheel

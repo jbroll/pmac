@@ -35,7 +35,6 @@ defn func HomeInit { Axis } {
 	TS([${Axis}AccSCur])
 
 	[ReleaseBrake [${Axis}Coord]]
-
 }
 
 defn func HomeToLimit {Axis Limit} {

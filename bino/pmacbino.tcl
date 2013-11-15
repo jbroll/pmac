@@ -26,6 +26,9 @@ source $top/mmirs/shim.tcl
 proc // { args } {}
 
 proc bino-Ok? {} {
+    if {  $::bino::EStop == $::bino::EStopErrorState } { error "EStop is pressed" }
+
+    if { !$::Match           } { error "PMAC program does not match" }
     if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
     if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
 }

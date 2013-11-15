@@ -2,6 +2,8 @@
 #
 package require Tk
 
+option add *takeFocus 0
+
 source /data/mmti/src/mmtitcl/unix.tcl
 source /data/mmti/src/mmtitcl/hint.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
@@ -348,6 +350,7 @@ bind $::cmd <KeyPress-Return> {
    set ::reply [msg_cmd PMACBINO "pmac $::command" 10000]
    set ::command {}
 }
+focus $::cmd
 
 
 

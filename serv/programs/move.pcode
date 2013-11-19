@@ -4,7 +4,6 @@ defn prog ChekDesired {Axis} {
 	if ([${Axis}HomeToPLimit] = 1 or [${Axis}HasCamLimits] = 1)	; Has software PLimit
 	  if ( [${Axis}PLimPos] > [${Axis}MLimPos] ) 			; Brian suggested this code!!
 	    if ([${Axis}Desired] > [${Axis}PLimPos])			; Plimit in bounds
-
 		[ProgError [${Axis}Coord] [ErrMoveRange]]
 	    endif
 	  else
@@ -91,21 +90,14 @@ defn prog MoveAxis { Axis } {
 defn prog MoveAxisAbs { Axis } {
     lin abs
 
-    [foreachCSMotor [${Axis}Coord] {
-	[MoveInitAxis $Axis]
-        call [ChekDesired${Axis}]
-    }]
-
+    [MoveInitAxis $Axis]
     [MoveInit [${Axis}Coord]]
     call [MoveAxis${Axis}]
 }
 defn prog MoveAxisInc { Axis } {
     lin inc
 
-    [foreachCSMotor [${Axis}Coord] {
-	[MoveInitAxis $Axis]
-    }]
-
+    [MoveInitAxis $Axis]
     [MoveInit [${Axis}Coord]]
     call [MoveAxis${Axis}]
 }

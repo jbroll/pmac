@@ -2,7 +2,7 @@
     #
     changer create ::bino::mask-changer	bino mask /data/mmti/etc/bino/mask.state	\
 	    -axes 	 { maskArm maskElev }						\
-	    -subpins   { null { {} 0 3 } }
+	    -subpins   { null { {} 3 3 } }
 
 
     msg_srvcoro PMACBINO mask-changer { args } { ::bino::mask-changer {*}$args }

@@ -42,6 +42,9 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     set pmac pmacmmirs
 }
 
+#####################set pmac pmacbinoB
+
+
   if { [lindex $argv 0] eq "-pmac" } {
 	set pmac [lindex $argv 1]
 	set argv [lrange $argv 2 end]

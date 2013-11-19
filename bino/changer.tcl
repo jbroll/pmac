@@ -120,7 +120,7 @@ oo::class create changer {
 	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
 
 	    set ${prefix}${which}PinsUnLock 0
-	    set ${prefix}${which}PinsLock   1
+	    #set ${prefix}${which}PinsLock   1
 
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueLocked }	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
@@ -143,7 +143,7 @@ oo::class create changer {
 		set ${prefix}${which}PinsAreLocked   1
 	    }]]
 
-	    set ${prefix}${which}PinsLock   0
+	    #set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueUnLocked } 	\

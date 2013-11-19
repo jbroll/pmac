@@ -6,6 +6,13 @@
  export S=PMACBINO
 
 case $x in
+    elev)
+	./bino set maskPinsUnLock  0
+	sleep 2
+	./bino maskElev $1 Inc
+	./bino set maskPinsUnLock  1
+	;;
+
     prog)
 	if [ "$1" != "" ] ; then
 	   ./pmacbino.tcl -code | mawk "/$1.*$2/,/close/ { print \$0 }" | ../pmacio/pmacio pmacbinoA

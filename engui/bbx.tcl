@@ -46,6 +46,11 @@ font create title -size 10 -weight bold
     proc power-up {} {
 	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
 
+	msg_cmd POWSBINO "system24V   on"
+	msg_cmd POWSBINO "mcea-power1 on"
+	msg_cmd POWSBINO "mcea-power2 on"	; after  25000 "set ::wait 1" ; vwait ::wait
+
+
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
 	exec srvinit pmacbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait

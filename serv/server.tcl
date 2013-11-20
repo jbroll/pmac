@@ -577,6 +577,9 @@ proc ::pmac::server { option setup server pmac } {
 		return {}
 	    }]
 
+	    msg_srvproc $PSERV  cs-online { cslist } { pmac::cs-online  $setup {*}$cslist }
+	    msg_srvproc $PSERV cs-offline { cslist } { pmac::cs-offline $setup {*}$cslist }
+
 	    ::pmac::update $setup $::PMAC_LIST $::PMAC_SCAN 250
 
 	    msg_publish $PSERV Error      ::Error

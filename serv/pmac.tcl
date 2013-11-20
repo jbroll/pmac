@@ -172,12 +172,14 @@ namespace eval pmac {
 		    if { !$pmatched } {				# PMatch if not already executed.
 			pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]PMATCH"]
 		    }
+		    puts "set ::${setup}::${cs}${axis}AmpEnbl 1"
 		    set ::${setup}::${cs}${axis}AmpEnbl 1
 		    set delay [expr max($delay, [set ::${setup}::${cs}${axis}AmpDelay])]
 		}
 	    }
 	}
 
+puts "Amp delay $delay"
 	after [expr { int($delay*1000) }]
 
 	foreach cs $args {

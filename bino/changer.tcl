@@ -111,7 +111,6 @@ oo::class create changer {
 	    }
 	}
 	set   valueLocked [lindex $pins $index+1]
-	set valueUnLocked [lindex $pins $index+2]
 
 	switch -exact -- $where {
 	 lock  {
@@ -125,7 +124,7 @@ oo::class create changer {
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueLocked }	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]  != $valueUnLocked } 	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]   != $valueLocked } 	\
 		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
@@ -146,7 +145,10 @@ oo::class create changer {
 	    #set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueUnLocked } 	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]    == $valueLocked } 	\
+		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
+
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueLocked } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {

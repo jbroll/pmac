@@ -1,6 +1,8 @@
 
 namespace eval pmac {
     variable Programs {}
+    variable AllowSet 1
+
     namespace eval ::preprocess {}
 
     namespace export {[a-z]*}
@@ -25,7 +27,6 @@ namespace eval pmac {
 	if { [catch {
 	    if { $::exit } { exit 1 }
 
-	    ::pmac::allowset 0
 
 	    set n     300
 	    set first 0
@@ -33,7 +34,11 @@ namespace eval pmac {
 		set scan [string range $Scan $first [expr $first + $n-1]]
 		set list       [lrange $List $first [expr $first + $n-1]]
 
+		puts SET0
+		set ::pmac::AllowSet 0
 		pmac:mapmem $::PMAC [expr (0x3500+$first)*4] [expr min($n, [llength $list])*4] $scan $list
+		set ::pmac::AllowSet 1
+		puts SET1
 
 		incr first $n
 
@@ -41,15 +46,15 @@ namespace eval pmac {
 	    }
 	} reply] } { puts $reply }
 
-	::pmac::allowset 1
+	set ::pmac::AllowSet 1
+
 
 	after $after [list ::pmac::update setup $List $Scan $after]
     }
 
     proc setvalue { name addr bits var { indx {} } { op w } } {
-	variable AllowSet 
 
-	if { !$AllowSet } {
+	if { !$::pmac::AllowSet } {
 
 	    # AllowSet is 0 so this is called from updateVar
 	    #
@@ -126,6 +131,8 @@ namespace eval pmac {
 	}
 
 	set Movelen [expr sqrt($sum)]
+
+	puts "set Timeout \[expr $Movelen / ([set ::${setup}::${axis}FeedRate]*.5) + 20]"
 	set Timeout [expr $Movelen / ([set ::${setup}::${axis}FeedRate]*.5) + 20]
 
 	set ::${setup}::${cs}Timeout  $Timeout
@@ -179,13 +186,12 @@ namespace eval pmac {
 	    }
 	}
 
-puts "Amp delay $delay"
 	after [expr { int($delay*1000) }]
 
 	foreach cs $args {
 	    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
 	}
-	after 25		; # REMOVE this on investigation?
+	after 100		; # REMOVE this on investigation?
     }
 
     proc cs-offline  { setup args } {
@@ -260,9 +266,4 @@ puts "Amp delay $delay"
 	}
     }
 
-    variable AllowSet 1
-    proc allowset { set } {
-	variable AllowSet
-	set AllowSet $set
-    }
 }

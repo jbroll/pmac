@@ -193,7 +193,7 @@ proc ::pmac::simulate { setup } {
 	proc ::pmac::update { setup list scan after } {
 	    try {
 		if { $::exit } { exit 1 }
-		::pmac::allowset 0
+		set ::pmac::AllowSet 0
 
 		set ::${setup}::ServoClock  [expr [clock milliseconds] % 999999]
 		set ::${setup}::ServoClock2 [expr [clock milliseconds] % 999999]
@@ -209,7 +209,7 @@ proc ::pmac::simulate { setup } {
 		}
 	    } on error message { puts $message }
 
-	    ::pmac::allowset 1
+	    set ::pmac::AllowSet 1
 	    after $after [list ::pmac::update $setup $list $scan $after]
 	}
 

@@ -620,7 +620,7 @@ proc ::pmac::server { option setup server pmac } {
                 set n     20
                 set first  0
 
-		pmac::allowset 0
+		#pmac::allowset 0
 
                 while { $first < [llength $::LIVE] } {
                         set names [lrange $::LIVE $first [expr $first + $n-1]]
@@ -635,10 +635,10 @@ proc ::pmac::server { option setup server pmac } {
 		    incr first $n
 		}
 
-		pmac::allowset 1
+		#pmac::allowset 1
 		after 750 ::live-run $setup
 	    }
 
-	    ::live-run $setup
+	    #::live-run $setup
 	    set EStopErrorState 1
 }

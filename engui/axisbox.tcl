@@ -84,7 +84,7 @@ proc lrake { var w { colors { { green lightgreen } { red pink } } } { text {} } 
     foreach w [set ::$w] {
 	$w configure -background [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 0]
 	catch {
-	    $w configure -activebackground [lindex [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 0] 1]
+	    $w configure -activebackground [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 1]
 	}
 	if { $text ne {} } {
 	    $w configure -text   [lindex $text   [expr [set ::$var] == [set ::${var}FreeState]]]
@@ -110,7 +110,8 @@ proc sbrak { ass list args } {
     set ::${ass}BrakeOverride $over
 }
 proc xbrak { ass args } {
-    [set ::${ass}brk] configure -background [lindex { green red } [set ::${ass}BrakeOverride]]
+    [set ::${ass}brk] configure -background [lindex [lindex $::GreenRed4 [set ::${ass}BrakeOverride]] 0]
+    [set ::${ass}brk] configure -activebackground [lindex [lindex $::GreenRed4 [set ::${ass}BrakeOverride]] 1]
 }
 
 proc stop { server cs   } { msg_cmd $server "abort $cs"    2000 }

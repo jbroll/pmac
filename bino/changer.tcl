@@ -53,7 +53,6 @@ oo::class create changer {
 	    puts "null move to $slot on changer $changer"
 	    return
 	}
-puts ":Allow $::pmac::AllowSet"
 	pmac::cs-try $setup $cslist {
 	    my slot    $current
 
@@ -64,7 +63,6 @@ puts ":Allow $::pmac::AllowSet"
 		my pins	lock
 		my arm	select
 	    } else {
-puts ":Allow $::pmac::AllowSet"
 		my arm	select
 		my pins	lock
 	    }
@@ -173,9 +171,9 @@ puts ":Allow $::pmac::AllowSet"
     method move { what where } {
 	try { 
 	    if { ![$what-check $where] } { return }
-puts "Move $what $where $::pmac::AllowSet"
 
 	    $what       $where
+
 	} on error message {
 	    pmac::cs-offline $setup {*}$cslist
 	    error "error moving $what $where : $message"

@@ -70,6 +70,9 @@ font create title -size 10 -weight bold
 	msg_cmd POWSBINO "system24V   off"
 	msg_cmd POWSBINO "mcea_power1 off"
 	msg_cmd POWSBINO "mcea_power2 off"
+
+	srvinit pmacbino stop
+	srvinit powsbino stop
     }
 
 

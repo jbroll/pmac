@@ -121,9 +121,9 @@ proc pins { g where which args } {
     }
 }
 
-proc slot-g { g args } { msg_cmd PMACBINO "grating$g-changer current [set ::grating$g]" }
-proc slot-m { args }   { msg_cmd PMACBINO "     mask-changer current [set ::mask]" }
-proc slot-f { args }   { msg_cmd PMACBINO "   filter-changer current [set ::filter]" }
+proc slot-g { g args } { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "grating$g-changer current [set ::grating$g]" } }
+proc slot-m { args }   { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "     mask-changer current [set ::mask]"      } }
+proc slot-f { args }   { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "   filter-changer current [set ::filter]"    } }
 
 proc grhome  { g args } { msg_cmd PMACBINO "grating$g-changer home"             180000 }
 

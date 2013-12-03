@@ -82,7 +82,10 @@ proc limit { var w { colors { { green lightgreen } { red pink } } } { text {} } 
 
 proc lrake { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
     foreach w [set ::$w] {
-	$w configure -background [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]]
+	$w configure -background [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 0]
+	catch {
+	    $w configure -activebackground [lindex [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 0] 1]
+	}
 	if { $text ne {} } {
 	    $w configure -text   [lindex $text   [expr [set ::$var] == [set ::${var}FreeState]]]
 	}
@@ -202,11 +205,11 @@ proc axissub { server group axis } {
 	 VelZero  -
 	 InPos    {
 	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
-		    "limit ${axis}${bit}  _${axis}${bit} { red green } {}" {} {} $group
+		    "limit ${axis}${bit}  _${axis}${bit} { $::RedGreen4 } {}" {} {} $group
 	 }
 	 default {
 	    msg_subscribe $server ${axis}${bit} ${axis}${bit} \
-		    "limit ${axis}${bit}  _${axis}${bit} { green red } {}" {} {} $group
+		    "limit ${axis}${bit}  _${axis}${bit} { $::GreenRed4 } {}" {} {} $group
 	 }
 	}
     }
@@ -216,8 +219,8 @@ proc axissub { server group axis } {
 
     msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1 {} $group
     msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1 {} $group
-    msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { green red } { Held Free }" {} {} $group
-    msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { red green } {}"		{} {} $group
+    msg_subscribe $server ${axis}Brake     ${axis}Brake     "lrake ${axis}Brake ${axis}brk  { $::GreenRed4 } { Held Free }" {} {} $group
+    msg_subscribe $server ${axis}Homed     ${axis}Homed     "limit ${axis}Homed ${axis}home { $::RedGreen4 } {}"		 {} {} $group
     msg_subscribe $server ${axis}Actual    ${axis}Actual     { vformat %.3f }	.1 {} $group
     msg_subscribe $server ${axis}Pos       ${axis}Pos        { vformat %.3f }   .1 {} $group
     msg_subscribe $server ${axis}Name      ${axis}Name       { vformat %.3f }    {} {} $group

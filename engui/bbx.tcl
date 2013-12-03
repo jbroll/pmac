@@ -202,6 +202,11 @@ proc mcu { str } {
     close $sock
 }
 
+proc wfs-go    {} { msg_cmd PMACBINO "wfs $::wfsX $::wfsY" 20000 }
+proc enter-led {} { msg_cmd PMACBINO "wfs-led enter" 20000 }
+proc leave-led {} { msg_cmd PMACBINO "wfs-led leave" 20000 }
+
+
 layout.define output { server name io } {
     [set ::$io 0
      proc $io {} "msg_cmd $server \"$io \[expr !\$::$io]\""
@@ -302,6 +307,10 @@ layout -in . -subst {
 	    & @ { }
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
+	    & x x @ "Move WFS"  - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go - - -
+	    & x x @ "LED Stalk" - x ! "Enter LED" - - x ! "Leave LED" - - 
+	    & @ { }
+	
 	    [axisbox PMACBINO wfs	\
 			wfs 	[list wfsX     X   ]	\
 			wfs 	[list wfsY     Y   ]	\

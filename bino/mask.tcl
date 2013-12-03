@@ -23,7 +23,7 @@
 	set target [::lookup bino maskArm $where]
 
 	if { $::bino::maskFrameSense		\
-	  && $target < $::bino::maskArmActual } {
+	  && $target > $::bino::maskArmActual } {
 	    error "Cannot move arm towards elevator with frame in current slot"
 	}
 

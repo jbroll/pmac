@@ -1,4 +1,6 @@
 
+Check wfs,transform update after code.
+
 Add grating mag encoder to display
 Swap home limits on Tilt and home arm in "load" position.
 Home of Tilt must leave Tilt in a know slot position : "empty"
@@ -65,6 +67,8 @@ wfs
 	Needed amp enable + brake off to home
 		See if there is a delay between amp enable and 
 		starting to move.  Maybe this need to be bigger?
+
+		+ open loop zero move.
 
 	Need to setup home parameters
 

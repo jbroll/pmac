@@ -13,6 +13,8 @@
     proc ::mask-check    { args  } { error "cannot move mask axes together" }
 
     shim maskArm-check { where args } {
+	bino-Ok?
+
 	if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
 	    error "cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
 	}
@@ -58,9 +60,12 @@
     }
 
     shim maskElev-check { where args } {
-    if { $::bino::maskPinsAreLocked < 3 || $::bino::maskPinsAreUnLocked > 0 } {
-	    error "cannot move mask elevator when pins are unlocked"
+	bino-Ok?
+
+	if { $::bino::maskPinsAreLocked < 3 || $::bino::maskPinsAreUnLocked > 0 } {
+		error "cannot move mask elevator when pins are unlocked"
 	}
 
 	shim:next maskElev-check $where {*}$args
     }
+

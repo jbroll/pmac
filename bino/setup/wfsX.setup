@@ -21,7 +21,7 @@ pmac::axset wfsX {
 	AccSCur     =      25
 	FeedRate    =      25
 
-	HomeOff     =      10
+	HomeOff     =       1
 	HomeSpeed   =       4
 	LimNudge    =       2
 }

@@ -34,11 +34,9 @@ namespace eval pmac {
 		set scan [string range $Scan $first [expr $first + $n-1]]
 		set list       [lrange $List $first [expr $first + $n-1]]
 
-		puts SET0
 		set ::pmac::AllowSet 0
 		pmac:mapmem $::PMAC [expr (0x3500+$first)*4] [expr min($n, [llength $list])*4] $scan $list
 		set ::pmac::AllowSet 1
-		puts SET1
 
 		incr first $n
 

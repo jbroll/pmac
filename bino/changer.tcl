@@ -53,6 +53,7 @@ oo::class create changer {
 	    puts "null move to $slot on changer $changer"
 	    return
 	}
+puts ":Allow $::pmac::AllowSet"
 	pmac::cs-try $setup $cslist {
 	    my slot    $current
 
@@ -63,6 +64,7 @@ oo::class create changer {
 		my pins	lock
 		my arm	select
 	    } else {
+puts ":Allow $::pmac::AllowSet"
 		my arm	select
 		my pins	lock
 	    }
@@ -121,7 +123,7 @@ oo::class create changer {
 	    set ${prefix}${which}PinsUnLock 0
 	    #set ${prefix}${which}PinsLock   1
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] == $valueLocked }	\
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != 0 } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]   != $valueLocked } 	\
@@ -145,10 +147,10 @@ oo::class create changer {
 	    #set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]    == $valueLocked } 	\
-		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
-
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueLocked } 	\
+		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
+
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]    != 0 } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
@@ -171,10 +173,12 @@ oo::class create changer {
     method move { what where } {
 	try { 
 	    if { ![$what-check $where] } { return }
+puts "Move $what $where $::pmac::AllowSet"
+
 	    $what       $where
 	} on error message {
 	    pmac::cs-offline $setup {*}$cslist
-	    error $message
+	    error "error moving $what $where : $message"
 	}
     }
     method home {} {

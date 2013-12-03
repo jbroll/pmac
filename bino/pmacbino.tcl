@@ -1,4 +1,4 @@
-#!/usr/bin/env tclkit8.6
+#!/usr/bin/env tclkit8.6.1
 #
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
 lappend auto_path /Users/john/lib/tcllib-1.15/modules
@@ -78,9 +78,13 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 
-#traceproc + ::pmac::cs-* - ::pmac::cs-handle-done ; #- ::pmac::setvalue - ::pmac::allowset - ::pmac::sim-*
+#traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update
 #traceproc + ::bino::sim-set*
 
+proc printme { name indx op } {
+     upvar $name v
+     puts "PrintME $name $v $op"
+}
 
 vwait forever
 

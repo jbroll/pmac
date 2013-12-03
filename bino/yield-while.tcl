@@ -9,7 +9,7 @@ proc yield-while-callback { proc name indx op  } {
 	return
     }
 
-    $proc
+    after idle $proc		; # Resume the co-routine from the global context.
 }
 
 proc yield-while { expr args } {

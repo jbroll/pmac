@@ -3,3 +3,6 @@
  * WFS Y travel hard stops
  * Adjust mask rollers minimize slop.
 
+ * WFS Camera does not lign up with LED Stalk.
+	* LED Stalk is too high or WFS is too low.
+

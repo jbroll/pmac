@@ -186,8 +186,9 @@ layout.define frchanger { type prefix } {
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
 	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock"
 				        ! ::${prefix}aout - -command "setpins $type UnLock" 
-	& ! 4 ! 5 ! 6   @ {       B } >> @ ::${prefix}bin  + @ ::${prefix}bout x
-	& ! 7 ! 8 ! 9   x               x                                     x
+
+	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 } : { x x x }]   @ {       B } >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
+	& [? { $type eq "mask" } { ! 7 ! 8 ! 9 }]
     }
 }
 

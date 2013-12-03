@@ -125,7 +125,7 @@ namespace eval bino {
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
 	}
 
-	stack   mask   0 110  1 1 19.5
+	stack   mask   10 0 110  1 1 19.5
 	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
 	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
 	}
@@ -133,7 +133,7 @@ namespace eval bino {
 
 
 
-	stack   filter 0  90 -1 1 19.5
+	stack   filter  4 0  90 -1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
 	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}

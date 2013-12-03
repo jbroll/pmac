@@ -130,7 +130,6 @@ namespace eval pmac {
 
 	set Movelen [expr sqrt($sum)]
 
-	puts "set Timeout \[expr $Movelen / ([set ::${setup}::${axis}FeedRate]*.5) + 20]"
 	set Timeout [expr $Movelen / ([set ::${setup}::${axis}FeedRate]*.5) + 20]
 
 	set ::${setup}::${cs}Timeout  $Timeout
@@ -153,8 +152,6 @@ namespace eval pmac {
 	set ::Error OK
 
 	foreach cs $args {
-	    puts "$cs ::${setup}::${cs}Busy [set ::${setup}::${cs}Busy]"
-
 	    if { [set ::${setup}::${cs}Busy] } { error "$cs busy" }
 
 	    if { [set ::${cs}Handler] ne {} } {

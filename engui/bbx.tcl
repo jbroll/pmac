@@ -66,6 +66,13 @@ font create title -size 10 -weight bold
 	msg_cmd POWSBINO "pwrdrive   on"
     }
 
+    proc power-down {} {
+	msg_cmd POWSBINO "system24V   off"
+	msg_cmd POWSBINO "mcea_power1 off"
+	msg_cmd POWSBINO "mcea_power2 off"
+    }
+
+
 source /data/mmti/src/msg/msg.tcl
 
 set ::LIVE {}
@@ -226,7 +233,7 @@ layout -in . -subst {
 	    . -sticky new
 
 	  & @ {   } 
-	  & x ! "Power Up"
+	  & x ! "Power Up"	x ! "Power Down" -sticky nes
 	  & @ {   } 
 	  & @ {   } 
 	  & @ Details

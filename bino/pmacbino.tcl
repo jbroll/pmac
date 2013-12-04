@@ -78,7 +78,7 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 
-#traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update
+traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update
 #traceproc + ::bino::sim-set*
 
 proc printme { name indx op } {

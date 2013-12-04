@@ -80,6 +80,7 @@ oo::class create changer {
 	    my offline
 	}
     }
+
     method save-state { } {
 	starbase_hdrset state current $current
 

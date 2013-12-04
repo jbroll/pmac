@@ -79,16 +79,16 @@
 	switch $where {
 	 enter {
 	    pmac::cs-try bino wfs {
-		wfs 107.000 -105
-		wfs 107.000 -135.4
-		wfs 101.375 -135.4
+		wfs 109.000 -105
+		wfs 109.000 -135.4
+		wfs 104.000 -135.4
 	    }
 	 }
 	 leave {
 	    pmac::cs-try bino wfs {
-		wfs 101.375 -135.4
-		wfs 107.000 -135.4
-		wfs 107.000 -105
+		wfs 104.000 -135.4
+		wfs 109.000 -135.4
+		wfs 109.000 -105
 	    }
 	 }
 	}

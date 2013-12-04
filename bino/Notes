@@ -1,5 +1,5 @@
 
-Check wfs,transform update after code.
+After WFS home the brake does not timeout?
 
 Add grating mag encoder to display
 Swap home limits on Tilt and home arm in "load" position.
@@ -85,13 +85,13 @@ filter changer
 Guiders
 	Both guide X axes needed amp enable and brake off to home?
 
-guide1
+guide1	cs 3
 	X	 7
 	Focus	 8
 
 	./bino set guide1XAmpEnbl 1
 
-guide2
+guide2  cs 4
 	X	19
 	Focus	20
 

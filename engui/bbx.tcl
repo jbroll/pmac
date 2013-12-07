@@ -1,5 +1,7 @@
 #!/usr/bin/env tclkit8.6
 #
+# bbx.tcl: Binospec main engineering display
+
 package require Tk
 
 option add *takeFocus 0
@@ -218,8 +220,12 @@ layout.define  input { server io } {
     [set ::$io 0
      proc $io {} "msg_set $server $io \$::$io]"
     ]
-    @ $io @ ::w$io $io << -anchor w
+    @ $io -anchor e @ ::w$io $io << -anchor w
 }
+
+#	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
+#	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" ^
+#	  & @ { } -height 23 x                                       x                                  ^
 
 layout -in . -subst {
 	    . -sticky news
@@ -243,44 +249,12 @@ layout -in . -subst {
 
 	  & @ {   } 
 	  & x ! "Power Up"	x ! "Power Down" -sticky nes
-	  & @ {   } 
-	  & @ {   } 
-	  & @ Details
-	  & @ {   }  x x
-	    row {
-		-sticky news
-
-		  @ {    } x x				@ {   }
-		& x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
-		& @ {    } x x				@ {   }
-	 	& x     [output POWSBINO "PMAC Power"     pwrpmac]	x [input POWSBINO pwrpmac?]
-		& x     [output POWSBINO "Control Power"  pwrcontrol]	x [input POWSBINO pwrcontrol?]
-		& x     [output POWSBINO "PWB Power"      pwrpwb]	x [input POWSBINO pwrpwb?]
-		& x     [output POWSBINO "PWB Reset"      pwbreset]	x [input POWSBINO encpwb?]
-		& x     [output POWSBINO "PWB rs323"      pwbrs232]	x 
-		& x     [output POWSBINO "Drive Power"    pwrdrive]	x [input POWSBINO pwrdrive?]
-		& x     [output POWSBINO "Bar Code Power" pwrbarcode]	x [input POWSBINO estop?]
-
-
-		& @ {}
-		& @ Temperatures -background yellow << -anchor w - - - - - -
-
-			. -entry.width 5
-
-		& x	@ CommPlate     = CommPlate	>>
-		  x	@ SidePanel     = SidePanel	>>
-		& x	@ BleedResistor = BleedResistor	>>
-		  x	@ PowerPlate    = PowerPlate	>>
-		& x	@ ColdPlate     = ColdPlate	>>
-		  x	@ PlateAir      = PlateAir	>>
-		& x	@ MezBoard      = MezBoard	>>
-		  x	@ PMAC          = PMAC		>>
-		& x	@ RackAir       = RackAir	>>
-		  x	@ ACAir         = ACAir		>>
-	    }
-	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
-	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" ^
-	  & @ { } -height 23 x                                       x                                  ^
+	  & @ {    } x x				@ {   }
+	  & x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
+	  & @ {    } x x				@ {   }
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" 
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" 
+	  & @ { } -height 23 x                                       x                                  
 	}
 	page "Mask/Filter" -sticky news {
 	    . -sticky news
@@ -354,6 +328,83 @@ layout -in . -subst {
 	    row { [axisbox UUCABINO stage			\
 			stage 	[list stageAxis    stage]
 	    ]
+	    }
+	}
+
+	page "MCEA/PCEA" {
+	    . -sticky new
+
+	  & @ {   } 
+	  & @ {   }  x x
+	    row {
+		  -sticky news
+
+		#  @ {    } x x x				 @ {   } x x x
+	 	& [output POWSBINO "PMAC Power"     pwrpmac]	 [input POWSBINO pwrpmac?]
+		  [output POWSBINO "Control Power"  pwrcontrol]	 [input POWSBINO pwrcontrol?]
+		& [output POWSBINO "PWB Power"      pwrpwb]	 [input POWSBINO pwrpwb?]
+		  [output POWSBINO "PWB Reset"      pwbreset]	 [input POWSBINO encpwb?]
+		& [output POWSBINO "PWB rs232"      pwbrs232]	 
+		& [output POWSBINO "Drive Power"    pwrdrive]	 [input POWSBINO pwrdrive?]
+		  [output POWSBINO "Bar Code Power" pwrbarcode]	 [input POWSBINO estop?]
+
+
+		& @ {}
+		& @ "MCEA Temperatures" -background yellow -font "-weight bold" << -anchor w - - - - - - - - -
+
+			. -entry.width 5
+
+		&      @ {} >>
+		& 	@ PMAC -anchor e	= MCEATempPMAC         	>>
+		& 	@ ACAir -anchor e	= MCEATempACAir        	>>
+			@ PlateAir -anchor e	= MCEATempPlateAir     	>>
+			@ RackAir -anchor e	= MCEATempRackAir      	>>
+		& 	@ ColdPlate -anchor e	= MCEATempColdPlate    	>>
+			@ CommPlate -anchor e	= MCEATempCommPlate    	>>
+			@ PowerPlate -anchor e	= MCEATempPowerPlate   	>>
+		& 	@ BleedResistor -anchor e	= MCEATempBleedResistor	>>
+			@ MiscBoard -anchor e	= MCEATempMiscBoard     >>
+			@ SidePanel -anchor e	= MCEATempSidePanel    	>>
+		& 	@ MaskArmMotor -anchor e	= MCEATempMaskArmMotor	>>
+			@ MaskArmStructure -anchor e	= MCEATempMaskArmStructure	>>
+			@ MaskClampStructure -anchor e	= MCEATempMaskClampStructure	>>
+		& 	@ MaskElevMotor	-anchor e	= MCEATempMaskElevMotor	>>
+			@ MaskElevStructure -anchor e	= MCEATempMaskElevStructure	>>
+		&     @ {} >>
+		&	@ Guide1Camera -anchor e	= MCEATempGuide1Camera	>>
+			@ Guide1XMotor -anchor e	= MCEATempGuide1XMotor	>>
+			@ Guide1XStructure -anchor e	= MCEATempGuide1XStructure	>>
+		& 	@ Guide2Camera -anchor e	= MCEATempGuide2Camera	>>
+			@ Guide2XMotor -anchor e	= MCEATempGuide2XMotor	>>
+			@ Guide2XStructure -anchor e	= MCEATempGuide2XStructure	>>
+		& 	@ GuideSCamera -anchor e	= MCEATempGuideSCamera	>>
+			@ GuideSXMotor -anchor e	= MCEATempGuideSXMotor	>>
+			@ GuideSXStructure -anchor e	= MCEATempGuideSXStructure	>>
+		& 	@ GuideSFocusStructure -anchor e	= MCEATempGuideSFocusStructure	>>
+		&      @ {} >>
+		& 	@ WFSCamera -anchor e	= MCEATempWFSCamera	>>
+			@ WFSXMotor -anchor e	= MCEATempWFSXMotor	>>
+			@ WFSXStructure	-anchor e	= MCEATempWFSXStructure	>>
+		& 	@ WFSFocusStructure -anchor e	= MCEATempWFSFocusStructure	>>
+			@ WFSYMotor -anchor e	= MCEATempWFSYMotor	>>
+			@ WFSYStructure -anchor e	= MCEATempWFSYStructure	>>
+
+		& @ {}
+		& @ "PCEA Temperatures" -background yellow -font "-weight bold" << -anchor w - - - - - - - - -
+
+			. -entry.width 5
+
+		&      @ {} >>
+		&	@ 24VPS -anchor e	= PCEATemp24VPS >>
+			@ BINS656 -anchor e	= PCEATempBINS656 >>
+			@ Chassis -anchor e	= PCEATempChassis >>
+		& 	@ FreeAir -anchor e	= PCEATempFreeAir >>
+			@ GuiderLVDC1 -anchor e	= PCEATempGuiderLVDC1 >>
+			@ GuiderLVDC2 -anchor e	= PCEATempGuiderLVDC2 >>
+		& 	@ HA7NET -anchor e	= PCEATempHA7NET >>
+			@ PowerPlate -anchor e	= PCEATempPowerPlate >>
+		&       @ {} >>
+
 	    }
 	}
 
@@ -515,17 +566,49 @@ msg_subscribe POWSBINO pwrpwb?     pwrpwb?     "limit pwrpwb?     wpwrpwb?     {
 msg_subscribe POWSBINO encpwb?     encpwb?     "limit encpwb?     wencpwb?     { $GreenRed4 } { On Off }"
 msg_subscribe POWSBINO estop?      estop?      "limit estop?      westop?      { $GreenRed4 } { On Off }"
 
+# All the MCEA-related Temp sensors (31):
+msg_subscribe POWSBINO MCEATempACAir         MCEATempACAir        	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempBleedResistor MCEATempBleedResistor	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempColdPlate     MCEATempColdPlate    	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempCommPlate     MCEATempCommPlate    	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempGuide1Camera	MCEATempGuide1Camera	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuide1XMotor	MCEATempGuide1XMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuide1XStructure	MCEATempGuide1XStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuideSCamera	MCEATempGuideSCamera	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuideSFocusStructure	MCEATempGuideSFocusStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuideSXMotor	MCEATempGuideSXMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuideSXStructure	MCEATempGuideSXStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuide2Camera	MCEATempGuide2Camera	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuide2XMotor	MCEATempGuide2XMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempGuide2XStructure	MCEATempGuide2XStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMaskClampStructure	MCEATempMaskClampStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMaskArmMotor	MCEATempMaskArmMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMaskArmStructure	MCEATempMaskArmStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMaskElevMotor	MCEATempMaskElevMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMaskElevStructure	MCEATempMaskElevStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempMiscBoard     MCEATempMiscBoard     	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempPlateAir      MCEATempPlateAir     	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempPMAC          MCEATempPMAC         	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempPowerPlate    MCEATempPowerPlate   	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempRackAir       MCEATempRackAir      	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempSidePanel     MCEATempSidePanel    	"vformat %.1f"
+msg_subscribe POWSBINO MCEATempWFSCamera	MCEATempWFSCamera	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempWFSXMotor	MCEATempWFSXMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempWFSXStructure	MCEATempWFSXStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempWFSYMotor	MCEATempWFSYMotor	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempWFSFocusStructure	MCEATempWFSFocusStructure	"vformat %1.f"
+msg_subscribe POWSBINO MCEATempWFSYStructure	MCEATempWFSYStructure	"vformat %1.f"
 
-msg_subscribe POWSBINO CommPlate     CommPlate    	"vformat %.1f"
-msg_subscribe POWSBINO SidePanel     SidePanel    	"vformat %.1f"
-msg_subscribe POWSBINO BleedResistor BleedResistor	"vformat %.1f"
-msg_subscribe POWSBINO PowerPlate    PowerPlate   	"vformat %.1f"
-msg_subscribe POWSBINO ColdPlate     ColdPlate    	"vformat %.1f"
-msg_subscribe POWSBINO PlateAir      PlateAir     	"vformat %.1f"
-msg_subscribe POWSBINO MezBoard      MezBoard     	"vformat %.1f"
-msg_subscribe POWSBINO PMAC          PMAC         	"vformat %.1f"
-msg_subscribe POWSBINO RackAir       RackAir      	"vformat %.1f"
-msg_subscribe POWSBINO ACAir         ACAir        	"vformat %.1f"
+# And the PCEA ha7net temp sensors (8):
+
+msg_subscribe POWSBINO PCEATemp24VPS	PCEATemp24VPS	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempBINS656	PCEATempBINS656	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempChassis	PCEATempChassis	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempFreeAir	PCEATempFreeAir	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempGuiderLVDC1	PCEATempGuiderLVDC1	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempGuiderLVDC2	PCEATempGuiderLVDC2	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempHA7NET	PCEATempHA7NET	"vformat %1.f"
+msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # Global variable UUCABINO exists : cannot open client connection
@@ -551,3 +634,6 @@ trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk 
 proc print { value name indx op } {
 	puts [format %x [set $value]]
 }
+
+
+

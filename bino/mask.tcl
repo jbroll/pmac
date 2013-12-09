@@ -19,12 +19,18 @@
 	    error "cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
 	}
 
-	set start $::bino::maskArmActual
-	set target [::lookup bino maskArm $where]
+	if { !$::bino::guideSXHomed || $::bino::guideSXActual > 50 } {
+	    error "cannot move mask arm with SOG in the way!"
+ 	}
 
-	if { $::bino::maskFrameSense		\
-	  && $target > $::bino::maskArmActual } {
-	    error "Cannot move arm towards elevator with frame in current slot"
+	if { $where ne "home" } {
+	    set start $::bino::maskArmActual
+	    set target [::lookup bino maskArm $where]
+
+	    if { $::bino::maskFrameSense		\
+	      && $target > $::bino::maskArmActual } {
+		error "Cannot move arm towards elevator with frame in current slot"
+	    }
 	}
 
 	shim:next maskArm-check $where {*}$args

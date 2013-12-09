@@ -53,7 +53,7 @@ font create title -size 10 -weight bold
 
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
-	exec srvinit pmacbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
+	exec srvinit pmacbino restart 		; after  5000 "set ::wait 1" ; vwait ::wait
 
 	msg_cmd POWSBINO "pwrcontrol on"	; after  1000 "set ::wait 1" ; vwait ::wait
 	msg_cmd POWSBINO "pwrpwb     on" 	; after  1000 "set ::wait 1" ; vwait ::wait

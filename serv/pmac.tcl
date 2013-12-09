@@ -174,19 +174,19 @@ namespace eval pmac {
 		    if { !$pmatched } {				# PMatch if not already executed.
 			pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]PMATCH"]
 		    }
-		    puts "set ::${setup}::${cs}${axis}AmpEnbl 1"
+		    puts "set ::${setup}::${cs}${axis}AmpEnbl 1 : delay [set ::${setup}::${cs}${axis}AmpDelay]"
 		    set ::${setup}::${cs}${axis}AmpEnbl 1
 		    set delay [expr max($delay, [set ::${setup}::${cs}${axis}AmpDelay])]
 		}
 	    }
 	}
 
+	puts "after [expr { int($delay*1000) }]"
 	after [expr { int($delay*1000) }]
 
 	foreach cs $args {
 	    pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"]
 	}
-	after 100		; # REMOVE this on investigation?
     }
 
     proc cs-offline  { setup args } {

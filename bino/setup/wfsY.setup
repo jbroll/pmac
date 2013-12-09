@@ -22,6 +22,7 @@ pmac::axset wfsY {
 	FeedRate    =      25
 
 	HomeOff     =       0
-	HomeSpeed   =       4
+	HomeAfter   =	   22.3
+	HomeSpeed   =       7
 	LimNudge    =       1
 }

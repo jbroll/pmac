@@ -348,6 +348,7 @@ proc ::pmac::server { option setup server pmac } {
 		# routine, including the above msg entry point.
 		#
 		proc ::$cName$Axis [list desired { wait wait } [list type [::preprocess::${cName}${Axis}MoveType]]] [subst {
+puts "HERE \$desired"
 		    if { \$desired eq "home" } {
 			pmac::home $setup $cName $Axis
 		    } else {

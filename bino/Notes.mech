@@ -1,15 +1,15 @@
 
  * Taper mask loagin guide rail.
- * WFS Y travel hard stops
- * Adjust mask rollers minimize slop.
+ * WFS Y travel hard stops (still true after limit switch moved 4 Dec 2013?)
+ * Adjust mask rollers to minimize slop--there is some side-to-side play.
 
- * WFS Camera does not lign up with LED Stalk.
+ * WFS Camera does not line up with LED Stalk.
 	* LED Stalk is too high or WFS is too low.
-
+        * Mark will adjust X travel of WFS arm...
 
  * WFS cable carrier is not snapped shut (wires don't fit?).
 
- * WFS Focus stage motor cable connector not fasterned to
+ * WFS Focus stage motor cable connector not fastened to
    holder.
 
 

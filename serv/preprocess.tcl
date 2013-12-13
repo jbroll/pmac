@@ -392,6 +392,8 @@ namespace eval preprocess {
 			    var ${fullName}AxisLetter $aL
 			    var ${cNumber}$aL         $fullName ;# reverse lookup
 
+			    var MotorAxis$mNumber     $fullName
+
 			    # Generate axis pmac variables.
 			    #
 			    PMACVariables $fullName $mNumber

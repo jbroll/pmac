@@ -73,6 +73,8 @@ font create title -size 10 -weight bold
 	msg_cmd POWSBINO "mcea_power1 off"
 	msg_cmd POWSBINO "mcea_power2 off"
 
+	after 2000
+
 	srvinit pmacbino stop
 	srvinit powsbino stop
     }

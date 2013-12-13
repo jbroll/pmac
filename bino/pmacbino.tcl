@@ -25,14 +25,6 @@ source $top/mmirs/shim.tcl
 
 proc // { args } {}
 
-proc bino-Ok? {} {
-    if {  $::bino::EStop == $::bino::EStopErrorState } { error "EStop is pressed" }
-
-    if { !$::Match           } { error "PMAC program does not match" }
-    if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
-    if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
-}
-
 #
 # Environment
 #
@@ -51,8 +43,15 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
   }
 
   msg_server PMACBINO
+
+  # loop through axes and generate all the server procs and attach them to PMACBINO
+  # NOTE: the msg_server call above could be moved to pmac::server?
+  #
   if { [catch { pmac::server  [lindex $argv 0] bino PMACBINO $pmac } reply] } { puts $reply; exit }
 
+    # The files below contain coordinate system- and axis-specific code, including
+    # shims for the generic procs created by pmac::server.
+    #
     source grating.tcl
     source filter.tcl
     source mask.tcl
@@ -61,9 +60,14 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     source clock.tcl
     source shutter.tcl
 
+    # shims for coordinate systems that don't otherwise need any specific code
+    #
+    source shims.tcl
+
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 
     pmac::start  [lindex $argv 0] bino PMACBINO $pmac
+
 
 set ::PMAC_DEBUG 0
     pmac:command $::PMAC {i124=$100001}

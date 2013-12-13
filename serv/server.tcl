@@ -290,6 +290,18 @@ proc ::pmac::server { option setup server pmac } {
     msg_publish $PSERV PMAC_HASH PMAC_HASH
     msg_publish $PSERV Match Match
 
+    # Generic instrument check process. Shim this with any additional instrument-specific checks.
+    #
+    proc ::$setup-check {} {
+        if {  $::${setup}::${EStop} == $::${setup}::${EStopErrorState} } { 
+	    puts "EStop is pressed"
+	    return 0
+	}
+        if { !$::Match           } { 
+	    puts "PMAC program does not match" 
+	    return 0
+	}
+    }
 
 #
 # For each axis there is a registered msg command: "$CS$Axis"
@@ -297,6 +309,7 @@ proc ::pmac::server { option setup server pmac } {
 # When called by the client this chain is followed:
 #
 # $PSERV.$CS$Axis
+#  $setup-check   ;# general instrument check
 #    $CS$Axis-proc
 #	$CS$Axis-check
 #	    the default looks up position names as a check.
@@ -339,10 +352,12 @@ proc ::pmac::server { option setup server pmac } {
 		# error return path to the caller.
 		#
 		msg_srvcoro $PSERV [list $cName$Axis $cName$Axis-proc] { desired args } [subst {
+		    if { !\[$setup-check] } { return }
 		    if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
 
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis \$desired wait {*}\$args }
 		}]
+
 
 		# Construct a global command for each axis motion.  Callable from any interal 
 		# routine, including the above msg entry point.
@@ -477,6 +492,7 @@ puts "HERE \$desired"
 		msg_publish $PSERV ${cName}Pos   ::${setup}::${cName}${Axis}Actual 
 
 		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
+		    if { !\[$setup-check] } { return }
 		    if { !\[$cName$Axis-check $AxisArgs {*}\$args] } { return }
 
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis $AxisArgs wait {*}\$args }

@@ -69,12 +69,33 @@ font create title -size 10 -weight bold
     }
 
     proc power-down {} {
-	msg_cmd POWSBINO "system24V   off"
-	msg_cmd POWSBINO "mcea_power1 off"
-	msg_cmd POWSBINO "mcea_power2 off"
 
-	srvinit pmacbino stop
-	srvinit powsbino stop
+	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
+	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
+	    return
+	} else {
+	    set ckmsg "Do you really want to power down?"
+	    set answer [tk_messageBox -parent . -message "$ckmsg" \
+                        -icon question -type yesno ]
+
+            switch -- $answer {
+                yes {
+		    msg_cmd POWSBINO "system24V   off"
+		    msg_cmd POWSBINO "mcea_power1 off"
+		    msg_cmd POWSBINO "mcea_power2 off"
+
+		    srvinit pmacbino stop
+		    srvinit powsbino stop
+                    return
+                    }
+                no {
+                    return
+                   }
+                default     { ;# this might happen if they dismiss the popup
+                    return
+                   }
+            }
+	}
     }
 
 
@@ -223,10 +244,6 @@ layout.define  input { server io } {
     @ $io -anchor e @ ::w$io $io << -anchor w
 }
 
-#	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" ^
-#	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" ^
-#	  & @ { } -height 23 x                                       x                                  ^
-
 layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 5
@@ -235,11 +252,11 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart"  = ServoClock >> = ServoClock2 >>
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock >> = ServoClock2 >>
 			@ ::match {Program Match} @ {    } [estop PMACBINO]
 			@ ::wEncOK EncOK 
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
-			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink
+			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink -hint "Toggle Safe2Move bit"
 	& @ {}
     }
 
@@ -248,12 +265,12 @@ layout -in . -subst {
 	    . -sticky new
 
 	  & @ {   } 
-	  & x ! "Power Up"	x ! "Power Down" -sticky nes
+	  & x ! "Power Up"	x ! "Power Down" -hint "Power down Binospec" -sticky nes
 	  & @ {    } x x				@ {   }
-	  & x     row { ! ECY -command "mcu ECY"  @ {   } ! ECN -command "mcu ECN" }  - - 
+	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
-	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" ! Log -command "logstail powsbino" 
-	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" ! Log -command "logstail pmacbino" 
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" 
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" 
 	  & @ { } -height 23 x                                       x                                  
 	}
 	page "Mask/Filter" -sticky news {
@@ -415,6 +432,8 @@ layout -in . -subst {
 
     & row { @ > = ::cmd command -width 40
 	  & x   = reply }
+    & @ {}
+    & @ {} -textvariable InfoMsg -bg LightBlue -width 40 - - -
     & @ .hint Status -width 40 - - -
 }
 

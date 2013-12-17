@@ -15,5 +15,8 @@ docs: FORCE
 install:
 	cp pmacbino /data/mmti/sbin/.
 
+offsets:
+	< offset.log compute "+off=pha-int(rap/32768.0*4*360)%360" | pivottable axis -- -avg off
+
 FORCE :
 

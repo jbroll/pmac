@@ -1,4 +1,7 @@
 
+# wfs code will call the axis move commands in ../serv/server.tcl, where the 
+# instrument check will be done
+
     set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] { x y }]]
 
     proc abs-inc { setup axis pos type } {
@@ -15,7 +18,6 @@
     }
 
     shim wfsX { where { wait wait } { type Abs } } {
-	bino-Ok?
 
 	switch $where {
 	 home {
@@ -44,7 +46,6 @@
     }
 
     shim wfsY { where { wait wait } { type Abs }  } {
-	bino-Ok?
 
 	switch $where {
 	 home {
@@ -66,7 +67,6 @@
     }
 
     shim wfs { x y { wait wait } { type Abs } } {
-	bino-Ok?
 
 	exclude-zone $::bino::wfsXPos             $::bino::wfsYPos \
 	            [abs-inc bino wfsXPos $x $type] [abs-inc bino wfsYPos $y $type] $::ledStalk 

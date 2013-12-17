@@ -166,7 +166,7 @@ layout.define sidebox { g } {
     & @ { }
 
     & ! ::g${g}home "Home  " -command "grhome $g" - 
-      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" - -
+      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty for none)" - -
 
     & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" - x @ A ! ::g${g}a1p + -command "pins $g Lock 1"
 								! ::g${g}a1m - -command "pins $g UnLock 1" 
@@ -204,11 +204,11 @@ layout.define guiderbox { g } {
 
 layout.define frchanger { type prefix } {
     row {
-	. -command.prefix "slot $type"
+	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
-	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix"  - - - -
-	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock"
-				        ! ::${prefix}aout - -command "setpins $type UnLock" 
+	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
+	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type Lock" -hint "Engage changer pins"
+				        ! ::${prefix}aout - -command "setpins $type UnLock" -hint "Release changer pins"
 
 	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 } : { x x x }]   @ {       B } >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
 	& [? { $type eq "mask" } { ! 7 ! 8 ! 9 }]
@@ -253,7 +253,7 @@ layout -in . -subst {
 	    . -entry.width 8
 
 	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock >> = ServoClock2 >>
-			@ ::match {Program Match} @ {    } [estop PMACBINO]
+			@ ::match {Program Match} -hint "Program matches what's loaded in PMAC" @ {    } [estop PMACBINO]
 			@ ::wEncOK EncOK 
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
 			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink -hint "Toggle Safe2Move bit"
@@ -265,12 +265,12 @@ layout -in . -subst {
 	    . -sticky new
 
 	  & @ {   } 
-	  & x ! "Power Up"	x ! "Power Down" -hint "Power down Binospec" -sticky nes
+	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nes
 	  & @ {    } x x				@ {   }
 	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
-	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" 
-	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" 
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file"
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" -hint "Display pmacbino log file"
 	  & @ { } -height 23 x                                       x                                  
 	}
 	page "Mask/Filter" -sticky news {

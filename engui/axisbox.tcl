@@ -125,15 +125,15 @@ proc axiscol { server cs axis tag } {
 	= ${axis}Name >>                       		              - - -
 	= ${axis}Pos >>                        		              - - -
 	= ${axis}Actual >>                     		              - - -
-	@ ::${axis}pl " + " @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - "
+	@ ::${axis}pl " + " -hint "+ limit switch" @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - " -hint "- limit switch"
 	= ${axis}MotorTemp >>                                         - - -
 	! ::${axis}brk  "Held" -command "brake $server ${axis}Brake"  - - -
 	! ::${axis}home "Home" -command "home  $server $axis"         - - -
 	! "Stop" -command "stop $server $cs"                          - - -
 
-	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis"
-	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 } - - - 
-	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -width 1 -padx 5 } - - - 
+	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis" -hint "Move to selection or specify focal plane coordinate position"
+	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 -hint "Move to absolute coordinate position" } - - - 
+	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -hint "Incremental move in + direction" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -hint "Incremental move in - direction" -width 1 -padx 5 } - - - 
 	= ${cs}Status  - - - 
 	row { [: bit $::StatusBits name { + - M O V S E A F In } { @ ::_$axis$bit $name -hint "$::StatusBitHints($bit)" }] } - - - 
     }

@@ -292,16 +292,28 @@ proc ::pmac::server { option setup server pmac } {
 
     # Generic instrument check process. Shim this with any additional instrument-specific checks.
     #
-    proc ::$setup-check {} {
-        if {  $::${setup}::${EStop} == $::${setup}::${EStopErrorState} } { 
-	    puts "EStop is pressed"
-	    return 0
+
+    proc ::$setup-check {} [subst {
+	try {
+	    puts "IN GENERIC setup-check..."
+
+            if {  \$::${setup}::EStop == \$::${setup}::EStopErrorState } { 
+	        puts "EStop is pressed"
+	        return 0
+	    }
+
+            if { !\$::Match } { 
+	        puts "PMAC program does not match" 
+	        return 0
+	    }
+
+	    return 1
+
+	} on error message {
+			puts "Check : $setup \$message"
+			error \$message
 	}
-        if { !$::Match           } { 
-	    puts "PMAC program does not match" 
-	    return 0
-	}
-    }
+    }]
 
 #
 # For each axis there is a registered msg command: "$CS$Axis"
@@ -323,7 +335,11 @@ proc ::pmac::server { option setup server pmac } {
 # as needed.  A very similar chain is followed for the coordinate
 # system level move.
 #
-#
+# The procs below are called for "low-level" moves instantiated by humans for debugging,
+# for example, by clicking "Go" or "Abs" moves in bbx. Higher-level commands involving multiple
+# moves, for example, deploying a mask, filter, or grating, are defined in the instrument-specific
+# code in ../<instrument>, e.g., ../bino/mask.tcl.  Those commands do not call this code, so 
+# changes or additions made here may also need to be made there as well.
 
 	foreach { cName Axes } [set ::preprocess::[string toupper $setup]] {
 	    set cNumber [preprocess::${cName}CSNumber]
@@ -354,7 +370,6 @@ proc ::pmac::server { option setup server pmac } {
 		msg_srvcoro $PSERV [list $cName$Axis $cName$Axis-proc] { desired args } [subst {
 		    if { !\[$setup-check] } { return }
 		    if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
-
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis \$desired wait {*}\$args }
 		}]
 
@@ -494,13 +509,12 @@ puts "HERE \$desired"
 		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
 		    if { !\[$setup-check] } { return }
 		    if { !\[$cName$Axis-check $AxisArgs {*}\$args] } { return }
-
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis $AxisArgs wait {*}\$args }
 		}]
 	    } else {
 		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
+		    if { !\[$setup-check] } { return }
 		    if { !\[$cName-check $AxisArgs {*}\$args] } { return }
-
 		    ::pmac::cs-try $setup $cName { ::$cName $AxisArgs wait {*}\$args }
 		}]
 

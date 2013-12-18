@@ -1,4 +1,14 @@
 
+Phasing script
+
+	vlinks 192.168.1.87 4002
+
+	./bino-mcu RAP n
+
+	phase register r0xb0
+	status register r0xa0 bit 29 == 1
+
+	
 Add binoOK? chekc to all move programs.
 
 guideS needs shim to chek mask Arm home and position before move.

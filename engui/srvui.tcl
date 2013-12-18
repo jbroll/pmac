@@ -10,10 +10,12 @@ set srvlog $::env(SRVPIDNLOG)/log
 # proc msg_stat is from msgstat.tcl and includes button definition and color mappings for Up/Down/Hung server
 # statuses
 
+# BOZO: what is hint in these procs and what to do with it?
+
 proc server { w srv hint } {
         return [list \
             [msg_stat $w-srv $srv $srv "srvinit $srv \$::srvop" 20]                  			\
-            [button $w-log -text Log  -command "showlog .log$srv $::srvlog/$::inst/$srv.log"]]
+            [button $w-log -text Log  -command "showlog .log$srv $::srvlog/$::inst/$srv.log" ]]
 }
 
 # BOZO: what is mainlocinit and where does it come from ?
@@ -21,7 +23,7 @@ proc server { w srv hint } {
 proc gui { w gui hint } {
         return  [list \
             [button $w-gui -text $gui -command "mainlocinit $gui \$srvop" -anchor w -justify l]         \
-            [button $w-log -text Log  -command "showlog .log$gui $::srvlog/$::inst/$gui.log"]]
+            [button $w-log -text Log  -command "showlog .log$gui $::srvlog/$::inst/$gui.log" ]]
 }
 
 layout.define srvinit-ui {} {
@@ -60,12 +62,12 @@ layout.define srvinit-ui {} {
 		& gui ds9bino   { Science image display }
 		& gui ds9gdr    { Guide camera image display }
 		& gui ds9flx    { Flexure control image display }
-		& gui cartoon_bino_oo { Binospec engineering cartoon display }
+		& gui cartoon_bino { Binospec engineering cartoon display }
 		& gui uucaguibino     { Binospec Upper Unit Calibration Assembly display }
 		& gui mountmagbino    { Telescope mount interface }
 	   }
         & @ { }
-        & x @ Hint
+        & x @ .hint Hint -width 40
 
 }
 

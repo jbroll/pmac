@@ -28,7 +28,7 @@ source logstail.tcl
 
 source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
-#source srvui.tcl    ;# for Start/Stop notebook page
+source srvui.tcl    ;# for Start/Stop notebook page
 
 set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
@@ -427,7 +427,7 @@ layout -in . -subst {
 
 	page UUCA  { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
-	#page {Start/Stop}     { [srvinit-ui] }
+	page {Start/Stop}     { [srvinit-ui] }
     }
 
     & row { @ > = ::cmd command -width 40

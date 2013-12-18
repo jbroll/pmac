@@ -76,6 +76,10 @@
     }
 
     msg_srvcoro PMACBINO wfs-led { where } {
+
+        # general instrument status check:
+        if { ![bino-check] } { return }
+
 	switch $where {
 	 enter {
 	    pmac::cs-try bino wfs {

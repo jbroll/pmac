@@ -10,6 +10,10 @@
     }
 
     proc shutter { which args } {
+
+        # general instrument status check:
+        if { ![bino-check] } { return }
+
 	set cs     $::ShutCoord($which)
 
 	::pmac::cs-try bino $cs {

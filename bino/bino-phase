@@ -1,6 +1,7 @@
 #!/data/mmti/bin/tclkit8.6
 #
 
+source /data/mmti/src/mmtitcl/starbase.tcl
 source /data/mmti/src/msg/msg.tcl
 
 msg_client POWSBINO
@@ -9,9 +10,27 @@ msg_client PMACBINO
 msg_set POWSBINO pwbrs232 on
 
 
+proc starbase_hash { table op col1 col2 } {
+    upvar $table T
+
+    switch $op {
+	make {
+	    starbase_foreachrow T -colvars {
+		set T($col1,hash,[set $col1]) [set $col2]
+	    }
+
+	    return
+	} 
+	lookup {
+	    return $T($col1,hash,$col2)
+	}
+	default { error Huh? }
+    }
+}
+
+
 set    MCU  [socket 192.168.1.87 4003]
 set    AMP  [socket 192.168.1.87 4002]
-
 
 proc clear-sock { sock } {
     fconfigure $sock -blocking no
@@ -40,7 +59,7 @@ proc mcu { args } {
 }
 
 proc amp { args } {
-    puts  $::AMP "$args\r"
+    puts  $::AMP "$args"
     flush $::AMP
     set reply [gets $::AMP]; # puts $reply
 
@@ -51,10 +70,10 @@ proc amp { args } {
     }
 }
 
-proc phase-amp { amp } {
+proc phase-amp { amp off } {
 
     set rap [mcu RAP $amp]
-    set pha [expr { int($rap/32768.0*4*360)%360 }]
+    set pha [expr { int(int($rap/32768.0*4*360)%360+$off) }]
 
     amp $amp s r0xb0 $pha
 
@@ -100,7 +119,6 @@ proc offset { amp } {
         msg_cmd PMACBINO "pmac &2#${moto}J^600"		; after 5000
 }
 
-
 switch [lindex $argv 0] {
  RAP {
     set amp [lindex $argv 1]
@@ -111,13 +129,23 @@ switch [lindex $argv 0] {
  }
 
  phase {
+
+    starbase_read Offs ./offset.tab
+    starbase_hash Offs make axis off_Avg
+
     set argv [lrange $argv 1 end]
     if { $argv eq {} } {
 	 set argv "6 8 9 10 18 21 22"
     }
 
     foreach amp $argv {
-	phase-amp $amp
+	set moto [expr $amp+1]
+
+	set axis [msg_cmd PMACBINO "unmap MotorAxis$moto"]
+
+	puts "Phase $axis $moto $amp"
+
+	phase-amp $amp [starbase_hash Offs lookup axis $axis]
     }
  }
 

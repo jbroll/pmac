@@ -37,17 +37,17 @@ layout.define srvinit-ui {} {
 
                 & @ Servers
 		& server pmacbino    { Binospec motion control server }
-		& server gdrbino     { Binospec guide server }
-		& server flxbino     { Binospec flexure control server }
+		#& server gdrbino     { Binospec guide server }
+		#& server flxbino     { Binospec flexure control server }
 
-		& server ccdcambino  { Binospec science/flexure image server }
+		#& server ccdcambino  { Binospec science/flexure image server }
 
-		& server gdrcam1bino { Binospec guide camera 1 image server }
-		& server gdrcam2bino { Binospec guide camera 2 image server }
-		& server gdrcamSbino { Binospec single object guider camera image server }
+		#& server gdrcam1bino { Binospec guide camera 1 image server }
+		#& server gdrcam2bino { Binospec guide camera 2 image server }
+		#& server gdrcamSbino { Binospec single object guider camera image server }
 		& server powsbino { Binospec power server }
 		& server uucabino { Binospec Upper Unit Calibration Assembly server }
-		& server magtelbino { Telescope server }
+		#& server magtelbino { Telescope server }
 	   }
 
 

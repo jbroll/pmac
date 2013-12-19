@@ -6,7 +6,7 @@ pmac::axdef maskElev {
 }
 
 pmac::axset maskElev {
-	AmpEnbl	    ->  X:%DLR%78305,14
+	AmpEnbl	    ->  X:%DLR%79205,14
 
 	iMaxVel     =   1000
 	iMaxAcc     =   1200

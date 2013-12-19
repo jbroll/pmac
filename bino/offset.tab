@@ -1,0 +1,9 @@
+< offset.log compute "+off=pha-int(rap/32768.0*4*360)%360" | pivottable axis -- -avg off
+axis   	off_Avg
+-------	-------
+guide1X	   -9.4
+wfsX   	   -5.3
+wfsY   	  -54.1
+guide2X	    2.2
+guideSX	   -2.2
+maskArm	  -47  

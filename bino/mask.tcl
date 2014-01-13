@@ -52,18 +52,18 @@
 
 	shim:next maskArm $where {*}$args
 
-	if {!$::bino::maskFrameSense 		\
-	  && $::bino::maskArmEngage		\
-	  && $target > $start } {
-	    if { $::bino::maskSelected ne {} } {
-		if { $::bino::maskSelected ne $::bino::maskElevName } {
-		    ::lookupRemap bino maskElev $::bino::maskSelected $::bino::maskElevSlot
-		    ::bino::mask-changer write-tags 
-		}
-
-		set ::bino::maskSelected {}
-	    }
-	}
+#	if {!$::bino::maskFrameSense 		\
+#	  && $::bino::maskArmEngage		\
+#	  && $target > $start } {
+#	    if { $::bino::maskSelected ne {} } {
+#		if { $::bino::maskSelected ne $::bino::maskElevName } {
+#		    ::lookupRemap bino maskElev $::bino::maskSelected $::bino::maskElevSlot
+#		    ::bino::mask-changer write-tags 
+#		}
+#
+#		set ::bino::maskSelected {}
+#	    }
+#	}
 
 	switch $where {
 	    home {

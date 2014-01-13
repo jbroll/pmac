@@ -34,4 +34,8 @@ case $x in
 	    
     get) msgget $S $*	;;
       *) msgcmd $S $x $*	;;
+
+    wfs-led)
+	msgcmd $S wfs-led $2
+	;;
 esac

@@ -22,7 +22,7 @@ pmac::axset maskElev {
 	AccSCur     =    250
 	FeedRate    =     25
 
-	HomeOff     =     23.653
+	HomeOff     =     23.793
 	HomeAfter    =     0
 	HomeSpeed   =     10
 

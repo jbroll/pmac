@@ -12,6 +12,7 @@ docs: FORCE
 	../serv/pmac-docs bino.conf setup > pmacbino-axes.html
 	../serv/gdocs jroll@cfa.harvard.edu ${PASS} pmacbino-axes.html pmacbino-axes.html text/html
 
+
 # Generate PMAC code and write it to pmacbino.code for examination
 #
 code: bino.conf pmacbino.tcl
@@ -22,7 +23,7 @@ install:
 	cp -p wfs.transform /data/mmti/etc/bino/.
 
 offsets:
-	< offset.log compute "+off=pha-int(rap/32768.0*4*360)%360" | pivottable axis -- -avg off
+	< offset.log compute "+off=pha-int(rap/32768.0*4*360)%360" #| pivottable axis -- -avg off
 
 FORCE :
 

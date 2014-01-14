@@ -31,6 +31,7 @@ defn func ProgError {cNumber err} {
 # Brake Commands
 #
 defn func ReleaseBrake { cName } {
+
   [? [CSHasBrakes $cName] {
     [${cName}BrakeDelay] = 0
 
@@ -38,7 +39,7 @@ defn func ReleaseBrake { cName } {
       [? { [info command ${Axis}Brake] ne {} } {
 	[${Axis}BrakeSave] = [${Axis}Brake]
 
-	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )
+	if ( [${Axis}Brake] != [${Axis}BrakeFreeState] )
 	    if ( [${cName}BrakeDelay] < [${Axis}BrakeDelay] ) 
 		[${cName}BrakeDelay] = [${Axis}BrakeDelay]
 	    endif

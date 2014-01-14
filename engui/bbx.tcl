@@ -162,14 +162,6 @@ font create title -size 10 -weight bold
 
 	set ::ibHoming 1 
 
-	# BOZO
-	set errMsg "home-inner-bench: must sort out deadlock between SOGX and maskArm homing!"
-	puts "$errMsg"
-	tk_messageBox -type ok -parent . -message "$errMsg"
-	set ::ibHoming 0
-	ibHomed  
-	return
-
 	# BOZO: can this go in the HG1 group if it is done before the X's?
 
 	if { [catch { msg_cmd PMACBINO "wfsY home" 120000 } reply] } {
@@ -207,6 +199,8 @@ font create title -size 10 -weight bold
 
 	# And do maskArm
 
+        msg_cmd PMACBINO "mask-changer pins unlock"
+
 	if { [catch { msg_cmd PMACBINO "maskArm home" 120000 } reply] } {
 	    set errMsg "home-inner-bench HG2 error: $reply"
 	    puts "$errMsg"
@@ -215,6 +209,8 @@ font create title -size 10 -weight bold
 	    ibHomed
 	    return
 	}
+
+        msg_cmd PMACBINO "mask-changer pins lock"
 
 	set ::ibHoming 0 
 	ibHomed

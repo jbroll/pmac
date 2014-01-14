@@ -18,16 +18,16 @@ shim bino-check {} {
 #
 shim guideSX-check { where args } {
 
-    # Add check for mask arm before moving SOG guider (collision possible) 
-    #
-    # mask arm must be in operate position (pulled all the way back, having deployed a mask)
-    # for SOG to move in X
-    # Check if operate fiducial is on maskArmEngage (arm clamps engaged)
+    switch $where {
+     home {
 
-    if { !$::bino::maskArmEngage } {
-	error "cannot move SOG when mask arm is in the way"
+	 if { !$::bino::maskArmHomed || $::bino::maskArmHomed && !$::bino::maskArmEngage } {
+		    set ::bino::guideSXHomeToPLimit 0
+	 } else   { set ::bino::guideSXHomeToPLimit 1 }
+
+	 return 1
+     }
+     default { if { !$::bino::maskArmHomed } { error "cannot move SOG X : maskArm not homed" } }
     }
-
-    return [shim:next guideSX-check $where {*}$args]
 }
 

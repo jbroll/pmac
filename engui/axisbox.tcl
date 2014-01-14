@@ -65,7 +65,7 @@ proc paste { args } {
 proc limit { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
     set state [expr { !![set ::$var] }]
 
-    if { ![info exists ::$w] } { return }
+    if { ![info exists ::$w] } { puts "no widget $w"; return }
 
     foreach w [set ::$w] {
 	if { [info command $w] eq {} } { continue }

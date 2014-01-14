@@ -553,35 +553,10 @@ layout -in . -subst {
 	page "Amps" {
 	    . -sticky new
 
-	  & @ {   } 
-	  & @ {   }  x x
-	    row {
-		  -sticky news
-		& @ {}
-		& @ "Accelnet Amplifiers Status (UNDER CONSTRUCTION)" -background yellow -font "-weight bold" << -anchor w     
-
-			. -entry.width 5
-
-		&      @ {} >>
-	    }
-
-	   & @ { } x x
- 	     row {
-	    [axisampstatus PMACBINO \
-			filter [list Arm Elev] \
-			grating1 [list Arm Tilt] \
-			grating2 [list Arm Tilt] \
-			guide1 [list X Focus] \
-			guide2 [list X Focus] \
-			guideS [list X Focus] \
-			mask [list Arm Elev] \
-			shutter1Large Blade \
-			shutter1Small Blade \
-			shutter2Large Blade \
-			shutter2Small Blade \
-			wfs [list X Y Focus] 
-	    ] }
-
+	    & @ {}
+	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
+	    & @ {} 
+	    & row { [axisampstatus $AmpAxes] }
 	}
 
 	page UUCA  { [uuca-gui] }
@@ -595,10 +570,6 @@ layout -in . -subst {
     & @ {} -textvariable InfoMsg -bg LightBlue -width 40 - - -
     & @ .hint Status -width 40 - - -
 }
-#		&      @ {} >>
-#		& 	@ "Short circuit" -anchor e	= MCEATempPMAC         	>>
-#	    [axisampstatus PMACBINO wfs ]
-#			wfs 	[list wfsX     X   ]
 
 uuca-gui-init
 
@@ -716,10 +687,12 @@ cordsub PMACBINO XX shutter2Small	Blade
 cordsub PMACBINO XX shutter2Large	Blade
 cordsub UUCABINO XX stage		Axis
 
-catch { msg_waitgroup PMACBINO XX } reply
+axisampsub AMPSBINO AmpAxisGroup $AmpAxes
 
-# BOZO: subscribe to the amplifier status bits here with axisampsub?
-bozosetup wfsX
+msg_waitgroup AMPSBINO AmpAxisGroup
+
+
+catch { msg_waitgroup PMACBINO XX } reply
 
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1

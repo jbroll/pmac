@@ -121,7 +121,15 @@ proc ::bino::sim-post {} {
     }
 
     ::bino::sim-update 100
+
+    proc mcu { args } {
+	switch $args {
+	   ECY { set ::bino::EncoderOK 1 }
+	   ECN { set ::bino::EncoderOK 0 }
+	}
+    }
 }
+
 
 proc ::bino::sim-setup {} {
     foreach g { 1 2 } {

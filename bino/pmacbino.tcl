@@ -44,6 +44,13 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
 
   msg_server PMACBINO
 
+
+  msg_srvproc PMACBINO mcu { args } {
+	puts $::MCU $args
+	return [gets $::MCU]
+  }
+
+
   # loop through axes and generate all the server procs and attach them to PMACBINO
   # NOTE: the msg_server call above could be moved to pmac::server?
   #
@@ -63,6 +70,10 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     # shims for coordinate systems that don't otherwise need any specific code
     #
     source shims.tcl
+
+    if { ![pmac::simulator bino] } {
+	set MCU [socket 192.168.1.87 4003]
+    }
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 

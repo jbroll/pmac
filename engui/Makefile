@@ -14,6 +14,7 @@ bbx: bbx.tcl \
      msgstat.tcl \
      tweak.tcl \
      axisbox.tcl \
+     axisampstatus.tcl \
      debug.tcl \
      estop.tcl \
      actions.tcl \

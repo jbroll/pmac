@@ -19,6 +19,7 @@ source uuca-gui.tcl
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
+source axisampstatus.tcl
 source debug.tcl
 
 source estop.tcl
@@ -30,10 +31,17 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 source srvui.tcl    ;# for Start/Stop notebook page
 
+#BOZO for new mcu 
+#source ../bino/mcu.tcl
+
 set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
 
+set ibHoming 0   ;# 1 if currently homing inner bench axes from Startup page
+
+# BOZO for new mcu; this needs to go somewhere where we know we are running in simulation
+#mcu-init 1
 
 font create title -size 10 -weight bold
 
@@ -42,6 +50,31 @@ font create title -size 10 -weight bold
 	    $::wEncOK configure -background red
 	} else {
 	    $::wEncOK configure -background green
+	}
+    }
+
+    # Set status of homing of inner bench axes on Startup Page 
+    proc ibHomed { args } {
+
+	set ::IBHomed 0
+	foreach cs { guide1 guide2 guideS wfs } {
+	       	if { ![set ::${cs}XHomed] } { break }
+	       	if { ![set ::${cs}FocusHomed] } { break }
+		set ::IBHomed 1
+	}
+	if { !$::IBHomed || !( $::maskArmHomed && $::maskElevHomed && $::wfsYHomed) } {
+		set ::IBHomed 0
+	}
+
+	if { $::ibHoming } {
+	    $::wIBHomed configure -background yellow 
+	    $::wIBHomed configure -text "Inner Bench Homing..." 
+	} elseif { !$::IBHomed } {
+	    $::wIBHomed configure -background red
+	    $::wIBHomed configure -text "Inner Bench Not Homed" 
+	} else {
+	    $::wIBHomed configure -background green
+	    $::wIBHomed configure -text "Inner Bench Homed" 
 	}
     }
 
@@ -69,6 +102,8 @@ font create title -size 10 -weight bold
     }
 
     proc power-down {} {
+
+	# BOZO: need to do mcu ECN here too?
 
 	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
 	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
@@ -99,6 +134,91 @@ font create title -size 10 -weight bold
             }
 	}
     }
+
+    proc homegrp { server cs axis grouptag } { msg_cmd $server "${cs}${axis} home" 120000 $grouptag }
+
+    # home-inner-bench:
+    # Home all inner bench axes (mask, guide1, guide2, SOG (guideS), wfs); called by Home Inner Bench button
+    # See pmac::axes in ../bino/bino.conf
+    # These axes are not on the inner bench and (BOZO) will presumably need a similar
+    # home all button:
+    # filter		Arm Elev
+    # grating1		Arm Tilt
+    # grating2		Arm Tilt
+    # shutter1Small	Blade
+    # shutter1Large	Blade
+    # shutter2Small	Blade
+    # shutter2Large	Blade
+
+    proc home-inner-bench {} {
+	# Rules:
+	# Must home wfsY before wfsX
+	# Must home SOGX (guideSX) before maskArm
+	# Can home focuses at the same time as translation axes
+	# Can home mask elevator at the same time as anything else
+
+	# Home these all at once since they cannot physically intersect:
+	# mask elevator and X translation axes
+
+	set ::ibHoming 1 
+
+	# BOZO
+	set errMsg "home-inner-bench: must sort out deadlock between SOGX and maskArm homing!"
+	puts "$errMsg"
+	tk_messageBox -type ok -parent . -message "$errMsg"
+	set ::ibHoming 0
+	ibHomed  
+	return
+
+	# BOZO: can this go in the HG1 group if it is done before the X's?
+
+	if { [catch { msg_cmd PMACBINO "wfsY home" 120000 } reply] } {
+	    set errMsg "home-inner-bench error homing wfsY: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming 0
+	    ibHomed
+	    return
+	}
+
+	# BOZO this fails because SOG can't move in X without maskArm being 
+	# in the operate position (see ../bino/shims/guideSX-check)...
+	# but the maskArm can't be homed (and therefore in the operate position)
+	# until SOG X is homed (see ../bino/mask.tcl/maskArm-check). 
+        
+	homegrp PMACBINO mask Elev HG1
+	# Does it actually save any time to put guideS first in the list and do focus before X?
+	foreach cs { guideS guide1 guide2 wfs } {
+	       	homegrp PMACBINO ${cs} Focus HG1
+		# ?if { $cs == "wfs" } {
+	       	# ?	homegrp PMACBINO ${cs} Y HG1
+		# ?}	
+	       	homegrp PMACBINO ${cs} X HG1
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
+	    set errMsg "home-inner-bench HG1 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming 0
+	    ibHomed  
+	    return
+	}
+
+	# And do maskArm
+
+	if { [catch { msg_cmd PMACBINO "maskArm home" 120000 } reply] } {
+	    set errMsg "home-inner-bench HG2 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming 0
+	    ibHomed
+	    return
+	}
+
+	set ::ibHoming 0 
+	ibHomed
+   }
 
 
 source /data/mmti/src/msg/msg.tcl
@@ -217,6 +337,7 @@ layout.define frchanger { type prefix } {
     }
 }
 
+# BOZO: remove this when get ../bino/mcu.tcl working
 
 proc mcu { str } {
     set    sock  [socket 192.168.1.87 4003]
@@ -268,6 +389,8 @@ layout -in . -subst {
 
 	  & @ {   } 
 	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nes
+	  & @ {    } x x				@ {   }
+	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {Inner Bench Homed} -sticky nes
 	  & @ {    } x x				@ {   }
 	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
@@ -427,6 +550,40 @@ layout -in . -subst {
 	    }
 	}
 
+	page "Amps" {
+	    . -sticky new
+
+	  & @ {   } 
+	  & @ {   }  x x
+	    row {
+		  -sticky news
+		& @ {}
+		& @ "Accelnet Amplifiers Status (UNDER CONSTRUCTION)" -background yellow -font "-weight bold" << -anchor w     
+
+			. -entry.width 5
+
+		&      @ {} >>
+	    }
+
+	   & @ { } x x
+ 	     row {
+	    [axisampstatus PMACBINO \
+			filter [list Arm Elev] \
+			grating1 [list Arm Tilt] \
+			grating2 [list Arm Tilt] \
+			guide1 [list X Focus] \
+			guide2 [list X Focus] \
+			guideS [list X Focus] \
+			mask [list Arm Elev] \
+			shutter1Large Blade \
+			shutter1Small Blade \
+			shutter2Large Blade \
+			shutter2Small Blade \
+			wfs [list X Y Focus] 
+	    ] }
+
+	}
+
 	page UUCA  { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
 	page {Start/Stop}     { [srvinit-ui] }
@@ -438,6 +595,10 @@ layout -in . -subst {
     & @ {} -textvariable InfoMsg -bg LightBlue -width 40 - - -
     & @ .hint Status -width 40 - - -
 }
+#		&      @ {} >>
+#		& 	@ "Short circuit" -anchor e	= MCEATempPMAC         	>>
+#	    [axisampstatus PMACBINO wfs ]
+#			wfs 	[list wfsX     X   ]
 
 uuca-gui-init
 
@@ -448,7 +609,6 @@ bind $::cmd <KeyPress-Return> {
    set ::command {}
 }
 focus $::cmd
-
 
 
     set  incolors { { green lightgreen } { yellow lightyellow } }
@@ -558,6 +718,9 @@ cordsub UUCABINO XX stage		Axis
 
 catch { msg_waitgroup PMACBINO XX } reply
 
+# BOZO: subscribe to the amplifier status bits here with axisampsub?
+bozosetup wfsX
+
 msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
@@ -631,6 +794,7 @@ msg_subscribe POWSBINO PCEATempGuiderLVDC2	PCEATempGuiderLVDC2	"vformat %1.f"
 msg_subscribe POWSBINO PCEATempHA7NET	PCEATempHA7NET	"vformat %1.f"
 msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 
+
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # Global variable UUCABINO exists : cannot open client connection
 # to appear in bbxbino.log.
@@ -651,6 +815,16 @@ trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk
 trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
+ibHomed  ;# force call here to see status w/o waiting for trace
+
+# trace these inner bench axis Homed variables for home indicator status IBHomed on Startup page
+foreach cs { guide1 guide2 guideS wfs } {
+	trace variable ::${cs}XHomed w ibHomed
+	trace variable ::${cs}FocusHomed w ibHomed
+}
+trace variable ::maskElevHomed w ibHomed
+trace variable ::maskArmHomed w ibHomed
+trace variable ::wfsYHomed w ibHomed
 
 proc print { value name indx op } {
 	puts [format %x [set $value]]

@@ -18,9 +18,13 @@ shim bino-check {} {
 #
 shim guideSX-check { where args } {
 
-    # BOZO: Add check for mask arm before moving SOG guider (collision possible) 
+    # Add check for mask arm before moving SOG guider (collision possible) 
     #
-    if { 0 } {
+    # mask arm must be in operate position (pulled all the way back, having deployed a mask)
+    # for SOG to move in X
+    # Check if operate fiducial is on maskArmEngage (arm clamps engaged)
+
+    if { !$::bino::maskArmEngage } {
 	error "cannot move SOG when mask arm is in the way"
     }
 

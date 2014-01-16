@@ -4,7 +4,7 @@ set msg_stat(Down)	red
 set msg_stat(Hung)	yellow
 set msg_stat(Up+)	lightgreen
 set msg_stat(Down+)	pink
-set msg_stat(Hung+)	paleyellow
+set msg_stat(Hung+)	lightyellow
 
 proc updateserverstat { w label var index op } {
 

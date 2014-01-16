@@ -38,7 +38,19 @@ set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
 
-set ibHoming 0   ;# 1 if currently homing inner bench axes from Startup page
+set ibHoming 0   ;# 1 if currently homing Inner Bench axes from Startup page
+set lbHoming 0   ;# 1 if currently homing Lower Bench axes from Startup page
+
+# All Inner Bench CS/Axis pairs 
+set ibCSAxis { mask Arm mask Elev wfs X wfs Y \
+	       guide1 X guide1 Focus guide2 X guide2 Focus \
+	       guideS X guideS Focus }
+
+# All Lower Bench CS/Axis pairs 
+set lbCSAxis { filter Arm filter Elev \
+	       grating1 Arm grating1 Tilt grating2 Arm grating2 Tilt \
+	       shutter1Small Blade shutter1Large Blade \
+	       shutter2Small Blade shutter2Large Blade }
 
 # BOZO for new mcu; this needs to go somewhere where we know we are running in simulation
 #mcu-init 1
@@ -53,29 +65,45 @@ font create title -size 10 -weight bold
 	}
     }
 
-    # Set status of homing of inner bench axes on Startup Page 
-    proc ibHomed { args } {
+    # Set status of homing of Inner Bench axes on Startup Page 
+    proc benchHomed { which args } {
 
-	set ::IBHomed 0
-	foreach cs { guide1 guide2 guideS wfs } {
-	       	if { ![set ::${cs}XHomed] } { break }
-	       	if { ![set ::${cs}FocusHomed] } { break }
-		set ::IBHomed 1
+	set bHomed 0
+
+        switch $which {
+	  Inner {
+	    set bHoming $::ibHoming
+	    set csAxis $::ibCSAxis
+	    upvar #0 ::wIBHomed wbHomed
+	  }
+	  Lower {
+	    set bHoming $::lbHoming
+	    set csAxis $::lbCSAxis
+	    upvar #0 ::wLBHomed wbHomed
+	  }
 	}
-	if { !$::IBHomed || !( $::maskArmHomed && $::maskElevHomed && $::wfsYHomed) } {
-		set ::IBHomed 0
+	
+	if { $bHoming } {
+	    $wbHomed configure -background yellow 
+	    $wbHomed configure -text "$which Bench Homing..." 
+	    return
 	}
 
-	if { $::ibHoming } {
-	    $::wIBHomed configure -background yellow 
-	    $::wIBHomed configure -text "Inner Bench Homing..." 
-	} elseif { !$::IBHomed } {
-	    $::wIBHomed configure -background red
-	    $::wIBHomed configure -text "Inner Bench Not Homed" 
+	puts ""
+	foreach { cs axis } $csAxis {
+		#puts "${cs}${axis}Homed: [set ::${cs}${axis}Homed]"
+	       	if { ![set ::${cs}${axis}Homed] } { break }
+		set bHomed 1
+	}
+
+	if { !$bHomed } {
+	    $wbHomed configure -background red
+	    $wbHomed configure -text "$which Bench Not Homed" 
 	} else {
-	    $::wIBHomed configure -background green
-	    $::wIBHomed configure -text "Inner Bench Homed" 
+	    $wbHomed configure -background green
+	    $wbHomed configure -text "$which Bench Homed" 
 	}
+
     }
 
     proc power-up {} {
@@ -140,8 +168,69 @@ font create title -size 10 -weight bold
     # home-inner-bench:
     # Home all inner bench axes (mask, guide1, guide2, SOG (guideS), wfs); called by Home Inner Bench button
     # See pmac::axes in ../bino/bino.conf
-    # These axes are not on the inner bench and (BOZO) will presumably need a similar
-    # home all button:
+
+    proc home-inner-bench {} {
+
+	# Rules:
+	# Must home wfsY before wfsX
+	# Must home SOGX (guideSX) before maskArm
+	# Can home focuses at the same time as translation axes
+	# Can home mask elevator at the same time as anything else
+
+	set ::ibHoming 1 
+
+	# First group: SOGX, mask Elev, wfsY:
+
+	# BOZO check if this is OK: Lock the mask elevator pins 
+	# just in case they got left unlocked by 
+	# a previous failed attempt to home all:
+
+        msg_cmd PMACBINO "mask-changer pins lock"
+
+	foreach { cs axis } { mask Elev guideS X wfs Y } {
+		homegrp PMACBINO ${cs} ${axis} HG1
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
+	    set errMsg "home-inner-bench HG1 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming 0
+	    benchHomed Inner
+	    return
+	}
+
+	# Second group: remaining X, all Focuses, maskArm
+
+	# must first unlock elevator pins to move maskArm
+        msg_cmd PMACBINO "mask-changer pins unlock"
+	
+	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
+	       	homegrp PMACBINO ${cs} ${axis} HG2
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
+	    set errMsg "home-inner-bench HG2 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming 0
+	    benchHomed Inner
+	    return
+	}
+
+	# And lock the mask elevator pins again:
+
+        msg_cmd PMACBINO "mask-changer pins lock"
+
+	set ::ibHoming 0 
+	benchHomed Inner
+    }
+
+    # home-lower-bench:
+    # Home all lower bench axes; called by Home Lower Bench button
+    # BOZO: the name Lower Bench may change
+
+    # Lower bench axes: (see pmac::axes in ../bino/bino.conf)
     # filter		Arm Elev
     # grating1		Arm Tilt
     # grating2		Arm Tilt
@@ -150,72 +239,57 @@ font create title -size 10 -weight bold
     # shutter2Small	Blade
     # shutter2Large	Blade
 
-    proc home-inner-bench {} {
-	# Rules:
-	# Must home wfsY before wfsX
-	# Must home SOGX (guideSX) before maskArm
-	# Can home focuses at the same time as translation axes
-	# Can home mask elevator at the same time as anything else
+    proc home-lower-bench {} {
 
-	# Home these all at once since they cannot physically intersect:
-	# mask elevator and X translation axes
+	set ::lbHoming 1 
 
-	set ::ibHoming 1 
+        # Rules: home Arms, Elev/Tilt in separate groups
+        # Do shutter Small Blades with Arms, Large Blades with Elev/Tilt as 
+        # (BOZO) not sure if they can physically collide when homing (14 Jan 2014)
 
-	# BOZO: can this go in the HG1 group if it is done before the X's?
+	# First group: Elev, Tilt, and shutter<n>Large Blades
 
-	if { [catch { msg_cmd PMACBINO "wfsY home" 120000 } reply] } {
-	    set errMsg "home-inner-bench error homing wfsY: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming 0
-	    ibHomed
-	    return
-	}
+	# BOZO check if this is OK: Lock the filter elevator pins 
+	# just in case they got left unlocked by 
+	# a previous failed attempt to home all:
 
-	# BOZO this fails because SOG can't move in X without maskArm being 
-	# in the operate position (see ../bino/shims/guideSX-check)...
-	# but the maskArm can't be homed (and therefore in the operate position)
-	# until SOG X is homed (see ../bino/mask.tcl/maskArm-check). 
-        
-	homegrp PMACBINO mask Elev HG1
-	# Does it actually save any time to put guideS first in the list and do focus before X?
-	foreach cs { guideS guide1 guide2 wfs } {
-	       	homegrp PMACBINO ${cs} Focus HG1
-		# ?if { $cs == "wfs" } {
-	       	# ?	homegrp PMACBINO ${cs} Y HG1
-		# ?}	
-	       	homegrp PMACBINO ${cs} X HG1
+        msg_cmd PMACBINO "filter-changer pins lock"
+
+	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
+	       	homegrp PMACBINO ${cs} ${axis} HG1
 	}
 
 	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
-	    set errMsg "home-inner-bench HG1 error: $reply"
+	    set errMsg "home-lower-bench HG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming 0
-	    ibHomed  
+	    set ::lbHoming 0
+	    benchHomed Lower
 	    return
 	}
 
-	# And do maskArm
+	# Second group: Arms and shutter<n>Small Blades
 
-        msg_cmd PMACBINO "mask-changer pins unlock"
+        msg_cmd PMACBINO "filter-changer pins unlock"
 
-	if { [catch { msg_cmd PMACBINO "maskArm home" 120000 } reply] } {
-	    set errMsg "home-inner-bench HG2 error: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming 0
-	    ibHomed
-	    return
+	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
+		homegrp PMACBINO ${cs} ${axis} HG2
 	}
 
-        msg_cmd PMACBINO "mask-changer pins lock"
+	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
+	    set errMsg "home-lower-bench HG2 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::lbHoming 0
+	    benchHomed Lower
+	    return
+	}
+        
+	msg_cmd PMACBINO "filter-changer pins lock"
 
-	set ::ibHoming 0 
-	ibHomed
-   }
-
+	set ::lbHoming 0 
+	benchHomed Lower
+    }
 
 source /data/mmti/src/msg/msg.tcl
 
@@ -237,6 +311,7 @@ layout.register msg_stat -positional 3
 set fslots "[: s [iota 0 9] { slot$s }] empty"
 set mslots "[: s [iota 0 9] { slot$s }] empty"
 set gslots "[: s [iota 1 4] { slot$s }] empty"
+
 proc setpins { type where args } {
     switch $where {
 	UnLock {
@@ -249,6 +324,7 @@ proc setpins { type where args } {
 	}
     }
 }
+
 proc pins { g where which args } {
     switch $where {
 	UnLock {
@@ -387,6 +463,8 @@ layout -in . -subst {
 	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nes
 	  & @ {    } x x				@ {   }
 	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {Inner Bench Homed} -sticky nes
+	  & @ {    } x x				@ {   }
+	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {Lower Bench Homed} -sticky nes
 	  & @ {    } x x				@ {   }
 	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
@@ -784,16 +862,19 @@ trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk
 trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
-ibHomed  ;# force call here to see status w/o waiting for trace
+# Force calls here to see bench homed statuses w/o waiting for trace
+benchHomed Inner  
+benchHomed Lower  
 
-# trace these inner bench axis Homed variables for home indicator status IBHomed on Startup page
-foreach cs { guide1 guide2 guideS wfs } {
-	trace variable ::${cs}XHomed w ibHomed
-	trace variable ::${cs}FocusHomed w ibHomed
+# trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
+foreach { cs axis } $::ibCSAxis {
+	trace variable ::${cs}${axis}Homed w "benchHomed Inner"
 }
-trace variable ::maskElevHomed w ibHomed
-trace variable ::maskArmHomed w ibHomed
-trace variable ::wfsYHomed w ibHomed
+
+# trace these inner bench axis Homed variables for home indicator status wLBHomed on Startup page
+foreach { cs axis } $::lbCSAxis {
+	trace variable ::${cs}${axis}Homed w "benchHomed Lower"
+}
 
 proc print { value name indx op } {
 	puts [format %x [set $value]]

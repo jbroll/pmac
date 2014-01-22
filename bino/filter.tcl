@@ -22,6 +22,15 @@
     }
 
     shim filterArm { where args } {
+
+	# 16 Jan 2014: AHM Added this check to match shim maskArm code in mask.tcl; otherwise 
+	# get "filterArm has no position named home" when try to home filter Arm
+
+        if { $where == "home" } {
+            shim:next filterArm $where {*}$args
+            return
+        }
+
 	set start $::bino::filterArmActual			; # This logic tracks when filters move into the beam
 	set target [::lookup bino filterArm $where]
 

@@ -44,10 +44,24 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
 
   msg_server PMACBINO
 
-
   msg_srvproc PMACBINO mcu { args } {
-	puts $::MCU $args
-	return [gets $::MCU]
+	#puts "pmacbino mcu: MCU $::MCU, args $args"
+	set sock $::MCU
+        switch $args {
+            ECY -
+            ECN {
+                puts  $sock "$args\r"
+                flush $sock
+                after 100
+                fconfigure $sock -blocking 0
+		set reply [gets $sock]
+                close $sock
+                return $reply
+            }
+            default {
+                error "unknown value $args for mcu"
+            }
+        }
   }
 
 
@@ -71,9 +85,12 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     #
     source shims.tcl
 
+    # proc ::mcu in bino-sim.tcl will run if we are in simulation, so don't need to
+    # set MCU for simulation
+
     if { ![pmac::simulator bino] } {
 	set MCU [socket 192.168.1.87 4003]
-    }
+    } 
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 

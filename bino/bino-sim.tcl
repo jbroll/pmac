@@ -122,10 +122,17 @@ proc ::bino::sim-post {} {
 
     ::bino::sim-update 100
 
-    proc mcu { args } {
+    proc ::mcu { args } {
+	puts "bino-sim.tcl mcu called with $args"
 	switch $args {
-	   ECY { set ::bino::EncoderOK 1 }
-	   ECN { set ::bino::EncoderOK 0 }
+	   ECY { 
+		set ::bino::EncoderOK 1 
+		return "ECY 1"
+		}
+	   ECN { 
+		set ::bino::EncoderOK 0 
+		return "ECN 0"
+		}
 	}
     }
 }

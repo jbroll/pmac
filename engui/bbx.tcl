@@ -31,9 +31,6 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 source srvui.tcl    ;# for Start/Stop notebook page
 
-#BOZO for new mcu 
-#source ../bino/mcu.tcl
-
 set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
@@ -52,13 +49,11 @@ set lbCSAxis { filter Arm filter Elev \
 	       shutter1Small Blade shutter1Large Blade \
 	       shutter2Small Blade shutter2Large Blade }
 
-# BOZO for new mcu; this needs to go somewhere where we know we are running in simulation
-#mcu-init 1
-
 font create title -size 10 -weight bold
 
     proc encok { args } {
-	if { !$::EncOK } {
+	puts "encok called and EncoderOK = $::EncoderOK"
+	if { !$::EncoderOK } {
 	    $::wEncOK configure -background red
 	} else {
 	    $::wEncOK configure -background green
@@ -80,6 +75,10 @@ font create title -size 10 -weight bold
 	    set bHoming $::lbHoming
 	    set csAxis $::lbCSAxis
 	    upvar #0 ::wLBHomed wbHomed
+	  }
+          default {
+	    puts "benchHomed: unknown argument $which"
+	    return
 	  }
 	}
 	
@@ -124,6 +123,9 @@ font create title -size 10 -weight bold
 
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
+	# BOZO: try 3x here and look for correct return value because it can take several tries
+	# When get this working, may delete ECY/ECN buttons from Startup Page?
+
 	mcu ECY
 
 	msg_cmd POWSBINO "pwrdrive   on"
@@ -131,7 +133,7 @@ font create title -size 10 -weight bold
 
     proc power-down {} {
 
-	# BOZO: need to do mcu ECN here too?
+	# BOZO: need to do mcu ECN and loop for check here too?  
 
 	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
 	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
@@ -181,7 +183,7 @@ font create title -size 10 -weight bold
 
 	# First group: SOGX, mask Elev, wfsY:
 
-	# BOZO check if this is OK: Lock the mask elevator pins 
+	# Lock the mask elevator pins 
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
@@ -200,9 +202,15 @@ font create title -size 10 -weight bold
 	    return
 	}
 
+	# Now move the mask elevator to the empty position, to make sure no
+	# mask can fall out when the pins are unlocked before homing the 
+	# mask arm:
+
+        slot mask empty
+
 	# Second group: remaining X, all Focuses, maskArm
 
-	# must first unlock elevator pins to move maskArm
+	# Must first unlock elevator pins to move maskArm
         msg_cmd PMACBINO "mask-changer pins unlock"
 	
 	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
@@ -249,11 +257,14 @@ font create title -size 10 -weight bold
 
 	# First group: Elev, Tilt, and shutter<n>Large Blades
 
-	# BOZO check if this is OK: Lock the filter elevator pins 
+	# Lock the filter and grating elevator pins 
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
         msg_cmd PMACBINO "filter-changer pins lock"
+    	foreach g { 1 2 } {
+	    msg_cmd PMACBINO "grating${g}-changer pins lock"
+	}
 
 	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
 	       	homegrp PMACBINO ${cs} ${axis} HG1
@@ -268,9 +279,22 @@ font create title -size 10 -weight bold
 	    return
 	}
 
+	# Now move the filter and grating changers to their empty positions, to make sure no
+	# filter or grating can fall out when the pins are unlocked before homing the 
+	# filter and grating arms:
+
+        slot filter empty
+
+    	foreach g { 1 2 } {
+	    slot grating${g} empty
+	}	
+
 	# Second group: Arms and shutter<n>Small Blades
 
         msg_cmd PMACBINO "filter-changer pins unlock"
+    	foreach g { 1 2 } {
+	    msg_cmd PMACBINO "grating${g}-changer pins unlock"
+	}
 
 	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
 		homegrp PMACBINO ${cs} ${axis} HG2
@@ -286,6 +310,9 @@ font create title -size 10 -weight bold
 	}
         
 	msg_cmd PMACBINO "filter-changer pins lock"
+    	foreach g { 1 2 } {
+	    msg_cmd PMACBINO "grating${g}-changer pins lock"
+	}
 
 	set ::lbHoming 0 
 	benchHomed Lower
@@ -409,16 +436,18 @@ layout.define frchanger { type prefix } {
     }
 }
 
-# BOZO: remove this when get ../bino/mcu.tcl working
-
 proc mcu { str } {
-    set    sock  [socket 192.168.1.87 4003]
-    puts  $sock "$str\r"
-    flush $sock
-    after 100
-    fconfigure $sock -blocking 0
-    puts "$str -> [gets $sock]"
-    close $sock
+
+    switch $str {
+	  ECY -
+	  ECN {
+	      return [msg_cmd PMACBINO "mcu $str" 20000]
+	  }
+          default {
+	    error "bbx mcu: unknown argument $str"
+	  }
+    }
+
 }
 
 proc wfs-go    {} { msg_cmd PMACBINO "wfs $::wfsX $::wfsY" 20000 }
@@ -449,7 +478,7 @@ layout -in . -subst {
 
 	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock >> = ServoClock2 >>
 			@ ::match {Program Match} -hint "Program matches what's loaded in PMAC" @ {    } [estop PMACBINO]
-			@ ::wEncOK EncOK 
+			@ ::wEncOK EncOK -background PMACBINO:EncoderOK@OnOffColors,red -hint "Encoder state"
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
 			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink -hint "Toggle Safe2Move bit"
 	& @ {}
@@ -768,7 +797,7 @@ msg_waitgroup AMPSBINO AmpAxisGroup
 
 catch { msg_waitgroup PMACBINO XX } reply
 
-msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
+msg_subscribe PMACBINO EncoderOK	EncoderOK	encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
 
@@ -845,8 +874,6 @@ msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # Global variable UUCABINO exists : cannot open client connection
 # to appear in bbxbino.log.
-
-
 
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]

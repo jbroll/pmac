@@ -107,13 +107,18 @@ font create title -size 10 -weight bold
     }
 
     proc power-up {} {
-	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
+	exec srvinit powsbino restart 	
+	exec srvinit ampsbino resatrt
+
+	after  4000 "set ::wait 1" ; vwait ::wait
+
 
 	msg_cmd POWSBINO "system24V   on"
 	msg_cmd POWSBINO "mcea_power1 on"
 	msg_cmd POWSBINO "mcea_power2 on"	; after  25000 "set ::wait 1" ; vwait ::wait
 
 
+	msg_cmd POWSBINO "pwbrs232   on"
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
 	exec srvinit pmacbino restart 		; after  5000 "set ::wait 1" ; vwait ::wait
@@ -126,7 +131,9 @@ font create title -size 10 -weight bold
 
 	mcu ECY
 
-	msg_cmd POWSBINO "pwrdrive   on"
+	msg_cmd POWSBINO "pwrdrive   on"	; after  1000 "set ::wait 1" ; vwait ::wait
+
+	msg_cmd PMACBINO "phase-amps"
     }
 
     proc power-down {} {

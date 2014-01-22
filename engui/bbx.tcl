@@ -82,10 +82,14 @@ font create title -size 10 -weight bold
 	  }
 	}
 	
-	if { $bHoming } {
+	if { $bHoming == 1 } {
 	    $wbHomed configure -background yellow 
-	    $wbHomed configure -text "$which Bench Homing..." 
+	    # Caller will set text of this status field with progress messages
 	    return
+	} elseif { $bHoming < 1 } {
+	    # Homing failed
+	    $wbHomed configure -background red 
+	    $wbHomed configure -text "$which Bench Homing FAILED"
 	}
 
 	puts ""
@@ -106,29 +110,49 @@ font create title -size 10 -weight bold
     }
 
     proc power-up {} {
+
+	# BOZO: error popups?  how to set ::wPowerUp to red if powerup fails?
+
+	$::wPowerUp configure -background yellow
+
+	prText PowerUp "Starting powsbino..."
 	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning 24V power on..."
 	msg_cmd POWSBINO "system24V   on"
+	prText PowerUp "Turning MCEA power 1 on..."
 	msg_cmd POWSBINO "mcea_power1 on"
+	prText PowerUp "Turning MCEA power 2 on..."
 	msg_cmd POWSBINO "mcea_power2 on"	; after  25000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning on power to PMAC..."
 
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Starting pmacbino..."
 	exec srvinit pmacbino restart 		; after  5000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning on power control..."
 	msg_cmd POWSBINO "pwrcontrol on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Turning on PWB power..."
 	msg_cmd POWSBINO "pwrpwb     on" 	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Turning on PWB reset..."
 	msg_cmd POWSBINO "pwbreset   on" 	; after  1000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning off PWB reset..."
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
 	# BOZO: try 3x here and look for correct return value because it can take several tries
 	# When get this working, may delete ECY/ECN buttons from Startup Page?
 
+	prText PowerUp "ECY to MCU..."
 	mcu ECY
 
+	prText PowerUp "Turning on drive power..."
 	msg_cmd POWSBINO "pwrdrive   on"
+	prText PowerUp "DONE power up..."
+	$::wPowerUp configure -background green 
+
     }
 
     proc power-down {} {
@@ -145,14 +169,23 @@ font create title -size 10 -weight bold
 
             switch -- $answer {
                 yes {
+		    $::wPowerDown configure -background yellow
+
+		    prText PowerDown "Turn off 24V power..."
 		    msg_cmd POWSBINO "system24V   off"
+		    prText PowerDown "Turning MCEA power 1 off..."
 		    msg_cmd POWSBINO "mcea_power1 off"
+		    prText PowerDown "Turning MCEA power 2 off..."
 		    msg_cmd POWSBINO "mcea_power2 off"
 
 		    after 2000
 
+		    prText PowerDown "Stop pmacbino..."
 		    srvinit pmacbino stop
+		    prText PowerDown "Stop powsbino..."
 		    srvinit powsbino stop
+		    prText PowerDown "DONE power done..."
+		    $::wPowerDown configure -background green 
                     return
                     }
                 no {
@@ -167,6 +200,33 @@ font create title -size 10 -weight bold
 
     proc homegrp { server cs axis grouptag } { msg_cmd $server "${cs}${axis} home" 120000 $grouptag }
 
+    proc prText { which progressText } {
+       # print progress message to log file and status field
+
+        switch $which {
+	  Inner {
+	    upvar #0 ::wIBHomed statusField
+	  }
+	  Lower {
+	    upvar #0 ::wLBHomed statusField
+	  }
+	  PowerUp {
+	    upvar #0 ::wPowerUp statusField
+	  }
+	  PowerDown {
+	    upvar #0 ::wPowerDown statusField
+	  }
+          default {
+	    puts "prText: unknown argument $which"
+	    return
+	  }
+	}
+
+	puts $progressText
+	$statusField configure -text "$progressText"
+
+    }
+
     # home-inner-bench:
     # Home all inner bench axes (mask, guide1, guide2, SOG (guideS), wfs); called by Home Inner Bench button
     # See pmac::axes in ../bino/bino.conf
@@ -179,7 +239,10 @@ font create title -size 10 -weight bold
 	# Can home focuses at the same time as translation axes
 	# Can home mask elevator at the same time as anything else
 
+	prText Inner "Homing inner bench...."
+
 	set ::ibHoming 1 
+	$::wIBHomed configure -background yellow 
 
 	# First group: SOGX, mask Elev, wfsY:
 
@@ -187,9 +250,15 @@ font create title -size 10 -weight bold
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
+	prText Inner "Lock mask elevator pins..."
+
         msg_cmd PMACBINO "mask-changer pins lock"
 
+	prText Inner "Homing mask Elev, SOG X, WFS Y..." 
+
 	foreach { cs axis } { mask Elev guideS X wfs Y } {
+		# Can't get meaningful messages about what axis is individually homing because 
+		# they're all happening at once in the message group
 		homegrp PMACBINO ${cs} ${axis} HG1
 	}
 
@@ -197,7 +266,7 @@ font create title -size 10 -weight bold
 	    set errMsg "home-inner-bench HG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming 0
+	    set ::ibHoming -1 
 	    benchHomed Inner
 	    return
 	}
@@ -206,13 +275,18 @@ font create title -size 10 -weight bold
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
 
+	prText Inner "Move mask elevator to Empty position..."
+
         slot mask empty
 
 	# Second group: remaining X, all Focuses, maskArm
 
 	# Must first unlock elevator pins to move maskArm
+	prText Inner "Unlock mask elevator pins..."
         msg_cmd PMACBINO "mask-changer pins unlock"
 	
+	prText Inner "Homing mask Arm, SOG Focus; gdr1, gdr2, WFS: X and Focus..."
+
 	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
 	       	homegrp PMACBINO ${cs} ${axis} HG2
 	}
@@ -221,15 +295,17 @@ font create title -size 10 -weight bold
 	    set errMsg "home-inner-bench HG2 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming 0
+	    set ::ibHoming -1 
 	    benchHomed Inner
 	    return
 	}
 
 	# And lock the mask elevator pins again:
 
+	prText Inner "Lock mask elevator pins..."
         msg_cmd PMACBINO "mask-changer pins lock"
 
+	prText Inner "DONE home-inner-bench"
 	set ::ibHoming 0 
 	benchHomed Inner
     }
@@ -250,6 +326,9 @@ font create title -size 10 -weight bold
     proc home-lower-bench {} {
 
 	set ::lbHoming 1 
+	$::wLBHomed configure -background yellow 
+	
+	prText Lower "Homing lower bench...."
 
         # Rules: home Arms, Elev/Tilt in separate groups
         # Do shutter Small Blades with Arms, Large Blades with Elev/Tilt as 
@@ -261,10 +340,15 @@ font create title -size 10 -weight bold
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
+	prText Lower "Locking filter elevator pins...."
         msg_cmd PMACBINO "filter-changer pins lock"
+
     	foreach g { 1 2 } {
+	    prText Lower "Locking grating${g} changer pins...."
 	    msg_cmd PMACBINO "grating${g}-changer pins lock"
 	}
+
+	prText Lower "Homing filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade..."
 
 	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
 	       	homegrp PMACBINO ${cs} ${axis} HG1
@@ -274,7 +358,7 @@ font create title -size 10 -weight bold
 	    set errMsg "home-lower-bench HG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::lbHoming 0
+	    set ::lbHoming -1
 	    benchHomed Lower
 	    return
 	}
@@ -283,18 +367,25 @@ font create title -size 10 -weight bold
 	# filter or grating can fall out when the pins are unlocked before homing the 
 	# filter and grating arms:
 
+	prText Lower "Moving filter elevator to Empty position..."
         slot filter empty
 
     	foreach g { 1 2 } {
+	    prText Lower "Moving grating changer${g} to Empty position..."
 	    slot grating${g} empty
 	}	
 
 	# Second group: Arms and shutter<n>Small Blades
 
+	prText Lower "Unlocking filter elevator pins...."
         msg_cmd PMACBINO "filter-changer pins unlock"
+
     	foreach g { 1 2 } {
+	    prText Lower "Unlocking grating${g} changer pins...."
 	    msg_cmd PMACBINO "grating${g}-changer pins unlock"
 	}
+
+	prText Lower "Homing filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade..."
 
 	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
 		homegrp PMACBINO ${cs} ${axis} HG2
@@ -304,16 +395,20 @@ font create title -size 10 -weight bold
 	    set errMsg "home-lower-bench HG2 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::lbHoming 0
+	    set ::lbHoming -1
 	    benchHomed Lower
 	    return
 	}
         
+	prText Lower "Locking filter elevator pins...."
 	msg_cmd PMACBINO "filter-changer pins lock"
+
     	foreach g { 1 2 } {
+	    prText Lower "Locking grating${g} changer pins...."
 	    msg_cmd PMACBINO "grating${g}-changer pins lock"
 	}
 
+	prText Lower "DONE home-lower-bench"
 	set ::lbHoming 0 
 	benchHomed Lower
     }
@@ -488,13 +583,15 @@ layout -in . -subst {
 	page "Start Up" {
 	    . -sticky new
 
-	  & @ {   } 
-	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nes
-	  & @ {    } x x				@ {   }
-	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {Inner Bench Homed} -sticky nes
-	  & @ {    } x x				@ {   }
-	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {Lower Bench Homed} -sticky nes
-	  & @ {    } x x				@ {   }
+	  & @ { }
+	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x @ ::wPowerUp {} -sticky nws
+	  & @ { }
+	  & x ! "Power Down" -hint "Stop pmacbino and powsbino"	x @ ::wPowerDown {} -sticky nws
+	  & @ { }
+	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {Inner Bench Homed} -sticky nws
+	  & @ { }
+	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {Lower Bench Homed} -sticky nws
+	  & @ { }
 	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
 	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file"

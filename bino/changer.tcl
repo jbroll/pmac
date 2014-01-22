@@ -212,7 +212,7 @@ oo::class create changer {
 	}
     }
     method home {} {
-	set enga [lindex $axes 0]Engage]
+	set enga [set [lindex $axes 0]Engage]
 
 	if { $enga } {
 	    my slot home

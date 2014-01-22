@@ -103,6 +103,15 @@
     }
 
     proc gratingArm { which where args } {
+
+        # 16 Jan 2014: AHM Added this check to match shim maskArm code in mask.tcl; otherwise 
+        # get "grating${which}Arm has no position named home" when try to home grating 1 or 2 Arm
+
+        if { $where == "home" } {
+            shim:next grating${which}Arm $where {*}$args
+            return
+        }
+
 	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
 	set target [::lookup bino grating${which}Arm $where]
 	set slot [::bino::grating${which}-changer current]

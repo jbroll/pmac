@@ -116,7 +116,11 @@ font create title -size 10 -weight bold
 	$::wPowerUp configure -background yellow
 
 	prText PowerUp "Starting powsbino..."
-	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
+	exec srvinit powsbino restart 	
+	prText PowerUp "Starting ampsbino..."
+	exec srvinit ampsbino restart
+
+	after  4000 "set ::wait 1" ; vwait ::wait
 
 	prText PowerUp "Turning 24V power on..."
 	msg_cmd POWSBINO "system24V   on"
@@ -127,6 +131,7 @@ font create title -size 10 -weight bold
 
 	prText PowerUp "Turning on power to PMAC..."
 
+	msg_cmd POWSBINO "pwbrs232   on"
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
 	prText PowerUp "Starting pmacbino..."
@@ -149,7 +154,9 @@ font create title -size 10 -weight bold
 	mcu ECY
 
 	prText PowerUp "Turning on drive power..."
-	msg_cmd POWSBINO "pwrdrive   on"
+	msg_cmd POWSBINO "pwrdrive   on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Phasing amplifiers..."
+	msg_cmd PMACBINO "phase-amps"
 	prText PowerUp "DONE power up..."
 	$::wPowerUp configure -background green 
 

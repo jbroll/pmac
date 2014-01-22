@@ -16,6 +16,7 @@ source yield-while.tcl
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
+source $top/bino/bino-phase-amps.tcl
 source $top/bino/bino-sources.tcl
 
 source $top/bino/changer.tcl
@@ -63,6 +64,14 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
             }
         }
   }
+  proc clear-sock { sock } {
+	fconfigure $sock -blocking no
+	while { [set reply [gets $sock]] != "" } { puts "Clear : $reply" }
+	fconfigure $sock -blocking yes
+  }
+
+
+
 
 
   # loop through axes and generate all the server procs and attach them to PMACBINO
@@ -90,7 +99,8 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
 
     if { ![pmac::simulator bino] } {
 	set MCU [socket 192.168.1.87 4003]
-    } 
+	clear-sock $::MCU
+    }
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 

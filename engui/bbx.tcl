@@ -14,6 +14,8 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source dict.tcl
+
 source uuca-gui.tcl
 
 source msgstat.tcl

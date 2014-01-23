@@ -38,7 +38,7 @@ defn func ReleaseBrake { cName } {
       [? { [info command ${Axis}Brake] ne {} } {
 	[${Axis}BrakeSave] = [${Axis}Brake]
 
-	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )
+	if ( [${Axis}Brake] = [${Axis}BrakeHeldState] )		; Compare current brake state and Held state
 	    if ( [${cName}BrakeDelay] < [${Axis}BrakeDelay] ) 
 		[${cName}BrakeDelay] = [${Axis}BrakeDelay]
 	    endif

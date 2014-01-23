@@ -44,30 +44,33 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
   }
 
   msg_server PMACBINO
+  msg_client AMPSBINO
 
   msg_srvproc PMACBINO mcu { args } {
-	#puts "pmacbino mcu: MCU $::MCU, args $args"
-	set sock $::MCU
-        switch $args {
-            ECY -
-            ECN {
-                puts  $sock "$args\r"
-                flush $sock
-                after 100
-                fconfigure $sock -blocking 0
-		set reply [gets $sock]
-                close $sock
-                return $reply
-            }
-            default {
-                error "unknown value $args for mcu"
-            }
-        }
+	puts  $::MCU "$args\r"
+	flush $::MCU
+
+	set reply [gets $::MCU]
+
+	switch [lindex $args 0] {
+	 RAP {
+	    if { [lindex $reply 1] != 0 } {
+		error "MCU Comm Error : $reply"
+	    }
+
+	    set reply [lindex $reply 2] }
+	}
+
+	return $reply
   }
   proc clear-sock { sock } {
 	fconfigure $sock -blocking no
 	while { [set reply [gets $sock]] != "" } { puts "Clear : $reply" }
 	fconfigure $sock -blocking yes
+  }
+
+  msg_srvproc PMACBINO { phase-amps phase-amps-msg } { args } {
+	phase-amps $args
   }
 
 

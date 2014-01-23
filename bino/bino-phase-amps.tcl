@@ -33,6 +33,8 @@ proc phase-amp { amp off } {
 
 
 proc phase-amps { { amps {} } } {
+puts HERE
+catch {
     starbase_read Offs $::env(MMTIETC)/bino/phase.tab
     starbase_hash Offs make axis off_Avg
 
@@ -43,11 +45,12 @@ proc phase-amps { { amps {} } } {
     foreach amp $amps {
 	set moto [expr $amp+1]
 
-	set axis [msg_cmd PMACBINO "unmap MotorAxis$moto"]
+	set axis [::preprocess::MotorAxis$moto]
 
 	puts "Phase $axis $moto $amp"
 
 	phase-amp $amp [starbase_hash Offs lookup axis $axis]
     }
+} reply; puts $reply
 }
 

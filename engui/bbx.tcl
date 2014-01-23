@@ -266,11 +266,11 @@ font create title -size 10 -weight bold
 	foreach { cs axis } { mask Elev guideS X wfs Y } {
 		# Can't get meaningful messages about what axis is individually homing because 
 		# they're all happening at once in the message group
-		homegrp PMACBINO ${cs} ${axis} HG1
+		homegrp PMACBINO ${cs} ${axis} IHG1
 	}
 
-	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
-	    set errMsg "home-inner-bench HG1 error: $reply"
+	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
+	    set errMsg "home-inner-bench IHG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::ibHoming -1 
@@ -295,11 +295,11 @@ font create title -size 10 -weight bold
 	prText Inner "Homing mask Arm, SOG Focus; gdr1, gdr2, WFS: X and Focus..."
 
 	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
-	       	homegrp PMACBINO ${cs} ${axis} HG2
+	       	homegrp PMACBINO ${cs} ${axis} IHG2
 	}
 
-	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
-	    set errMsg "home-inner-bench HG2 error: $reply"
+	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
+	    set errMsg "home-inner-bench IHG2 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::ibHoming -1 
@@ -358,11 +358,11 @@ font create title -size 10 -weight bold
 	prText Lower "Homing filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade..."
 
 	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
-	       	homegrp PMACBINO ${cs} ${axis} HG1
+	       	homegrp PMACBINO ${cs} ${axis} LHG1
 	}
 
-	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
-	    set errMsg "home-lower-bench HG1 error: $reply"
+	if { [catch { msg_waitgroup PMACBINO LHG1 } reply] } {
+	    set errMsg "home-lower-bench LHG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::lbHoming -1
@@ -395,11 +395,11 @@ font create title -size 10 -weight bold
 	prText Lower "Homing filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade..."
 
 	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
-		homegrp PMACBINO ${cs} ${axis} HG2
+		homegrp PMACBINO ${cs} ${axis} LHG2
 	}
 
-	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
-	    set errMsg "home-lower-bench HG2 error: $reply"
+	if { [catch { msg_waitgroup PMACBINO LHG2 } reply] } {
+	    set errMsg "home-lower-bench LHG2 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::lbHoming -1

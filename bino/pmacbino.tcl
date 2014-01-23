@@ -16,6 +16,7 @@ source yield-while.tcl
 source $top/serv/server.tcl
 source $top/bino/bino.conf
 source $top/bino/bino-sim.tcl
+source $top/bino/bino-phase-amps.tcl
 source $top/bino/bino-sources.tcl
 
 source $top/bino/changer.tcl
@@ -44,6 +45,35 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
 
   msg_server PMACBINO
 
+  msg_srvproc PMACBINO mcu { args } {
+	#puts "pmacbino mcu: MCU $::MCU, args $args"
+	set sock $::MCU
+        switch $args {
+            ECY -
+            ECN {
+                puts  $sock "$args\r"
+                flush $sock
+                after 100
+                fconfigure $sock -blocking 0
+		set reply [gets $sock]
+                close $sock
+                return $reply
+            }
+            default {
+                error "unknown value $args for mcu"
+            }
+        }
+  }
+  proc clear-sock { sock } {
+	fconfigure $sock -blocking no
+	while { [set reply [gets $sock]] != "" } { puts "Clear : $reply" }
+	fconfigure $sock -blocking yes
+  }
+
+
+
+
+
   # loop through axes and generate all the server procs and attach them to PMACBINO
   # NOTE: the msg_server call above could be moved to pmac::server?
   #
@@ -63,6 +93,14 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
     # shims for coordinate systems that don't otherwise need any specific code
     #
     source shims.tcl
+
+    # proc ::mcu in bino-sim.tcl will run if we are in simulation, so don't need to
+    # set MCU for simulation
+
+    if { ![pmac::simulator bino] } {
+	set MCU [socket 192.168.1.87 4003]
+	clear-sock $::MCU
+    }
 
     pmac:command $::PMAC "enable plc [::preprocess::BinoInit]"
 

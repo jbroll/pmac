@@ -21,6 +21,7 @@ source uuca-gui.tcl
 source msgstat.tcl
 source tweak.tcl
 source axisbox.tcl
+source axisampstatus.tcl
 source debug.tcl
 
 source estop.tcl
@@ -36,41 +37,136 @@ set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
 
+set ibHoming 0   ;# 1 if currently homing Inner Bench axes from Startup page
+set lbHoming 0   ;# 1 if currently homing Lower Bench axes from Startup page
+
+# All Inner Bench CS/Axis pairs 
+set ibCSAxis { mask Arm mask Elev wfs X wfs Y \
+	       guide1 X guide1 Focus guide2 X guide2 Focus \
+	       guideS X guideS Focus }
+
+# All Lower Bench CS/Axis pairs 
+set lbCSAxis { filter Arm filter Elev \
+	       grating1 Arm grating1 Tilt grating2 Arm grating2 Tilt \
+	       shutter1Small Blade shutter1Large Blade \
+	       shutter2Small Blade shutter2Large Blade }
 
 font create title -size 10 -weight bold
 
     proc encok { args } {
-	if { !$::EncOK } {
+	puts "encok called and EncoderOK = $::EncoderOK"
+	if { !$::EncoderOK } {
 	    $::wEncOK configure -background red
 	} else {
 	    $::wEncOK configure -background green
 	}
     }
 
-    proc power-up {} {
-	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
+    # Set status of homing of Inner Bench axes on Startup Page 
+    proc benchHomed { which args } {
 
+	set bHomed 0
+
+        switch $which {
+	  Inner {
+	    set bHoming $::ibHoming
+	    set csAxis $::ibCSAxis
+	    upvar #0 ::wIBHomed wbHomed
+	  }
+	  Lower {
+	    set bHoming $::lbHoming
+	    set csAxis $::lbCSAxis
+	    upvar #0 ::wLBHomed wbHomed
+	  }
+          default {
+	    puts "benchHomed: unknown argument $which"
+	    return
+	  }
+	}
+	
+	if { $bHoming == 1 } {
+	    $wbHomed configure -background yellow 
+	    # Caller will set text of this status field with progress messages
+	    return
+	} elseif { $bHoming < 1 } {
+	    # Homing failed
+	    $wbHomed configure -background red 
+	    $wbHomed configure -text "$which Bench Homing FAILED"
+	}
+
+	puts ""
+	foreach { cs axis } $csAxis {
+		#puts "${cs}${axis}Homed: [set ::${cs}${axis}Homed]"
+	       	if { ![set ::${cs}${axis}Homed] } { break }
+		set bHomed 1
+	}
+
+	if { !$bHomed } {
+	    $wbHomed configure -background red
+	    $wbHomed configure -text "$which Bench Not Homed" 
+	} else {
+	    $wbHomed configure -background green
+	    $wbHomed configure -text "$which Bench Homed" 
+	}
+
+    }
+
+    proc power-up {} {
+
+	# BOZO: error popups?  how to set ::wPowerUp to red if powerup fails?
+
+	$::wPowerUp configure -background yellow
+
+	prText PowerUp "Starting powsbino..."
+	exec srvinit powsbino restart 	
+	prText PowerUp "Starting ampsbino..."
+	exec srvinit ampsbino restart
+
+	after  4000 "set ::wait 1" ; vwait ::wait
+
+	prText PowerUp "Turning 24V power on..."
 	msg_cmd POWSBINO "system24V   on"
+	prText PowerUp "Turning MCEA power 1 on..."
 	msg_cmd POWSBINO "mcea_power1 on"
+	prText PowerUp "Turning MCEA power 2 on..."
 	msg_cmd POWSBINO "mcea_power2 on"	; after  25000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning on power to PMAC..."
 
+	msg_cmd POWSBINO "pwbrs232   on"
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Starting pmacbino..."
 	exec srvinit pmacbino restart 		; after  5000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning on power control..."
 	msg_cmd POWSBINO "pwrcontrol on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Turning on PWB power..."
 	msg_cmd POWSBINO "pwrpwb     on" 	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Turning on PWB reset..."
 	msg_cmd POWSBINO "pwbreset   on" 	; after  1000 "set ::wait 1" ; vwait ::wait
 
+	prText PowerUp "Turning off PWB reset..."
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
+	# BOZO: try 3x here and look for correct return value because it can take several tries
+	# When get this working, may delete ECY/ECN buttons from Startup Page?
+
+	prText PowerUp "ECY to MCU..."
 	mcu ECY
 
-	msg_cmd POWSBINO "pwrdrive   on"
+	prText PowerUp "Turning on drive power..."
+	msg_cmd POWSBINO "pwrdrive   on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	prText PowerUp "Phasing amplifiers..."
+	msg_cmd PMACBINO "phase-amps"
+	prText PowerUp "DONE power up..."
+	$::wPowerUp configure -background green 
+
     }
 
     proc power-down {} {
+
+	# BOZO: need to do mcu ECN and loop for check here too?  
 
 	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
 	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
@@ -82,14 +178,23 @@ font create title -size 10 -weight bold
 
             switch -- $answer {
                 yes {
+		    $::wPowerDown configure -background yellow
+
+		    prText PowerDown "Turn off 24V power..."
 		    msg_cmd POWSBINO "system24V   off"
+		    prText PowerDown "Turning MCEA power 1 off..."
 		    msg_cmd POWSBINO "mcea_power1 off"
+		    prText PowerDown "Turning MCEA power 2 off..."
 		    msg_cmd POWSBINO "mcea_power2 off"
 
 		    after 2000
 
+		    prText PowerDown "Stop pmacbino..."
 		    srvinit pmacbino stop
+		    prText PowerDown "Stop powsbino..."
 		    srvinit powsbino stop
+		    prText PowerDown "DONE power done..."
+		    $::wPowerDown configure -background green 
                     return
                     }
                 no {
@@ -102,6 +207,220 @@ font create title -size 10 -weight bold
 	}
     }
 
+    proc homegrp { server cs axis grouptag } { msg_cmd $server "${cs}${axis} home" 120000 $grouptag }
+
+    proc prText { which progressText } {
+       # print progress message to log file and status field
+
+        switch $which {
+	  Inner {
+	    upvar #0 ::wIBHomed statusField
+	  }
+	  Lower {
+	    upvar #0 ::wLBHomed statusField
+	  }
+	  PowerUp {
+	    upvar #0 ::wPowerUp statusField
+	  }
+	  PowerDown {
+	    upvar #0 ::wPowerDown statusField
+	  }
+          default {
+	    puts "prText: unknown argument $which"
+	    return
+	  }
+	}
+
+	puts $progressText
+	$statusField configure -text "$progressText"
+
+    }
+
+    # home-inner-bench:
+    # Home all inner bench axes (mask, guide1, guide2, SOG (guideS), wfs); called by Home Inner Bench button
+    # See pmac::axes in ../bino/bino.conf
+
+    proc home-inner-bench {} {
+
+	# Rules:
+	# Must home wfsY before wfsX
+	# Must home SOGX (guideSX) before maskArm
+	# Can home focuses at the same time as translation axes
+	# Can home mask elevator at the same time as anything else
+
+	prText Inner "Homing inner bench...."
+
+	set ::ibHoming 1 
+	$::wIBHomed configure -background yellow 
+
+	# First group: SOGX, mask Elev, wfsY:
+
+	# Lock the mask elevator pins 
+	# just in case they got left unlocked by 
+	# a previous failed attempt to home all:
+
+	prText Inner "Lock mask elevator pins..."
+
+        msg_cmd PMACBINO "mask-changer pins lock"
+
+	prText Inner "Homing mask Elev, SOG X, WFS Y..." 
+
+	foreach { cs axis } { mask Elev guideS X wfs Y } {
+		# Can't get meaningful messages about what axis is individually homing because 
+		# they're all happening at once in the message group
+		homegrp PMACBINO ${cs} ${axis} HG1
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
+	    set errMsg "home-inner-bench HG1 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming -1 
+	    benchHomed Inner
+	    return
+	}
+
+	# Now move the mask elevator to the empty position, to make sure no
+	# mask can fall out when the pins are unlocked before homing the 
+	# mask arm:
+
+	prText Inner "Move mask elevator to Empty position..."
+
+        slot mask empty
+
+	# Second group: remaining X, all Focuses, maskArm
+
+	# Must first unlock elevator pins to move maskArm
+	prText Inner "Unlock mask elevator pins..."
+        msg_cmd PMACBINO "mask-changer pins unlock"
+	
+	prText Inner "Homing mask Arm, SOG Focus; gdr1, gdr2, WFS: X and Focus..."
+
+	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
+	       	homegrp PMACBINO ${cs} ${axis} HG2
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
+	    set errMsg "home-inner-bench HG2 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming -1 
+	    benchHomed Inner
+	    return
+	}
+
+	# And lock the mask elevator pins again:
+
+	prText Inner "Lock mask elevator pins..."
+        msg_cmd PMACBINO "mask-changer pins lock"
+
+	prText Inner "DONE home-inner-bench"
+	set ::ibHoming 0 
+	benchHomed Inner
+    }
+
+    # home-lower-bench:
+    # Home all lower bench axes; called by Home Lower Bench button
+    # BOZO: the name Lower Bench may change
+
+    # Lower bench axes: (see pmac::axes in ../bino/bino.conf)
+    # filter		Arm Elev
+    # grating1		Arm Tilt
+    # grating2		Arm Tilt
+    # shutter1Small	Blade
+    # shutter1Large	Blade
+    # shutter2Small	Blade
+    # shutter2Large	Blade
+
+    proc home-lower-bench {} {
+
+	set ::lbHoming 1 
+	$::wLBHomed configure -background yellow 
+	
+	prText Lower "Homing lower bench...."
+
+        # Rules: home Arms, Elev/Tilt in separate groups
+        # Do shutter Small Blades with Arms, Large Blades with Elev/Tilt as 
+        # (BOZO) not sure if they can physically collide when homing (14 Jan 2014)
+
+	# First group: Elev, Tilt, and shutter<n>Large Blades
+
+	# Lock the filter and grating elevator pins 
+	# just in case they got left unlocked by 
+	# a previous failed attempt to home all:
+
+	prText Lower "Locking filter elevator pins...."
+        msg_cmd PMACBINO "filter-changer pins lock"
+
+    	foreach g { 1 2 } {
+	    prText Lower "Locking grating${g} changer pins...."
+	    msg_cmd PMACBINO "grating${g}-changer pins lock"
+	}
+
+	prText Lower "Homing filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade..."
+
+	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
+	       	homegrp PMACBINO ${cs} ${axis} HG1
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG1 } reply] } {
+	    set errMsg "home-lower-bench HG1 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::lbHoming -1
+	    benchHomed Lower
+	    return
+	}
+
+	# Now move the filter and grating changers to their empty positions, to make sure no
+	# filter or grating can fall out when the pins are unlocked before homing the 
+	# filter and grating arms:
+
+	prText Lower "Moving filter elevator to Empty position..."
+        slot filter empty
+
+    	foreach g { 1 2 } {
+	    prText Lower "Moving grating changer${g} to Empty position..."
+	    slot grating${g} empty
+	}	
+
+	# Second group: Arms and shutter<n>Small Blades
+
+	prText Lower "Unlocking filter elevator pins...."
+        msg_cmd PMACBINO "filter-changer pins unlock"
+
+    	foreach g { 1 2 } {
+	    prText Lower "Unlocking grating${g} changer pins...."
+	    msg_cmd PMACBINO "grating${g}-changer pins unlock"
+	}
+
+	prText Lower "Homing filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade..."
+
+	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
+		homegrp PMACBINO ${cs} ${axis} HG2
+	}
+
+	if { [catch { msg_waitgroup PMACBINO HG2 } reply] } {
+	    set errMsg "home-lower-bench HG2 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::lbHoming -1
+	    benchHomed Lower
+	    return
+	}
+        
+	prText Lower "Locking filter elevator pins...."
+	msg_cmd PMACBINO "filter-changer pins lock"
+
+    	foreach g { 1 2 } {
+	    prText Lower "Locking grating${g} changer pins...."
+	    msg_cmd PMACBINO "grating${g}-changer pins lock"
+	}
+
+	prText Lower "DONE home-lower-bench"
+	set ::lbHoming 0 
+	benchHomed Lower
+    }
 
 source /data/mmti/src/msg/msg.tcl
 
@@ -123,6 +442,7 @@ layout.register msg_stat -positional 3
 set fslots "[: s [iota 0 9] { slot$s }] empty"
 set mslots "[: s [iota 0 9] { slot$s }] empty"
 set gslots "[: s [iota 1 4] { slot$s }] empty"
+
 proc setpins { type where args } {
     switch $where {
 	UnLock {
@@ -135,6 +455,7 @@ proc setpins { type where args } {
 	}
     }
 }
+
 proc pins { g where which args } {
     switch $where {
 	UnLock {
@@ -219,15 +540,18 @@ layout.define frchanger { type prefix } {
     }
 }
 
-
 proc mcu { str } {
-    set    sock  [socket 192.168.1.87 4003]
-    puts  $sock "$str\r"
-    flush $sock
-    after 100
-    fconfigure $sock -blocking 0
-    puts "$str -> [gets $sock]"
-    close $sock
+
+    switch $str {
+	  ECY -
+	  ECN {
+	      return [msg_cmd PMACBINO "mcu $str" 20000]
+	  }
+          default {
+	    error "bbx mcu: unknown argument $str"
+	  }
+    }
+
 }
 
 proc wfs-go    {} { msg_cmd PMACBINO "wfs $::wfsX $::wfsY" 20000 }
@@ -258,7 +582,7 @@ layout -in . -subst {
 
 	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock >> = ServoClock2 >>
 			@ ::match {Program Match} -hint "Program matches what's loaded in PMAC" @ {    } [estop PMACBINO]
-			@ ::wEncOK EncOK 
+			@ ::wEncOK EncOK -background PMACBINO:EncoderOK@OnOffColors,red -hint "Encoder state"
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
 			      -activebackground PMACBINO:Safe2Move@Safe2MoveActive,pink -hint "Toggle Safe2Move bit"
 	& @ {}
@@ -268,9 +592,15 @@ layout -in . -subst {
 	page "Start Up" {
 	    . -sticky new
 
-	  & @ {   } 
-	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nes
-	  & @ {    } x x				@ {   }
+	  & @ { }
+	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x @ ::wPowerUp {} -sticky nws
+	  & @ { }
+	  & x ! "Power Down" -hint "Stop pmacbino and powsbino"	x @ ::wPowerDown {} -sticky nws
+	  & @ { }
+	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {Inner Bench Homed} -sticky nws
+	  & @ { }
+	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {Lower Bench Homed} -sticky nws
+	  & @ { }
 	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
 	  & @ {    } x x				@ {   }
 	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file"
@@ -429,6 +759,15 @@ layout -in . -subst {
 	    }
 	}
 
+	page "Amps" {
+	    . -sticky new
+
+	    & @ {}
+	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
+	    & @ {} 
+	    & row { [axisampstatus $AmpAxes] }
+	}
+
 	page UUCA  { [uuca-gui] }
 	page Debug { [debug PMACBINO] }
 	page {Start/Stop}     { [srvinit-ui] }
@@ -450,7 +789,6 @@ bind $::cmd <KeyPress-Return> {
    set ::command {}
 }
 focus $::cmd
-
 
 
     set  incolors { { green lightgreen } { yellow lightyellow } }
@@ -558,9 +896,14 @@ cordsub PMACBINO XX shutter2Small	Blade
 cordsub PMACBINO XX shutter2Large	Blade
 cordsub UUCABINO XX stage		Axis
 
+axisampsub AMPSBINO AmpAxisGroup $AmpAxes
+
+msg_waitgroup AMPSBINO AmpAxisGroup
+
+
 catch { msg_waitgroup PMACBINO XX } reply
 
-msg_subscribe PMACBINO EncoderOK	EncOK		encok .1
+msg_subscribe PMACBINO EncoderOK	EncoderOK	encok .1
 msg_subscribe PMACBINO Match		Match		match .1
 msg_subscribe PMACBINO Safe2Move	Safe2Move 	   {} .1
 
@@ -633,11 +976,10 @@ msg_subscribe POWSBINO PCEATempGuiderLVDC2	PCEATempGuiderLVDC2	"vformat %1.f"
 msg_subscribe POWSBINO PCEATempHA7NET	PCEATempHA7NET	"vformat %1.f"
 msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 
+
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # Global variable UUCABINO exists : cannot open client connection
 # to appear in bbxbino.log.
-
-
 
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
@@ -653,6 +995,19 @@ trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk
 trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
+# Force calls here to see bench homed statuses w/o waiting for trace
+benchHomed Inner  
+benchHomed Lower  
+
+# trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
+foreach { cs axis } $::ibCSAxis {
+	trace variable ::${cs}${axis}Homed w "benchHomed Inner"
+}
+
+# trace these inner bench axis Homed variables for home indicator status wLBHomed on Startup page
+foreach { cs axis } $::lbCSAxis {
+	trace variable ::${cs}${axis}Homed w "benchHomed Lower"
+}
 
 proc print { value name indx op } {
 	puts [format %x [set $value]]

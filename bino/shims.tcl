@@ -18,12 +18,16 @@ shim bino-check {} {
 #
 shim guideSX-check { where args } {
 
-    # BOZO: Add check for mask arm before moving SOG guider (collision possible) 
-    #
-    if { 0 } {
-	error "cannot move SOG when mask arm is in the way"
-    }
+    switch $where {
+     home {
 
-    return [shim:next guideSX-check $where {*}$args]
+	 if { !$::bino::maskArmHomed || $::bino::maskArmHomed && !$::bino::maskArmEngage } {
+		    set ::bino::guideSXHomeToPLimit 0
+	 } else   { set ::bino::guideSXHomeToPLimit 1 }
+
+	 return 1
+     }
+     default { if { !$::bino::maskArmHomed } { error "cannot move SOG X : maskArm not homed" } }
+    }
 }
 

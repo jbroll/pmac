@@ -104,8 +104,6 @@ guide1	cs 3
 	X	 7
 	Focus	 8
 
-	./bino set guide1XAmpEnbl 1
-
 guide2  cs 4
 	X	19
 	Focus	20
@@ -118,7 +116,5 @@ guide2  cs 4
 
 guideS
     X	CS 10 Motor 23
-
-	./bino set guideSXAmpEnbl 1
 
 

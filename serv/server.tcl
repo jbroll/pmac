@@ -176,14 +176,22 @@ proc ::pmac::start  { option setup server pmac } {
     }
 }
 
+proc ::pmac::simulator { setup } {
+    return [set ::${setup}::simulator]
+}
+
 proc ::pmac::server { option setup server pmac } {
     pmac::compile $setup
 
     switch $option {
 	-sim {
 	    pmac::simulate $setup
+
+	    set ::${setup}::simulator 1
 	}
         default {
+	    set ::${setup}::simulator 0
+
 	    lappend ::auto_path /data/mmti/tcl $::top/pmacio/lib
 	    package require recv
 

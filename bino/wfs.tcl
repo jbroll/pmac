@@ -17,22 +17,20 @@
 	}
     }
 
+    shim wfsX-check { where args } {
+	if { !$::bino::wfsYHomed } { error "cannot move wfsX : wfsY not homed" } 
+
+	return 1
+    }
+
     shim wfsX { where { wait wait } { type Abs } } {
 
 	switch $where {
 	 home {
              if { !$::bino::wfsYHomed || $::bino::wfsYHomed && $::bino::wfsYActual < 0 } {
-                        set ::bino::wfsXHomeToPLimit 0
-             } else   { set ::bino::wfsXHomeToPLimit 1 }
+		error "cannot home wfsX : wfsY < 0"
+	     }
 
-	     shim:next wfsX $where $wait $type
-	     return
-	 }
-	 default { if { !$::bino::wfsXHomed } { error "cannot move wfsY : wfsX not homed" } }
-	}
-
-	switch $where {
-	 home {
 	     shim:next wfsX $where $wait $type
 	     return
 	 }

@@ -21,6 +21,7 @@ code: bino.conf pmacbino.tcl
 install:
 	cp -p pmacbino /data/mmti/sbin/.
 	cp -p wfs.transform /data/mmti/etc/bino/.
+	cp -p phase.tab /data/mmti/etc/bino/.
 
 offsets:
 	< offset.log compute "+off=pha-int(rap/32768.0*4*360)%360" #| pivottable axis -- -avg off

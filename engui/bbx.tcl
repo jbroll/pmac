@@ -14,6 +14,8 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source dict.tcl
+
 source uuca-gui.tcl
 
 source msgstat.tcl
@@ -135,7 +137,7 @@ font create title -size 10 -weight bold
 	msg_cmd POWSBINO "pwrpmac    on"	; after  3000 "set ::wait 1" ; vwait ::wait
 
 	prText PowerUp "Starting pmacbino..."
-	exec srvinit pmacbino restart 		; after  5000 "set ::wait 1" ; vwait ::wait
+	exec srvinit pmacbino restart 		; after  8000 "set ::wait 1" ; vwait ::wait
 
 	prText PowerUp "Turning on power control..."
 	msg_cmd POWSBINO "pwrcontrol on"	; after  1000 "set ::wait 1" ; vwait ::wait
@@ -151,12 +153,17 @@ font create title -size 10 -weight bold
 	# When get this working, may delete ECY/ECN buttons from Startup Page?
 
 	prText PowerUp "ECY to MCU..."
-	mcu ECY
+    
+	for { set i 0 } { $i < 3 } { incr i } {
+	    if { [mcu ECY] eq "ECY 1" } { break }
+	}
 
 	prText PowerUp "Turning on drive power..."
 	msg_cmd POWSBINO "pwrdrive   on"	; after  1000 "set ::wait 1" ; vwait ::wait
+
 	prText PowerUp "Phasing amplifiers..."
 	msg_cmd PMACBINO "phase-amps"
+
 	prText PowerUp "DONE power up..."
 	$::wPowerUp configure -background green 
 
@@ -281,10 +288,10 @@ font create title -size 10 -weight bold
 	# Now move the mask elevator to the empty position, to make sure no
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
-
+	#
 	prText Inner "Move mask elevator to Empty position..."
+        msg_cmd PMACBINO "maskElev empty" 50000
 
-        slot mask empty
 
 	# Second group: remaining X, all Focuses, maskArm
 
@@ -896,7 +903,7 @@ cordsub UUCABINO XX stage		Axis
 
 axisampsub AMPSBINO AmpAxisGroup $AmpAxes
 
-msg_waitgroup AMPSBINO AmpAxisGroup
+catch { msg_waitgroup AMPSBINO AmpAxisGroup }
 
 
 catch { msg_waitgroup PMACBINO XX } reply
@@ -994,8 +1001,8 @@ trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk 
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
 # Force calls here to see bench homed statuses w/o waiting for trace
-benchHomed Inner  
-benchHomed Lower  
+catch { benchHomed Inner }
+catch { benchHomed Lower }
 
 # trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
 foreach { cs axis } $::ibCSAxis {

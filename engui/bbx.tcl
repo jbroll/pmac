@@ -118,11 +118,8 @@ font create title -size 10 -weight bold
 	$::wPowerUp configure -background yellow
 
 	prText PowerUp "Starting powsbino..."
-	exec srvinit powsbino restart 	
-	prText PowerUp "Starting ampsbino..."
-	exec srvinit ampsbino restart
+	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
 
-	after  4000 "set ::wait 1" ; vwait ::wait
 
 	prText PowerUp "Turning 24V power on..."
 	msg_cmd POWSBINO "system24V   on"
@@ -149,8 +146,8 @@ font create title -size 10 -weight bold
 	prText PowerUp "Turning off PWB reset..."
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
-	# BOZO: try 3x here and look for correct return value because it can take several tries
-	# When get this working, may delete ECY/ECN buttons from Startup Page?
+	prText PowerUp "Starting ampsbino..."	; after  2000 "set ::wait 1" ; vwait ::wait
+	exec srvinit ampsbino restart
 
 	prText PowerUp "ECY to MCU..."
     

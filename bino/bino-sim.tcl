@@ -135,6 +135,10 @@ proc ::bino::sim-post {} {
 		}
 	}
     }
+    proc ::phase-amps { args } {
+	puts "bino-sim.tcl phase-amps called with $args"
+	# BOZO send commands to ampsbino?
+    }
 }
 
 

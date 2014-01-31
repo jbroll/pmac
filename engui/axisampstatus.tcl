@@ -52,7 +52,7 @@ proc axisampsub { server group axes } {
 }
 
 layout.define axisamprow { axis } {
-    [: bit $::aStatusBits name { S O U F P C V N D R FLT NP } {
+    [: bit $::aStatusBits name { S O U F P C V N D R LF NP } {
 	@ ::_$axis$bit $name -width 2 -hint "$::aStatusBitHints($bit)"
     }]
 } 

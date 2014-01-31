@@ -182,7 +182,7 @@ oo::class create changer {
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
 	    if { [set ${prefix}PinsTimedOut] } {
-		error "pins unlock timeout : should be $valueUnLocked : [set ${prefix}${which}PinsAreUnLocked]"
+		error "pins unlock timeout : should be $valueLocked : [set ${prefix}${which}PinsAreUnLocked]"
 	    } else {
 		after cancel $timer
 	    }

@@ -65,8 +65,6 @@ font create title -size 10 -weight bold
     # Set status of homing of Inner Bench axes on Startup Page 
     proc benchHomed { which args } {
 
-	set bHomed 0
-
         switch $which {
 	  inner {
 	    set bHoming $::ibHoming
@@ -95,8 +93,14 @@ font create title -size 10 -weight bold
 	}
 
 	puts ""
+
+	set bHomed 0
+
+	# Only set bHomed 1 if all axes are homed:
+
 	foreach { cs axis } $csAxis {
 		#puts "${cs}${axis}Homed: [set ::${cs}${axis}Homed]"
+	       	if { ![info exists ::${cs}${axis}Homed] } { break }
 	       	if { ![set ::${cs}${axis}Homed] } { break }
 		set bHomed 1
 	}
@@ -280,6 +284,7 @@ font create title -size 10 -weight bold
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::ibHoming -1 
 	    benchHomed inner
+	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
 
@@ -309,6 +314,7 @@ font create title -size 10 -weight bold
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::ibHoming -1 
 	    benchHomed inner
+	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
 
@@ -1052,9 +1058,9 @@ proc print { value name indx op } {
 }
 
 # Need to run these to update wIBHomed, wLBHomed initially 
-# BOZO: is this just needed on the simulator?
-benchHomed inner
-benchHomed lower
+catch { benchHomed inner } reply
+catch { benchHomed lower } reply
+
 
 
 

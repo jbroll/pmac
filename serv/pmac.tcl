@@ -7,9 +7,11 @@ namespace eval pmac {
 
     namespace export {[a-z]*}
 
-    proc programs { args } { lappend ::preprocess::Programs {*}$args }
-    proc axisvar  { code } { append ::PMACAxisVariables   $code }
-    proc globvar  { code } { append ::PMACGlobalVariables $code }
+    proc programs   { args } { lappend ::preprocess::Programs {*}$args }
+    proc axisvar    { code } { append ::PMACAxisVariables   $code }
+    proc globvar    { code } { append ::PMACGlobalVariables $code }
+    proc preconfig  { code } { append ::PreConfigBody       $code }
+    proc postconfig { code } { append ::PostConfigBody      $code }
 
     proc axes { setup def } {
 	set ::setup [string tolower $setup]

@@ -1,0 +1,34 @@
+
+
+proc IndexPLC { cs axis } {
+    starbase_read T /data/mmti/etc/bino/$cs${axis}_ref.tab
+    set names     [starbase_select T NAME]
+    set positions [starbase_select T Axis]
+
+    ::pmac::globvar "PVar ${cs}IndexSlot   pmac\n"
+    ::pmac::globvar "PVar ${cs}IndexTarget pmac\n"
+
+    ::pmac::globvar [: name $names pos $positions {\
+	PVar $cs${name}Pos	pmac ; # $cs $axis $name
+}]
+
+    ::pmac::postconfig [: name $names pos $positions {\
+	\[$cs${name}Pos] = $pos	; # $cs $axis $name
+}]
+
+    defn plc Index$cs$axis {} [subst {
+	 [: slot [iota 0 [expr [llength $names]-1]] name $names {
+		if ( \[${cs}IndexSlot] = $slot )
+			\[${cs}IndexTarget] = \[${cs}${name}Pos]
+		endif
+
+	 }]
+    }]
+}
+
+#IndexPLC mask	  Elev
+#IndexPLC filter   Elev
+#IndexPLC grating1 Tilt
+#IndexPLC grating2 Tilt
+
+

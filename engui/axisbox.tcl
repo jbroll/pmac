@@ -63,6 +63,9 @@ proc paste { args } {
 }
 
 proc limit { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
+    set value [set ::$var]
+    if { $value eq {} } { return }
+
     set state [expr { !![set ::$var] }]
 
     if { ![info exists ::$w] } { puts "no widget $w"; return }

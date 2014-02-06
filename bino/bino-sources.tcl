@@ -22,7 +22,7 @@ namespace eval preprocess {
 	source           setup/shutter2LargeBlade.setup
 	source           setup/shutter2SmallBlade.setup
 
-	source plc.pcode
 	source index.pcode
+	source plc.pcode
 	source programs.pmac
 }

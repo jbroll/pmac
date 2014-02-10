@@ -469,6 +469,8 @@ proc reconnect {} {
 }
 
 msg_client PMACBINO reconnect
+
+set ::env(UUCABINO) $::env(UUCASERVBINO)
 msg_client UUCABINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	

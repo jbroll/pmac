@@ -222,7 +222,7 @@ proc ::pmac::simulate { setup } {
 	    ::pmac::sim-move-begin $setup $cs Inc $axis
 	}
 	proc ::pmac::sim-home-callback { setup cs axis } {
-	    after idle "set ::${setup}::${cs}${axis}Actual 0"
+	    after idle "set ::${setup}::${cs}${axis}Actual [set ::${setup}::${cs}${axis}HomeAfter]"
 
 	    set ::${setup}::${cs}${axis}Homed  	1
 	    set ::${setup}::${cs}Done   	1

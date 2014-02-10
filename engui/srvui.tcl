@@ -36,19 +36,21 @@ layout.define srvinit-ui {} {
                 -sticky news
 
                 & @ Servers
-		& server pmacbino    { Binospec motion control server }
-		#& server gdrbino     { Binospec guide server }
-		#& server flxbino     { Binospec flexure control server }
+		& server pmacbino    	{ Binospec motion control server }
+		#& server gdrbino     	{ Binospec guide server }
+		#& server flxbino     	{ Binospec flexure control server }
 
-		#& server ccdcambino  { Binospec science/flexure image server }
+		#& server ccdcambino  	{ Binospec science/flexure image server }
 
-		#& server gdrcam1bino { Binospec guide camera 1 image server }
-		#& server gdrcam2bino { Binospec guide camera 2 image server }
-		#& server gdrcamSbino { Binospec single object guider camera image server }
-		& server powsbino { Binospec power server }
-		& server ampsbino { Binospec AccNet amp monitor server }
-		& server uucabino { Binospec Upper Unit Calibration Assembly server }
-		#& server magtelbino { Telescope server }
+		#& server gdrcam1bino 	{ Binospec guide camera 1 image server }
+		#& server gdrcam2bino 	{ Binospec guide camera 2 image server }
+		#& server gdrcamSbino 	{ Binospec single object guider camera image server }
+		& server powsbino 	{ Binospec power server }
+		& server ampsbino 	{ Binospec AccNet amp monitor server }
+		& server uucaservbino 	{ Binospec Upper Unit Calibration Assembly server }
+	& @ {}
+		& server telserver 	{ Telescope server }
+		& server mountmag	{ Telescope mount interface simulator }
 	   }
 
 
@@ -65,7 +67,6 @@ layout.define srvinit-ui {} {
 		& gui ds9flxbino    	{ Flexure control image display }
 		& gui cartoonbino 	{ Binospec engineering cartoon display }
 		& gui uucaguibino	{ Binospec Upper Unit Calibration Assembly display }
-		& gui mountmagbino	{ Telescope mount interface }
 	   }
         & @ { }
         & x @ .hint Hint -width 40

@@ -15,6 +15,8 @@ set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] 
 source canvas-oo.tcl
 source canvas-msg.tcl
 
+set ::env(UUCABINO) $::env(UUCASERVBINO)
+
 msg_client UUCABINO
 msg_client PMACBINO
      set s PMACBINO

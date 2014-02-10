@@ -54,7 +54,7 @@ set lbCSAxis { filter Arm filter Elev \
 font create title -size 10 -weight bold
 
     proc encok { args } {
-	puts "encok called and EncoderOK = $::EncoderOK"
+	#puts "encok called and EncoderOK = $::EncoderOK"
 	if { !$::EncoderOK } {
 	    $::wEncOK configure -background red
 	} else {
@@ -64,6 +64,7 @@ font create title -size 10 -weight bold
 
     # Set status of homing of Inner Bench axes on Startup Page 
     proc benchHomed { which args } {
+	#puts "benchHomed called with $which"
 
         switch $which {
 	  inner {
@@ -82,16 +83,35 @@ font create title -size 10 -weight bold
 	  }
 	}
 	
+	# FB 983: don't check for homed-ness if PMACBINO is down
+
+	set pmstat [ set ::PMACBINO(connection) ]
+
+	if { $pmstat != "Up" } {
+	    $wbHomed configure -background red 
+	    $wbHomed configure -text "PMACBINO $pmstat"
+	    return
+	}
+
 	if { $bHoming == 1 } {
 	    $wbHomed configure -background yellow 
 	    # Caller will set text of this status field with progress messages
 	    return
-	} elseif { $bHoming < 1 } {
+	} 
+
+if {0} {
+	# Removing this for now, for FB #983m because it seems more confusing than helpful 
+	# here. bHoming does not refer to the actual state of the ${cs}${axis}Homed variables, 
+	# and really means the last attempt to home failed. The only way bHoming can get reset 
+	# is for the user to click Home Inner (or Lower) Bench again.
+
+	elseif { $bHoming == -1 } {
 	    # Homing failed
 	    $wbHomed configure -background red 
 	    $wbHomed configure -text "$which bench homing FAILED"
-	}
-
+	    return  
+	} 
+}
 	puts ""
 
 	set bHomed 0
@@ -1044,6 +1064,8 @@ trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk 
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
 # trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
+# These are msg_subscribed to in axisbox.tcl
+
 foreach { cs axis } $::ibCSAxis {
 	trace variable ::${cs}${axis}Homed w "benchHomed inner"
 }
@@ -1057,7 +1079,11 @@ proc print { value name indx op } {
 	puts [format %x [set $value]]
 }
 
+trace variable PMACBINO(connection) w "benchHomed inner; benchHomed lower"
+
 # Need to run these to update wIBHomed, wLBHomed initially 
+# BOZO why don't these get called initially by any of the traces above?
+
 catch { benchHomed inner } reply
 catch { benchHomed lower } reply
 

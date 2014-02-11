@@ -26,3 +26,8 @@ bbx: bbx.tcl \
 mcx: mcx.tcl
 	xinc mcx.tcl > mcx
 	chmod +x mcx
+
+install:
+	cp -p bbx $(MMTIBIN)
+	rm -f $(MMTIBIN)/gui/bbxbino
+	ln -s $(MMTIBIN)/bbx $(MMTIBIN)/gui/bbxbino

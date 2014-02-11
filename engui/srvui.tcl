@@ -22,7 +22,7 @@ proc server { w srv hint } {
 
 proc gui { w gui hint } {
         return  [list \
-            [button $w-gui -text $gui -command "mainlocinit $gui \$srvop" -anchor w -justify l]         \
+            [button $w-gui -text $gui -command "srvinit $gui \$srvop" -anchor w -justify l]         \
             [button $w-log -text Log  -command "showlog .log$gui $::srvlog/$::inst/$gui.log" ]]
 }
 
@@ -36,19 +36,21 @@ layout.define srvinit-ui {} {
                 -sticky news
 
                 & @ Servers
-		& server pmacbino    { Binospec motion control server }
-		#& server gdrbino     { Binospec guide server }
-		#& server flxbino     { Binospec flexure control server }
+		& server pmacbino    	{ Binospec motion control server }
+		#& server gdrbino     	{ Binospec guide server }
+		#& server flxbino     	{ Binospec flexure control server }
 
-		#& server ccdcambino  { Binospec science/flexure image server }
+		#& server ccdcambino  	{ Binospec science/flexure image server }
 
-		#& server gdrcam1bino { Binospec guide camera 1 image server }
-		#& server gdrcam2bino { Binospec guide camera 2 image server }
-		#& server gdrcamSbino { Binospec single object guider camera image server }
-		& server powsbino { Binospec power server }
-		& server ampsbino { Binospec AccNet amp monitor server }
-		& server uucabino { Binospec Upper Unit Calibration Assembly server }
-		#& server magtelbino { Telescope server }
+		#& server gdrcam1bino 	{ Binospec guide camera 1 image server }
+		#& server gdrcam2bino 	{ Binospec guide camera 2 image server }
+		#& server gdrcamSbino 	{ Binospec single object guider camera image server }
+		& server powsbino 	{ Binospec power server }
+		& server ampsbino 	{ Binospec AccNet amp monitor server }
+		& server uucaservbino 	{ Binospec Upper Unit Calibration Assembly server }
+	& @ {}
+		& server telserver 	{ Telescope server }
+		& server mountmag	{ Telescope mount interface simulator }
 	   }
 
 
@@ -57,15 +59,14 @@ layout.define srvinit-ui {} {
                 -sticky news
 
                 & @ Interfaces
-		& gui bobserve	{ Binospec main interface }
-		& gui paddle++	{ Telescope control and status interface }
+		& gui bobservebino	{ Binospec main interface }
+		& gui paddlebino	{ Telescope control and status interface }
 
-		& gui ds9bino   { Science image display }
-		& gui ds9gdr    { Guide camera image display }
-		& gui ds9flx    { Flexure control image display }
-		& gui cartoon_bino { Binospec engineering cartoon display }
-		& gui uucaguibino     { Binospec Upper Unit Calibration Assembly display }
-		& gui mountmagbino    { Telescope mount interface }
+		& gui ds9bino   	{ Science image display }
+		& gui ds9gdrbino    	{ Guide camera image display }
+		& gui ds9flxbino    	{ Flexure control image display }
+		& gui cartoonbino 	{ Binospec engineering cartoon display }
+		& gui uucaguibino	{ Binospec Upper Unit Calibration Assembly display }
 	   }
         & @ { }
         & x @ .hint Hint -width 40

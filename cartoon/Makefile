@@ -17,3 +17,7 @@ cartoon-nirmos : cartoon-nirmos.tcl wheel.tcl stack.tcl canvas-msg.tcl canvas-oo
 	xinc cartoon-nirmos.tcl > cartoon-nirmos
 	chmod +x cartoon-nirmos
 
+install:
+	cp cartoon-bino /data/mmti/bin/cartoon-bino
+	rm -f /data/mmti/bin/gui/cartoonbino
+	ln -s /data/mmti/bin/cartoon-bino /data/mmti/bin/gui/cartoonbino

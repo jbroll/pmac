@@ -161,7 +161,7 @@ font create title -size 10 -weight bold
 	}
 
 	prText powerup "Turning on drive power..."
-	msg_cmd POWSBINO "pwrdrive   on"	; after  1000 "set ::wait 1" ; vwait ::wait
+	msg_cmd POWSBINO "pwrdrive   on"	; after  5000 "set ::wait 1" ; vwait ::wait
 
 	prText powerup "Phasing amplifiers..."
 	msg_cmd PMACBINO "phase-amps"

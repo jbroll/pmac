@@ -81,13 +81,15 @@ proc limit { var w { colors { { green lightgreen } { red pink } } } { text {} } 
 }
 
 proc lrake { var w { colors { { green lightgreen } { red pink } } } { text {} } args } {
+    set state [expr [set ::$var] != [set ::${var}HeldState]]
+
     foreach w [set ::$w] {
-	$w configure -background [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 0]
+	$w configure -background [lindex [lindex $colors $state] 0]
 	catch {
-	    $w configure -activebackground [lindex [lindex $colors [expr [set ::$var] == [set ::${var}FreeState]]] 1]
+	    $w configure -activebackground [lindex [lindex $colors $state] 1]
 	}
 	if { $text ne {} } {
-	    $w configure -text   [lindex $text   [expr [set ::$var] == [set ::${var}FreeState]]]
+	    $w configure -text   [lindex $text  $state]
 	}
     }
 }

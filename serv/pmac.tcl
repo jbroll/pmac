@@ -203,7 +203,9 @@ namespace eval pmac {
 	    }
 	    foreach { axis motor } [preprocess::${cs}Motors] {
 		pmac:error [pmac:command $::PMAC "&[preprocess::${cs}CSNumber]#${motor}K"]
-		#set ::${setup}::${cs}${axis}AmpEnbl 0
+		set ::${setup}::${cs}${axis}AmpEnbl 0
+puts "cs-offline : set ::${setup}::${cs}${Axis}Brake [set ::${setup}::${cs}${Axis}BrakeHeldState]"
+		set ::${setup}::${cs}${Axis}Brake [set ::${setup}::${cs}${Axis}BrakeHeldState]
 	    }
 	}
     }

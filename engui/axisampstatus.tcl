@@ -5,12 +5,20 @@
 # There is one Accelnet amp per axis. The full status bit from each amp
 # is "astatus" in accnet.tcl.  
 
-set AmpAxes {
-    maskArm maskElev filterArm filterElev grating1Arm grating1Tilt grating2Arm grating2Tilt
+# inner bench axes:
+set iBAmpAxes {
+    maskArm maskElev 
     guide1X guide1Focus guide2X guide2Focus guideSX guideSFocus	
-    wfsX wfsY wfsFocus shutter1SmallBlade shutter1LargeBlade shutter2SmallBlade shutter2LargeBlade
+    wfsX wfsY wfsFocus 
 }
 
+# lower bench axes:
+set lBAmpAxes {
+    filterArm filterElev grating1Arm grating1Tilt grating2Arm grating2Tilt
+    shutter1SmallBlade shutter1LargeBlade shutter2SmallBlade shutter2LargeBlade
+}
+
+set AmpAxes { $iBAmpAxes $lBAmpAxes }
 
 # These are the bits of interest in astatus, using the names from powserv/accnet.tcl, AccNetAStatusBits
 #

@@ -95,7 +95,7 @@ font create title -size 10 -weight bold
 
 	if { $bHoming == 1 } {
 	    $wbHomed configure -background yellow 
-	    # Caller will set text of this status field with progress messages
+	    $wbHomed configure -text "$::bHomingProgress" ;# Caller will set bHomingProgress msg text appropriately
 	    return
 	} 
 
@@ -137,9 +137,9 @@ if {0} {
 
     proc power-up {} {
 
-	# BOZO: error popups?  how to set ::wPowerUp to red if powerup fails?
+	# BOZO: error popups?  how to set ::wPowerStat to red if powerup fails?
 
-	$::wPowerUp configure -background yellow
+	$::wPowerStat configure -background yellow
 
 	prText powerup "Starting powsbino..."
 	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
@@ -187,13 +187,11 @@ if {0} {
 	msg_cmd PMACBINO "phase-amps"
 
 	prText powerup "DONE power up"
-	$::wPowerUp configure -background green 
+	$::wPowerStat configure -background green 
 
     }
 
     proc power-down {} {
-
-	# BOZO: need to do mcu ECN and loop for check here too?  
 
 	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
 	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
@@ -205,7 +203,7 @@ if {0} {
 
             switch -- $answer {
                 yes {
-		    $::wPowerDown configure -background yellow
+		    $::wPowerStat configure -background yellow
 
 		    prText powerdown "Turn off 24V power..."
 		    msg_cmd POWSBINO "system24V   off"
@@ -218,10 +216,12 @@ if {0} {
 
 		    prText powerdown "Stop pmacbino..."
 		    srvinit pmacbino stop
+		    prText powerdown "Stop ampsbino..."
+		    srvinit ampsbino stop
 		    prText powerdown "Stop powsbino..."
 		    srvinit powsbino stop
 		    prText powerdown "DONE power down"
-		    $::wPowerDown configure -background green 
+		    $::wPowerStat configure -background green 
                     return
                     }
                 no {
@@ -246,11 +246,9 @@ if {0} {
 	  lower {
 	    upvar #0 ::wLBHomed statusField
 	  }
-	  powerup {
-	    upvar #0 ::wPowerUp statusField
-	  }
+	  powerup -
 	  powerdown {
-	    upvar #0 ::wPowerDown statusField
+	    upvar #0 ::wPowerStat statusField
 	  }
           default {
 	    puts "prText: unknown argument $which"
@@ -260,7 +258,9 @@ if {0} {
 
 	puts $progressText
 	$statusField configure -text "$progressText"
-
+	# This is so benchHomed will know about it in case the status field is overwritten
+	# with PMACBINO status
+	set ::bHomingText $progressText
     }
 
     # home-inner-bench:
@@ -275,18 +275,30 @@ if {0} {
 	# Can home focuses at the same time as translation axes
 	# Can home mask elevator at the same time as anything else
 
+	set ::bHomingText ""
 	prText inner "Homing inner bench...."
 
 	set ::ibHoming 1 
 	$::wIBHomed configure -background yellow 
 
-	# First group: SOGX, mask Elev, wfsY:
+	# Guider 1 and Guider 2 X take the longest because they have so far to 
+	# travel, so start homing them first in their own group. They don't depend
+	# on, and cannot interfere with any other axes, so let them go check 
+	# for them after the other homing is done.
+
+	prText inner "Homing gdr1 X, gdr2 X..."
+
+	foreach { cs axis } { guide1 X guide2 X } {
+	       	homegrp PMACBINO ${cs} ${axis} IHG1
+	}
+
+	# Next group: SOGX, mask Elev, wfsY:
 
 	# Lock the mask elevator pins 
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
-	prText inner "Lock mask elevator pins..."
+	prText inner "Lock mask elev pins..."
 
 	setpins mask lock
 
@@ -295,10 +307,10 @@ if {0} {
 	foreach { cs axis } { mask Elev guideS X wfs Y } {
 		# Can't get meaningful messages about what axis is individually homing because 
 		# they're all happening at once in the message group
-		homegrp PMACBINO ${cs} ${axis} IHG1
+		homegrp PMACBINO ${cs} ${axis} IHG2
 	}
 
-	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
+	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
 	    set errMsg "home-inner-bench IHG1 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
@@ -312,24 +324,24 @@ if {0} {
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
 	#
-	prText inner "Move mask elevator to Empty position..."
+	prText inner "Move mask elev to Empty position..."
         msg_cmd PMACBINO "maskElev empty" 50000
 
-	# Second group: remaining X, all Focuses, maskArm
+	# Last group: remaining X, all Focuses, maskArm
 
 	# Must first unlock elevator pins to move maskArm
-	prText inner "Unlock mask elevator pins..."
+	prText inner "Unlock mask elev pins..."
 
 	setpins mask unlock
 	
-	prText inner "Homing mask Arm, SOG Focus; gdr1, gdr2, WFS: X and Focus..."
+	prText inner "Homing mask Arm, WFS X, all Focus..."
 
-	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
-	       	homegrp PMACBINO ${cs} ${axis} IHG2
+	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide2 Focus wfs Focus wfs X } {
+	       	homegrp PMACBINO ${cs} ${axis} IHG3
 	}
 
-	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
-	    set errMsg "home-inner-bench IHG2 error: $reply"
+	if { [catch { msg_waitgroup PMACBINO IHG3 } reply] } {
+	    set errMsg "home-inner-bench IHG3 error: $reply"
 	    puts "$errMsg"
 	    tk_messageBox -type ok -parent . -message "$errMsg"
 	    set ::ibHoming -1 
@@ -340,8 +352,20 @@ if {0} {
 
 	# And lock the mask elevator pins again:
 
-	prText inner "Lock mask elevator pins..."
+	prText inner "Lock mask elev pins..."
 	setpins mask lock
+
+	# Finally, check on guide1 and guide2 X homing:
+
+	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
+	    set errMsg "home-inner-bench IHG1 error: $reply"
+	    puts "$errMsg"
+	    tk_messageBox -type ok -parent . -message "$errMsg"
+	    set ::ibHoming -1 
+	    benchHomed inner
+	    setpins mask lock   ;# leave changer in safe state
+	    return
+	}
 
 	prText inner "DONE home-inner-bench"
 	set ::ibHoming 0 
@@ -363,6 +387,7 @@ if {0} {
 
     proc home-lower-bench {} {
 
+	set ::bHomingText ""
 	set ::lbHoming 1 
 	$::wLBHomed configure -background yellow 
 	
@@ -663,18 +688,17 @@ layout -in . -subst {
 	    . -sticky new
 
 	  & @ { }
-	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x @ ::wPowerUp {} -sticky nws
+	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino" @ ::wPowerStat {} -relief sunken -width 30 -sticky nws - -  @ {    } ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nws @ {   } ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock"  
 	  & @ { }
-	  & x ! "Power Down" -hint "Stop pmacbino and powsbino"	x @ ::wPowerDown {} -sticky nws
+	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" @ ::wIBHomed {inner bench status} -relief sunken -width 30 -sticky nws - -
 	  & @ { }
-	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {inner bench status} -sticky nws
+	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" @ ::wLBHomed {lower bench status} -relief sunken -width 30 -sticky nws - -
 	  & @ { }
-	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {lower bench status} -sticky nws
 	  & @ { }
-	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
+	  & @ { }
 	  & @ {    } x x				@ {   }
-	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file"
-	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" -hint "Display pmacbino log file"
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file" 
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" -hint "Display pmacbino log file" 
 	  & @ { } -height 23 x                                       x                                  
 	}
 	page "Mask/Filter" -sticky news {
@@ -835,7 +859,13 @@ layout -in . -subst {
 	    & @ {}
 	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
 	    & @ {} 
-	    & row { [axisampstatus $AmpAxes] }
+	    & @ "Inner Bench:" -font "-weight bold" << -anchor w 
+	    & @ {} 
+	    & row { [axisampstatus $iBAmpAxes] }
+	    & @ {} 
+	    & @ "Lower Bench:" -font "-weight bold" << -anchor w 
+	    & @ {} 
+	    & row { [axisampstatus $lBAmpAxes] }
 	}
 
 	page UUCA  { [uuca-gui] }

@@ -6,6 +6,8 @@ package require Tk
 
 option add *takeFocus 0
 
+source /data/mmti/src/msg/msg.tcl
+
 source /data/mmti/src/mmtitcl/unix.tcl
 source /data/mmti/src/mmtitcl/hint.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
@@ -14,12 +16,19 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source /data/mmti/src/mmtitcl/trace.tcl
+#
+#traceproc = *
+
+
+
 source dict.tcl
 
 source uuca-gui.tcl
 
 source msgstat.tcl
 source tweak.tcl
+
 source axisbox.tcl
 source axisampstatus.tcl
 source debug.tcl
@@ -485,8 +494,6 @@ if {0} {
 	benchHomed lower
     }
 
-source /data/mmti/src/msg/msg.tcl
-
 set ::LIVE {}
 
 proc reconnect {} {
@@ -668,6 +675,8 @@ layout.define  input { server io } {
     ]
     @ $io -anchor e @ ::w$io $io << -anchor w
 }
+
+ 
 
 layout -in . -subst {
 	    . -sticky news
@@ -859,15 +868,15 @@ layout -in . -subst {
 	    . -sticky new
 
 	    & @ {}
-	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
+	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & @ "Inner Bench:" -font "-weight bold" << -anchor w 
+	    & @ "Inner Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & row { [axisampstatus $iBAmpAxes] }
+	    & [axisampstatus $iBAmpAxes]
 	    & @ {} 
-	    & @ "Lower Bench:" -font "-weight bold" << -anchor w 
+	    & @ "Lower Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & row { [axisampstatus $lBAmpAxes] }
+	    & [axisampstatus $lBAmpAxes]
 	}
 
 	page UUCA  { [uuca-gui] }
@@ -1120,8 +1129,4 @@ trace variable PMACBINO(connection) w "benchHomed inner; benchHomed lower"
 
 catch { benchHomed inner } reply
 catch { benchHomed lower } reply
-
-
-
-
 

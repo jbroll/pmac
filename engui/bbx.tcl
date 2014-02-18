@@ -866,15 +866,15 @@ layout -in . -subst {
 	    . -sticky new
 
 	    & @ {}
-	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
+	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & @ "Inner Bench:" -font "-weight bold" << -anchor w 
+	    & @ "Inner Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & row { [axisampstatus $iBAmpAxes] }
+	    & [axisampstatus $iBAmpAxes]
 	    & @ {} 
-	    & @ "Lower Bench:" -font "-weight bold" << -anchor w 
+	    & @ "Lower Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & row { [axisampstatus $lBAmpAxes] }
+	    & [axisampstatus $lBAmpAxes]
 	}
 
 	page UUCA  { [uuca-gui] }

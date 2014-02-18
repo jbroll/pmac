@@ -40,6 +40,8 @@ set OnOffColors     { red green }
 set ibHoming 0   ;# 1 if currently homing Inner Bench axes from Startup page
 set lbHoming 0   ;# 1 if currently homing Lower Bench axes from Startup page
 
+set bHomingProgress ""
+
 # All Inner Bench CS/Axis pairs 
 set ibCSAxis { mask Arm mask Elev wfs X wfs Y \
 	       guide1 X guide1 Focus guide2 X guide2 Focus \
@@ -260,7 +262,7 @@ if {0} {
 	$statusField configure -text "$progressText"
 	# This is so benchHomed will know about it in case the status field is overwritten
 	# with PMACBINO status
-	set ::bHomingText $progressText
+	set ::bHomingProgress $progressText
     }
 
     # home-inner-bench:
@@ -275,7 +277,7 @@ if {0} {
 	# Can home focuses at the same time as translation axes
 	# Can home mask elevator at the same time as anything else
 
-	set ::bHomingText ""
+	set ::bHomingProgress ""
 	prText inner "Homing inner bench...."
 
 	set ::ibHoming 1 
@@ -387,7 +389,7 @@ if {0} {
 
     proc home-lower-bench {} {
 
-	set ::bHomingText ""
+	set ::bHomingProgress ""
 	set ::lbHoming 1 
 	$::wLBHomed configure -background yellow 
 	

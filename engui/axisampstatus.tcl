@@ -18,7 +18,9 @@ set lBAmpAxes {
     shutter1SmallBlade shutter1LargeBlade shutter2SmallBlade shutter2LargeBlade
 }
 
-set AmpAxes { $iBAmpAxes $lBAmpAxes }
+set AmpAxes [concat $iBAmpAxes $lBAmpAxes]
+
+
 
 # These are the bits of interest in astatus, using the names from powserv/accnet.tcl, AccNetAStatusBits
 #
@@ -69,7 +71,7 @@ layout.define axisampstatus { axes } {
     . -sticky nws
       -label.justify l
       -label.anchor w
-	
+
     [: axis $axes { & @ $axis [axisamprow $axis] }]
 }
 

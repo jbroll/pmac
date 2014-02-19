@@ -3,6 +3,9 @@
 lappend auto_path /data/mmti/lib/tcllib1.13/modules
 lappend auto_path /Users/john/lib/tcllib-1.15/modules
 
+source /data/mmti/src/mmtitcl/trace.tcl
+
+
 set top ..
 
 set ::src /data/mmti/src/pmac/bino
@@ -10,7 +13,6 @@ set ::src /data/mmti/src/pmac/bino
 package require TclOO
 package require math::geometry
 
-source trace.tcl
 source yield-while.tcl
 
 source $top/serv/server.tcl
@@ -25,6 +27,7 @@ source $top/mmirs/shim.tcl
 
 
 proc // { args } {}
+
 
 #
 # Environment
@@ -80,6 +83,7 @@ if { [info exists ::env(HOST)] && $::env(HOST) eq "chomp" } {
   # loop through axes and generate all the server procs and attach them to PMACBINO
   # NOTE: the msg_server call above could be moved to pmac::server?
   #
+
   if { [catch { pmac::server  [lindex $argv 0] bino PMACBINO $pmac } reply] } { puts $reply; exit }
 
     # The files below contain coordinate system- and axis-specific code, including
@@ -123,7 +127,7 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 msg_allow  PMACBINO *
 msg_up     PMACBINO
 
-traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update
+#traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update
 #traceproc + ::bino::sim-set*
 
 proc printme { name indx op } {

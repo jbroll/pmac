@@ -47,21 +47,37 @@ proc ::bino::sim-setall { g name indx op } {
 }
 
 proc ::bino::sim-setpin { slot type name indx op } {
-    set ${slot}PinsAre$type [expr [set ${slot}PinA$type] + [set ${slot}PinB$type] * 2]
+    if { $slot eq "::bino::filter" } {
+	# just one pin for filter holder
+        set ${slot}PinsAre$type [set ${slot}Pin$type]
+    } else {
+        set ${slot}PinsAre$type [expr [set ${slot}PinA$type] + [set ${slot}PinB$type] * 2]
+    } 
 }
+
+# pin locking/unlocking is accomplished entirely in Tcl for simulation; no pretend PMAC
+# commands are sent
 
 proc ::bino::sim-setlock { slot pins name indx op } {
 	upvar #0 ${slot}PinsLock	  lock
 	upvar #0 ${slot}PinsUnLock	unlock
 
+    # Must do this for filter to make sure its *Locked get set correctly
+
+    if { $pins eq {} } {
+	set mypins [list ""]
+    } else { 
+	set mypins $pins
+    }
+
     if { $unlock ne {} && $unlock } {
-	foreach pin $pins {
+	foreach pin $mypins {
 	    after 100 "set ${slot}Pin${pin}Locked   0"
 	    after 500 "set ${slot}Pin${pin}UnLocked 1"
 	}
 
     } else {
-	foreach pin $pins {
+	foreach pin $mypins {
 	    after 100 "set ${slot}Pin${pin}UnLocked 0"
 	    after 500 "set ${slot}Pin${pin}Locked   1"
 	}
@@ -156,6 +172,8 @@ proc ::bino::sim-setup {} {
 
 	    set ::bino::grating${g}slot${s}PinsAreLocked 0
 
+	    # BOZO: need to initialize ::bino::grating${g}slot${s}PinsAreUnLocked?
+
 	    trace variable ::bino::grating${g}slot${s}PinsUnLock    w "::bino::sim-setlock ::bino::grating${g}slot${s} { A B }"
 	    trace variable ::bino::grating${g}slot${s}PinsAreLocked w "::bino::sim-setall $g"
 
@@ -164,6 +182,8 @@ proc ::bino::sim-setup {} {
 	    set ::bino::grating${g}slot${s}Frame      0
 	}
     }
+
+    # BOZO: need to initialize ::bino::maskPinsAreLocked, ::bino::maskPinsAreUnLocked?
 
     trace variable ::bino::maskPinsUnLock w "::bino::sim-setlock ::bino::mask { A B }"
     foreach { l value } { Locked 1 UnLocked 0 } {
@@ -174,13 +194,19 @@ proc ::bino::sim-setup {} {
     }
 
     set ::bino::maskPinsLock     1
-    set ::bino::maskPinsUnlock   0
+    set ::bino::maskPinsUnLock   0
 
+    # BOZO: need to initialize ::bino::filterPinsAreLocked, ::bino::filterPinsAreUnLocked?
+    
+    trace variable ::bino::filterPinsUnLock w "::bino::sim-setlock ::bino::filter [list {}]"
 
-    trace variable ::bino::filterPinsUnLock w "::bino::sim-setlock ::bino::filter sAre"
+    foreach { l value } { Locked 1 UnLocked 0 } {
+	set ::bino::filterPin$l $value
+	trace variable ::bino::filterPin$l w "::bino::sim-setpin ::bino::filter $l"
+    }
 
     set ::bino::filterPinsLock   1
-    set ::bino::filterPinsUnlock 0
+    set ::bino::filterPinsUnLock 0
 
     trace variable ::bino::grating1ArmActual w "setexpr grating1FrameSense { \$::bino::grating1ArmActual <= 0 }"
     trace variable ::bino::grating2ArmActual w "setexpr grating2FrameSense { \$::bino::grating2ArmActual <= 0 }"

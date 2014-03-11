@@ -6,6 +6,8 @@ package require Tk
 
 option add *takeFocus 0
 
+source /data/mmti/src/msg/msg.tcl
+
 source /data/mmti/src/mmtitcl/unix.tcl
 source /data/mmti/src/mmtitcl/hint.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
@@ -14,12 +16,19 @@ source /data/mmti/src/mmtitcl/layout-msg.tcl
 source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
+source /data/mmti/src/mmtitcl/trace.tcl
+#
+#traceproc = *
+
+
+
 source dict.tcl
 
 source uuca-gui.tcl
 
 source msgstat.tcl
 source tweak.tcl
+
 source axisbox.tcl
 source axisampstatus.tcl
 source debug.tcl
@@ -40,6 +49,8 @@ set OnOffColors     { red green }
 set ibHoming 0   ;# 1 if currently homing Inner Bench axes from Startup page
 set lbHoming 0   ;# 1 if currently homing Lower Bench axes from Startup page
 
+set bHomingProgress ""
+
 # All Inner Bench CS/Axis pairs 
 set ibCSAxis { mask Arm mask Elev wfs X wfs Y \
 	       guide1 X guide1 Focus guide2 X guide2 Focus \
@@ -54,7 +65,7 @@ set lbCSAxis { filter Arm filter Elev \
 font create title -size 10 -weight bold
 
     proc encok { args } {
-	puts "encok called and EncoderOK = $::EncoderOK"
+	#puts "encok called and EncoderOK = $::EncoderOK"
 	if { !$::EncoderOK } {
 	    $::wEncOK configure -background red
 	} else {
@@ -64,6 +75,7 @@ font create title -size 10 -weight bold
 
     # Set status of homing of Inner Bench axes on Startup Page 
     proc benchHomed { which args } {
+	#puts "benchHomed called with $which"
 
         switch $which {
 	  inner {
@@ -82,16 +94,35 @@ font create title -size 10 -weight bold
 	  }
 	}
 	
+	# FB 983: don't check for homed-ness if PMACBINO is down
+
+	set pmstat [ set ::PMACBINO(connection) ]
+
+	if { $pmstat != "Up" } {
+	    $wbHomed configure -background red 
+	    $wbHomed configure -text "PMACBINO $pmstat"
+	    return
+	}
+
 	if { $bHoming == 1 } {
 	    $wbHomed configure -background yellow 
-	    # Caller will set text of this status field with progress messages
+	    $wbHomed configure -text "$::bHomingProgress" ;# Caller will set bHomingProgress msg text appropriately
 	    return
-	} elseif { $bHoming < 1 } {
+	} 
+
+if {0} {
+	# Removing this for now, for FB #983 because it seems more confusing than helpful 
+	# here. bHoming does not refer to the actual state of the ${cs}${axis}Homed variables, 
+	# and really means the last attempt to home failed. The only way bHoming can get reset 
+	# is for the user to click Home Inner (or Lower) Bench again.
+
+	elseif { $bHoming == -1 } {
 	    # Homing failed
 	    $wbHomed configure -background red 
 	    $wbHomed configure -text "$which bench homing FAILED"
-	}
-
+	    return  
+	} 
+}
 	puts ""
 
 	set bHomed 0
@@ -117,9 +148,9 @@ font create title -size 10 -weight bold
 
     proc power-up {} {
 
-	# BOZO: error popups?  how to set ::wPowerUp to red if powerup fails?
+	# BOZO: error popups?  how to set ::wPowerStat to red if powerup fails?
 
-	$::wPowerUp configure -background yellow
+	$::wPowerStat configure -background yellow
 
 	prText powerup "Starting powsbino..."
 	exec srvinit powsbino restart 		; after  4000 "set ::wait 1" ; vwait ::wait
@@ -151,7 +182,7 @@ font create title -size 10 -weight bold
 	prText powerup "Turning off PWB reset..."
 	msg_cmd POWSBINO "pwbreset   off" 	; after 10000 "set ::wait 1" ; vwait ::wait
 
-	prText PowerUp "Starting ampsbino..."	; after  2000 "set ::wait 1" ; vwait ::wait
+	prText powerup "Starting ampsbino..."	; after  2000 "set ::wait 1" ; vwait ::wait
 	exec srvinit ampsbino restart
 
 	prText powerup "ECY to MCU..."
@@ -167,13 +198,11 @@ font create title -size 10 -weight bold
 	msg_cmd PMACBINO "phase-amps"
 
 	prText powerup "DONE power up"
-	$::wPowerUp configure -background green 
+	$::wPowerStat configure -background green 
 
     }
 
     proc power-down {} {
-
-	# BOZO: need to do mcu ECN and loop for check here too?  
 
 	if { ![msg_isup POWSBINO] && ![msg_isup PMACBINO] } {
 	    set ::InfoMsg "Power Down: powsbino and pmacbino are already stopped.  "
@@ -185,7 +214,7 @@ font create title -size 10 -weight bold
 
             switch -- $answer {
                 yes {
-		    $::wPowerDown configure -background yellow
+		    $::wPowerStat configure -background yellow
 
 		    prText powerdown "Turn off 24V power..."
 		    msg_cmd POWSBINO "system24V   off"
@@ -198,10 +227,12 @@ font create title -size 10 -weight bold
 
 		    prText powerdown "Stop pmacbino..."
 		    srvinit pmacbino stop
+		    prText powerdown "Stop ampsbino..."
+		    srvinit ampsbino stop
 		    prText powerdown "Stop powsbino..."
 		    srvinit powsbino stop
 		    prText powerdown "DONE power down"
-		    $::wPowerDown configure -background green 
+		    $::wPowerStat configure -background green 
                     return
                     }
                 no {
@@ -226,11 +257,9 @@ font create title -size 10 -weight bold
 	  lower {
 	    upvar #0 ::wLBHomed statusField
 	  }
-	  powerup {
-	    upvar #0 ::wPowerUp statusField
-	  }
+	  powerup -
 	  powerdown {
-	    upvar #0 ::wPowerDown statusField
+	    upvar #0 ::wPowerStat statusField
 	  }
           default {
 	    puts "prText: unknown argument $which"
@@ -240,7 +269,34 @@ font create title -size 10 -weight bold
 
 	puts $progressText
 	$statusField configure -text "$progressText"
+	# This is so benchHomed will know about it in case the status field is overwritten
+	# with PMACBINO status
+	set ::bHomingProgress $progressText
+    }
 
+    proc hbErr { which msg { errinfo "" } } {
+
+        # Error handling for inner and lower bench homing:
+	# errinfo is just any extra info caller wants to add about the error
+
+        switch $which {
+	  inner {
+	    upvar #0 ::ibHoming bHoming
+	  }
+	  lower {
+	    upvar #0 ::lbHoming bHoming
+	  }
+          default {
+	    puts "hbErr: unknown argument $which"
+	    return
+	  }
+	}
+	set errMsg "home-$which-bench $errinfo error: $msg"
+	puts "$errMsg"  ;# so it goes to log
+	tk_messageBox -type ok -parent . -message "$errMsg"
+	set bHoming -1 
+	benchHomed $which 
+	return
     }
 
     # home-inner-bench:
@@ -255,35 +311,46 @@ font create title -size 10 -weight bold
 	# Can home focuses at the same time as translation axes
 	# Can home mask elevator at the same time as anything else
 
+	set ::bHomingProgress ""
 	prText inner "Homing inner bench...."
 
 	set ::ibHoming 1 
 	$::wIBHomed configure -background yellow 
 
-	# First group: SOGX, mask Elev, wfsY:
+	# Guider 1 and Guider 2 X take the longest because they have so far to 
+	# travel, so start homing them first in their own group. They don't depend
+	# on, and cannot interfere with any other axes, so let them go check 
+	# for them after the other homing is done.
+
+	prText inner "Homing gdr1 X, gdr2 X..."
+
+	foreach { cs axis } { guide1 X guide2 X } {
+	       	homegrp PMACBINO ${cs} ${axis} IHG1
+	}
+
+	# Next group: SOGX, mask Elev, wfsY:
 
 	# Lock the mask elevator pins 
 	# just in case they got left unlocked by 
 	# a previous failed attempt to home all:
 
-	prText inner "Lock mask elevator pins..."
+	prText inner "Lock mask elev pins..."
 
-	setpins mask lock
+	if { [catch { setpins mask lock } reply] } {
+	    hbErr inner $reply
+	    return
+	}
 
 	prText inner "Homing mask Elev, SOG X, WFS Y..." 
 
 	foreach { cs axis } { mask Elev guideS X wfs Y } {
 		# Can't get meaningful messages about what axis is individually homing because 
 		# they're all happening at once in the message group
-		homegrp PMACBINO ${cs} ${axis} IHG1
+		homegrp PMACBINO ${cs} ${axis} IHG2
 	}
 
-	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
-	    set errMsg "home-inner-bench IHG1 error: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming -1 
-	    benchHomed inner
+	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
+	    hbErr inner $reply IHG2
 	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
@@ -292,36 +359,50 @@ font create title -size 10 -weight bold
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
 	#
-	prText inner "Move mask elevator to Empty position..."
-        msg_cmd PMACBINO "maskElev empty" 50000
+	prText inner "Move mask elev to Empty position..."
 
-	# Second group: remaining X, all Focuses, maskArm
-
-	# Must first unlock elevator pins to move maskArm
-	prText inner "Unlock mask elevator pins..."
-
-	setpins mask unlock
-	
-	prText inner "Homing mask Arm, SOG Focus; gdr1, gdr2, WFS: X and Focus..."
-
-	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide1 X guide2 Focus guide2 X wfs Focus wfs X } {
-	       	homegrp PMACBINO ${cs} ${axis} IHG2
+        if { [catch { msg_cmd PMACBINO "maskElev empty" 50000 } reply] } {
+	    hbErr inner $reply
+	    return
 	}
 
-	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
-	    set errMsg "home-inner-bench IHG2 error: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::ibHoming -1 
-	    benchHomed inner
+	# Last group: remaining X, all Focuses, maskArm
+
+	# Must first unlock elevator pins to move maskArm
+	prText inner "Unlock mask elev pins..."
+
+	if { [catch { setpins mask unlock } reply] } {
+	    hbErr inner $reply
+	    return
+	}
+	
+	prText inner "Homing mask Arm, WFS X, all Focus..."
+
+	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide2 Focus wfs Focus wfs X } {
+	       	homegrp PMACBINO ${cs} ${axis} IHG3
+	}
+
+	if { [catch { msg_waitgroup PMACBINO IHG3 } reply] } {
+	    hbErr inner $reply IHG3
 	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
 
 	# And lock the mask elevator pins again:
 
-	prText inner "Lock mask elevator pins..."
-	setpins mask lock
+	prText inner "Lock mask elev pins again..."
+	if { [catch { setpins mask lock } reply] } {
+	    hbErr inner $reply
+	    return
+	}
+
+	# Finally, check on guide1 and guide2 X homing:
+
+	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
+	    hbErr inner $reply IHG1
+	    setpins mask lock   ;# leave changer in safe state
+	    return
+	}
 
 	prText inner "DONE home-inner-bench"
 	set ::ibHoming 0 
@@ -343,6 +424,7 @@ font create title -size 10 -weight bold
 
     proc home-lower-bench {} {
 
+	set ::bHomingProgress ""
 	set ::lbHoming 1 
 	$::wLBHomed configure -background yellow 
 	
@@ -359,12 +441,19 @@ font create title -size 10 -weight bold
 	# a previous failed attempt to home all:
 
 	prText lower "Locking filter elevator pins...."
-	setpins filter lock
+
+	if { [catch { setpins filter lock } reply] } {
+	    hbErr lower $reply
+	    return
+	}
 
     	foreach g { 1 2 } {
 	    prText lower "Locking grating${g} changer pins...."
 	    foreach slot { 1 2 3 4 } {
-	        pins $g lock $slot
+		if { [catch { pins $g lock $slot } reply] } {
+	    	    hbErr lower $reply "pins $g lock $slot"
+	            return
+	        }
 	    }
 	}
 
@@ -375,11 +464,7 @@ font create title -size 10 -weight bold
 	}
 
 	if { [catch { msg_waitgroup PMACBINO LHG1 } reply] } {
-	    set errMsg "home-lower-bench LHG1 error: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::lbHoming -1
-	    benchHomed lower
+	    hbErr lower $reply LHG1
 	    return
 	}
 
@@ -388,22 +473,35 @@ font create title -size 10 -weight bold
 	# filter and grating arms:
 
 	prText lower "Moving filter elevator to Empty position..."
-        msg_cmd PMACBINO "filterElev empty" 50000
+        if { [catch { msg_cmd PMACBINO "filterElev empty" 50000 } reply] } {
+	    hbErr lower $reply 
+	    return
+	}
 
     	foreach g { 1 2 } {
 	    prText lower "Moving grating changer${g} to Empty position..."
-            msg_cmd PMACBINO "grating${g}Tilt empty" 50000
+            if { [catch { msg_cmd PMACBINO "grating${g}Tilt empty" 50000 } reply] } {
+	        hbErr lower $reply 
+	        return
+	    }
 	}	
 
 	# Second group: Arms and shutter<n>Small Blades
 
 	prText lower "Unlocking filter elevator pins...."
-	setpins filter unlock
+
+	if { [catch { setpins filter unlock } reply] } {
+	    hbErr lower $reply
+	    return
+	}
 
     	foreach g { 1 2 } {
 	    prText lower "Unlocking grating${g} changer pins...."
 	    foreach slot { 1 2 3 4 } {
-	        pins $g unlock $slot
+		if { [catch { pins $g unlock $slot } reply] } {
+	    	    hbErr lower $reply "pins $g unlock $slot"
+	            return
+	        }
 	    }
 	}
 
@@ -414,22 +512,25 @@ font create title -size 10 -weight bold
 	}
 
 	if { [catch { msg_waitgroup PMACBINO LHG2 } reply] } {
-	    set errMsg "home-lower-bench LHG2 error: $reply"
-	    puts "$errMsg"
-	    tk_messageBox -type ok -parent . -message "$errMsg"
-	    set ::lbHoming -1
-	    benchHomed lower
+	    hbErr lower $reply LHG2
 	    return
 	}
        
 	# And lock the filter and grating changer pins again:
-	prText lower "Locking filter elevator pins...."
-	setpins filter lock
+	prText lower "Locking filter elevator pins again...."
+
+	if { [catch { setpins filter lock } reply] } {
+	    hbErr lower $reply 
+	    return
+	}
 
     	foreach g { 1 2 } {
-	    prText lower "Locking grating${g} changer pins...."
+	    prText lower "Locking grating${g} changer pins again...."
 	    foreach slot { 1 2 3 4 } {
-	        pins $g lock $slot
+		if { [catch { pins $g lock $slot } reply] } {
+	    	    hbErr lower $reply "pins $g lock $slot"
+	            return
+	        }
 	    }
 	}
 
@@ -437,8 +538,6 @@ font create title -size 10 -weight bold
 	set ::lbHoming 0 
 	benchHomed lower
     }
-
-source /data/mmti/src/msg/msg.tcl
 
 set ::LIVE {}
 
@@ -465,11 +564,13 @@ set gslots "[: s [iota 1 4] { slot$s }] empty"
 # that is, don't use msg_set PMACBINO ${type}PinsUnLock  1 (or 0)  here.
 # This also needs to be done for the simulator to work.
 # The pins take "real" time to move, so the simulator won't set the 
-# AreUnlocked value until after a second or so after the PinsUnlock value 
+# Are(Un)Locked value until after a second or so after the Pins(Un)Lock value 
 # is sent.  This is simulating the real hardware which takes time to 
 # move and is the reason that there is all the "yield-while" code in 
 # the changer pins method.  The changer pins method knows how to wait 
 # properly for the pins to arrive in the desired position.
+
+# See also http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+pins+locking+and+unlocking
 
 proc setpins { type where args } {
 
@@ -495,6 +596,14 @@ proc setpins { type where args } {
 # pins for a specified slot; that method only knows about the current slot.
 
 proc pins { g where which args } {
+
+    # BOZO 7 Mar 2014: although this variable is subscribed to with msg_subscribe, 
+    # this gives "can't access variable grating1slot1PinsUnLock", etc.  Safe2Move
+    # in proc safe2move works fine.  If you try msg_subscribe PMACBINO grating1slot1PinsUnLock,
+    # and using that directly here, it still doesn't work.  What's the deal?
+
+    # Note we manipulate locking and unlocking only with the PinsUnLock variable
+
     switch $where {
 	unlock {
 	    #msg_set PMACBINO grating${g}slot${which}PinsLock    0
@@ -577,15 +686,19 @@ layout.define guiderbox { g } {
 }
 
 
+# FB 995: Filter changer has only 1 pin, and it isn't called pin A. So
+# only show pin B label for mask, and call Pins A just "Pin" for filter.
+# We'll hide the bin and bout labels explicitly later for filter.
+
 layout.define frchanger { type prefix } {
     row {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
-	& ! 1 ! 2 ! 3   @ { Pins A }    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type changer pins"
+	& ! 1 ! 2 ! 3   [? { $type eq "mask" } { @ { Pins A } } : { @ {    Pin } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type changer pins"
 				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type changer pins"
 
-	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 } : { x x x }]   @ {       B } >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
+	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 @ {       B } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
 	& [? { $type eq "mask" } { ! 7 ! 8 ! 9 }]
     }
 }
@@ -622,6 +735,8 @@ layout.define  input { server io } {
     @ $io -anchor e @ ::w$io $io << -anchor w
 }
 
+ 
+
 layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 5
@@ -643,18 +758,17 @@ layout -in . -subst {
 	    . -sticky new
 
 	  & @ { }
-	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino"	x @ ::wPowerUp {} -sticky nws
+	  & x ! "Power Up" -hint "Start/restart pmacbino and powsbino" @ ::wPowerStat {} -relief sunken -width 30 -sticky nws - -  @ {    } ! "Power Down" -hint "Stop pmacbino and powsbino" -sticky nws @ {   } ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock"  
 	  & @ { }
-	  & x ! "Power Down" -hint "Stop pmacbino and powsbino"	x @ ::wPowerDown {} -sticky nws
+	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" @ ::wIBHomed {inner bench status} -relief sunken -width 30 -sticky nws - -
 	  & @ { }
-	  & x ! "Home Inner Bench" -hint "Home all inner bench axes: mask, guide1, guide2, SOG, wfs" x @ ::wIBHomed {inner bench status} -sticky nws
+	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" @ ::wLBHomed {lower bench status} -relief sunken -width 30 -sticky nws - -
 	  & @ { }
-	  & x ! "Home Lower Bench" -hint "Home all lower bench axes: filter, grating1, grating2, shutter1, shutter2" x @ ::wLBHomed {lower bench status} -sticky nws
 	  & @ { }
-	  & x     row { ! ECY -command "mcu ECY" -hint "Override master interlock" @ {   } ! ECN -command "mcu ECN" -hint "Set master interlock" }  - - 
+	  & @ { }
 	  & @ {    } x x				@ {   }
-	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file"
-	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" -hint "Display pmacbino log file"
+	  & x msg_stat POWSBINO PowerCtrl "srvinit powsbino restart" -hint "Start/Stop powsbino" ! Log -command "logstail powsbino" -hint "Display powsbino log file" 
+	  & x msg_stat PMACBINO Binospec  "srvinit pmacbino restart" -hint "Start/Stop pmacbino" ! Log -command "logstail pmacbino" -hint "Display pmacbino log file" 
 	  & @ { } -height 23 x                                       x                                  
 	}
 	page "Mask/Filter" -sticky news {
@@ -813,9 +927,15 @@ layout -in . -subst {
 	    . -sticky new
 
 	    & @ {}
-	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w 
+	    & @ "Accelnet Amplifiers Status" -background yellow -font "-weight bold" << -anchor w - - - - - - - - - - - - 
 	    & @ {} 
-	    & row { [axisampstatus $AmpAxes] }
+	    & @ "Inner Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
+	    & @ {} 
+	    & [axisampstatus $iBAmpAxes]
+	    & @ {} 
+	    & @ "Lower Bench:" -font "-weight bold" << -anchor w - - - - - - - - - - - - 
+	    & @ {} 
+	    & [axisampstatus $lBAmpAxes]
 	}
 
 	page UUCA  { [uuca-gui] }
@@ -829,6 +949,11 @@ layout -in . -subst {
     & @ {} -textvariable InfoMsg -bg LightBlue -width 40 - - -
     & @ .hint Status -width 40 - - -
 }
+
+# FB 995: Hide filter pin B labels explicitly, since not used:
+
+$::fbin configure -state disabled -relief flat -disabledforeground gray -text ""
+$::fbout configure -state disabled -relief flat -disabledforeground gray -text ""
 
 uuca-gui-init
 
@@ -844,9 +969,21 @@ focus $::cmd
     set  incolors { { green lightgreen } { yellow lightyellow } }
     set outcolors { { red   pink       } { yellow lightyellow } }
 
+    proc filterpins { axis prefix x io colors args } {
+	upvar #0 ${axis}Pins$io pins
+
+	# Added this proc for FB 995:
+	# Filter has only 1 pin (and it isn't actually called Pin A, except in the layout proc frchanger)
+	if { $pins ne {} } {
+	    [set ::${prefix}a$x]   configure -background       [lindex [lindex $colors [expr !!($pins & 1)]] 0]
+	    [set ::${prefix}a$x]   configure -activebackground [lindex [lindex $colors [expr !!($pins & 1)]] 1]
+	}
+    }
+
     proc maskpins { axis prefix x io colors args } {
 	upvar #0 ${axis}Pins$io pins
 
+	#puts "maskpins: ${axis}Pins$io = $pins; setting a$x, b$x"
 	if { $pins ne {} } {
 	    [set ::${prefix}a$x]   configure -background       [lindex [lindex $colors [expr !!($pins & 1)]] 0]
 	    [set ::${prefix}a$x]   configure -activebackground [lindex [lindex $colors [expr !!($pins & 1)]] 1]
@@ -899,8 +1036,11 @@ focus $::cmd
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $RedGreen4 } {}"
 
     msg_subscribe PMACBINO filter		  filter
-    msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "maskpins   filter f out AreLocked     [list $outcolors]"
-    msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "maskpins   filter f  in AreUnLocked   [list $incolors]"
+
+    # FB 995: call filterpins instead of mask pins
+
+    msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "filterpins   filter f out AreLocked     [list $outcolors]"
+    msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "filterpins   filter f  in AreUnLocked   [list $incolors]"
     msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $RedGreen4 } {}"
     msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $RedGreen4 } {}"
     msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $RedGreen4 } {}"
@@ -909,20 +1049,16 @@ focus $::cmd
     foreach g { 1 2 } {
 	msg_subscribe PMACBINO grating$g		grating$g
 
-	msg_subscribe PMACBINO grating${g}slot1PinsAreLocked   grating${g}slot1PinsAreLocked "slotpins $g 1 m AreLocked [list $outcolors]"
-	msg_subscribe PMACBINO grating${g}slot2PinsAreLocked   grating${g}slot2PinsAreLocked "slotpins $g 2 m AreLocked [list $outcolors]"
-	msg_subscribe PMACBINO grating${g}slot3PinsAreLocked   grating${g}slot3PinsAreLocked "slotpins $g 3 m AreLocked [list $outcolors]"
-	msg_subscribe PMACBINO grating${g}slot4PinsAreLocked   grating${g}slot4PinsAreLocked "slotpins $g 4 m AreLocked [list $outcolors]"
+        foreach s { 1 2 3 4 } {
+	    # need PinsLock, PinsUnLock for proc pins above
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsLock grating${g}slot${s}PinsLock
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsUnLock grating${g}slot${s}PinsUnLock
 
-	msg_subscribe PMACBINO grating${g}slot1PinsAreUnLocked grating${g}slot1PinsAreUnLocked  "slotpins $g 1 p AreUnLocked   [list $incolors]"
-	msg_subscribe PMACBINO grating${g}slot2PinsAreUnLocked grating${g}slot2PinsAreUnLocked  "slotpins $g 2 p AreUnLocked   [list $incolors]"
-	msg_subscribe PMACBINO grating${g}slot3PinsAreUnLocked grating${g}slot3PinsAreUnLocked  "slotpins $g 3 p AreUnLocked   [list $incolors]"
-	msg_subscribe PMACBINO grating${g}slot4PinsAreUnLocked grating${g}slot4PinsAreUnLocked  "slotpins $g 4 p AreUnLocked   [list $incolors]"
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked "slotpins $g $s m AreLocked [list $outcolors]"
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreUnLocked grating${g}slot${s}PinsAreUnLocked "slotpins $g $s p AreUnLocked   [list $incolors]"
+	    msg_subscribe PMACBINO grating${g}slot${s}Frame        grating${g}slot${s}Frame    	"slotframe $g $s"
 
-	msg_subscribe PMACBINO grating${g}slot1Frame        grating${g}slot1Frame    	"slotframe $g 1"
-	msg_subscribe PMACBINO grating${g}slot2Frame        grating${g}slot2Frame   	"slotframe $g 2"
-	msg_subscribe PMACBINO grating${g}slot3Frame        grating${g}slot3Frame   	"slotframe $g 3"
-	msg_subscribe PMACBINO grating${g}slot4Frame        grating${g}slot4Frame   	"slotframe $g 4"
+        }
 
 	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $RedGreen4 } {}"
 	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $RedGreen4 } {}"
@@ -1046,6 +1182,8 @@ trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk 
 trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
 # trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
+# These are msg_subscribed to in axisbox.tcl
+
 foreach { cs axis } $::ibCSAxis {
 	trace variable ::${cs}${axis}Homed w "benchHomed inner"
 }
@@ -1059,11 +1197,11 @@ proc print { value name indx op } {
 	puts [format %x [set $value]]
 }
 
+trace variable PMACBINO(connection) w "benchHomed inner; benchHomed lower"
+
 # Need to run these to update wIBHomed, wLBHomed initially 
+# BOZO why don't these get called initially by any of the traces above?
+
 catch { benchHomed inner } reply
 catch { benchHomed lower } reply
-
-
-
-
 

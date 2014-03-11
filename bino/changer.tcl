@@ -45,6 +45,33 @@ oo::class create changer {
 
 	set stateFile $stateName
 	my read-state
+
+	# FB 943: add trace to call checkpinunlock for this changer
+
+	#puts "changer $changerName, subpins $subpins, pins $pins"
+
+	# The "pins" structure, e.g., "slot1 3 slot 2 3" etc. is a list of value pairs, where each pair
+	# is the slot name, followed by the AND value of the number of pins locking the slot.  
+	# For example, the grating has 2 locking pins per slot, and the AND value
+	# of 2 pins that are both 1 is 3.  See grating.tcl instantiation of changer.
+	# Similarly, the mask elevator has 2 locking pins on the selected slot, 
+	# but no need to specify which slot, so it has pins {} 3.  The filter has 1 locking pin per slot,
+	# so its value is pins {} 1.
+
+	# This trace is called before the trace on *PinsUnLock created via msg_publish
+
+	# From the Tcl trace command manual:
+	#
+	# If there are multiple traces on a variable they are invoked in order of creation, 
+	# most-recent first. If one trace returns an error, then no further traces are 
+	# invoked for the variable. 
+
+	# slotname will be empty for mask and filter, so this code will work for all changer types.
+	# Use [list $slotname] to ensure that "{}" is passed if needed
+ 
+	foreach { slotname numpins } $pins {
+	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
+	}
     }
 
     # The methods below operate on the changer
@@ -127,6 +154,7 @@ oo::class create changer {
     }
 
     # pins takes care of moving the pneumatic pins in or out (locking/unlocking)
+    # See http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+pins+locking+and+unlocking
 
     method pins     { where } {
 	if { [set index [lsearch $pins [set which [set $subpins]]]] < 0 } {
@@ -146,14 +174,16 @@ oo::class create changer {
 	 lock  {
 	    set ${prefix}PinsTimedOut 0
 
-	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
-
 	    set ${prefix}${which}PinsUnLock 0
 	    #set ${prefix}${which}PinsLock   1
 
+	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
+
+	    # wait for unlocked switches to go OFF
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != 0 } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
+	    # wait for locked switches to go ON
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]   != $valueLocked } 	\
 		${prefix}${which}PinsAreLocked   ${prefix}PinsTimedOut
 
@@ -166,22 +196,28 @@ oo::class create changer {
 	 unlock {
 	    set ${prefix}PinsTimedOut 0
 
-	    set timer [after 3000 [subst {
-		set ${prefix}PinsTimedOut       1	
-		set ${prefix}${which}PinsAreUnLocked 0
-		set ${prefix}${which}PinsAreLocked   1
-	    }]]
-
+	    # BOZO: need to decide what to do about the PinsLock state; what is the nominal state
 	    #set ${prefix}${which}PinsLock   0
 	    set ${prefix}${which}PinsUnLock 1
 
+	    set timer [after 3000 [subst {
+		set ${prefix}PinsTimedOut       1	
+		puts " **** pins unlock timer called!"
+	    }]]
+
+	    # wait for locked switches to go OFF
+	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]    != 0 } 	\
+		${prefix}${which}PinsAreLocked ${prefix}PinsTimedOut
+
+	    # wait for unlocked switches to go ON
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked]  != $valueLocked } 	\
 		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
 
-	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreLocked]    != 0 } 	\
-		${prefix}${which}PinsAreUnLocked ${prefix}PinsTimedOut
-
 	    if { [set ${prefix}PinsTimedOut] } {
+	 	# restore safe state if we timed out
+#	        set ${prefix}${which}PinsLock   1 
+	        set ${prefix}${which}PinsUnLock    0
+
 		error "pins unlock timeout : should be $valueLocked : [set ${prefix}${which}PinsAreUnLocked]"
 	    } else {
 		after cancel $timer
@@ -246,4 +282,66 @@ oo::class create changer {
 
 	catch { ::lookup $setup $axis xx }
     }
+
+    # FB 943: added checkpinunlock to do safety checks before allowing pins to unlock.
+    # Don't want any masks or gratings to fall out, for example if Binospec is tilted so 
+    # that the mask elevator opening was pointed to the floor.
+
+    method checkpinunlock { args } {
+
+	set slotname [lindex $args 0]
+ 
+	puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
+
+	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
+	puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+
+	# This method is used as a trace on *PinsUnLock, so at this point PinsUnLock 
+	# has been set to the desired value.
+	# If that is 0, exit here since we only care about unlocking.
+
+	if { !$cUnLock } {
+	    puts "checkpinunlock returning because locking pins"
+	    return
+	}
+ 
+	# To safely unlock the pins, the changer must be in the empty position, or the current
+	# slot must be empty, OR (the arm must be homed and in the select position)
+
+	# BOZO: there are currently no gratingFrameSense variables in bino.conf!
+	# Is it grating1slot1Frame, etc.?  this is also an issue for bino-sim.tcl.
+
+	set fsense [set ::${setup}::${changer}FrameSense]
+
+	set ahomed [set ::${setup}::${changer}ArmHomed]
+	set aname [set ::${setup}::${changer}ArmName]
+
+	# FrameSense = 0 tells us that the changer is in "empty" position, or the slot is empty. 
+
+	# MEGABOZO:  ideally we should check if the arm is homed at all here--but we need to 
+	# unlock the pins in order to home the arm.
+
+	set ckError {}
+
+	if { $fsense } {
+	    set ckError "Can't unlock pins: $changer is not in empty position, or slot $current is not empty"
+	} elseif { $ahomed && $aname != "select" } {
+	    set ckError "Can't unlock pins: $changer arm position ($aname) must be select."
+	}
+
+	if { $ckError ne {} } {
+
+	    # Erroring will prevent all subsequent traces on PinsUnLock from being called.  And 
+	    # must reset PinsUnLock to 0 first.
+
+	    set ::${setup}::${changer}${slotname}PinsUnLock 0
+
+	    set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
+	    puts "checkpinunlock 2 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+
+	    puts $ckError
+	    error $ckError
+	}
+    }
 }
+

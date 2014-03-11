@@ -1,7 +1,6 @@
 
 package require Tk
 
-source 2d.tcl 			; # Taken from http://wiki.tcl.tk/1234
 proc   K { x y } { set x } 	; # This is just for fun.
 
 

@@ -14,7 +14,7 @@ pmac::axset maskArm {
 	iFolError   =   7000
 	iInPosBand  =    100
 
-	iPropGain   =  60000
+	iPropGain   =  90000
 	iDerivGain  =   2000
 	iVelFeed    =   2000
 	iIntegGain  =  20000

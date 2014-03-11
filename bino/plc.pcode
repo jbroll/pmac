@@ -22,6 +22,11 @@ defn plc BinoInit {} {
 	[Acc11IO_1]	      = %DLR%0F
 	[Acc11IO_1o1]	      = %DLR%0F
 
+	i2100=0				; Disable motor 21 use DAC directly
+
+	[OverEStop] 		= 0	; Do NOT Override EStop or EStop Solinoid !!
+	[OverEStopSolenoid] 	= 1
+
 	disable plc [BinoInit]
 }
 

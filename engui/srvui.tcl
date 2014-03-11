@@ -49,8 +49,8 @@ layout.define srvinit-ui {} {
 		& server ampsbino 	{ Binospec AccNet amp monitor server }
 		& server uucaservbino 	{ Binospec Upper Unit Calibration Assembly server }
 	& @ {}
-		& server telserver 	{ Telescope server }
-		& server mountmag	{ Telescope mount interface simulator }
+#		& server telserver 	{ Telescope server }
+#		& server mountmag	{ Telescope mount interface simulator }
 	   }
 
 

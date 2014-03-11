@@ -324,9 +324,10 @@ oo::class create changer {
 	set ckError {}
 
 	if { $fsense } {
-	    set ckError "Can't unlock pins: $changer is not in empty position, or slot $current is not empty"
-	} elseif { $ahomed && $aname != "select" } {
-	    set ckError "Can't unlock pins: $changer arm position ($aname) must be select."
+	    # there's a frame in the slot; check if arm is pressed up against it to hold it in (select)
+	    if { $ahomed && $aname != "select" } {
+	        set ckError "Can't unlock pins with frame in slot: $changer arm position ($aname) must be select."
+	    } 
 	}
 
 	if { $ckError ne {} } {

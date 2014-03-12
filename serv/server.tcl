@@ -305,14 +305,22 @@ proc ::pmac::server { option setup server pmac } {
 	try {
 	    puts "IN GENERIC setup-check..."
 
+	    set errMsg {}
+
             if {  \$::${setup}::EStop == \$::${setup}::EStopErrorState } { 
-	        puts "EStop is pressed"
-	        return 0
+		# FB 1004: actually error out for this
+		set errMsg "EStop is pressed"
+		puts \$errMsg
+		error \$errMsg
+	        #return 0
 	    }
 
             if { !\$::Match } { 
-	        puts "PMAC program does not match" 
-	        return 0
+		# FB 1004: actually error out for this
+	        set errMsg "PMAC program does not match" 
+		puts \$errMsg
+		error \$errMsg
+	        #return 0
 	    }
 
 	    return 1

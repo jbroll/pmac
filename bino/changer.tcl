@@ -150,6 +150,9 @@ oo::class create changer {
     method offline {} { pmac::cs-offline $setup {*}$cslist }
 
     method brake { axis onoff } {
+	# FB 1004: do general instrument check:
+	if { ![$setup-check] } { return }
+
 	set ${prefix}[string totitle $axis]AxisBrake $onoff
     }
 
@@ -157,6 +160,10 @@ oo::class create changer {
     # See http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+pins+locking+and+unlocking
 
     method pins     { where } {
+
+	# FB 1004: do general instrument check:
+	if { ![$setup-check] } { return }
+
 	if { [set index [lsearch $pins [set which [set $subpins]]]] < 0 } {
 	    switch $which {
 		empty { 
@@ -177,7 +184,9 @@ oo::class create changer {
 	    set ${prefix}${which}PinsUnLock 0
 	    #set ${prefix}${which}PinsLock   1
 
-	    set timer [after 3000 [subst { set ${prefix}PinsTimedOut       1	}]]
+	    set timer [after 3000 [subst { 
+		set ${prefix}PinsTimedOut       1	
+	    }]]
 
 	    # wait for unlocked switches to go OFF
 	    yield-while { ![set ${prefix}PinsTimedOut] && [set ${prefix}${which}PinsAreUnLocked] != 0 } 	\
@@ -202,7 +211,6 @@ oo::class create changer {
 
 	    set timer [after 3000 [subst {
 		set ${prefix}PinsTimedOut       1	
-		puts " **** pins unlock timer called!"
 	    }]]
 
 	    # wait for locked switches to go OFF
@@ -222,9 +230,11 @@ oo::class create changer {
 	    } else {
 		after cancel $timer
 	    }
+	    # DEBUG
 	 }
 	 default { error "changer pins lock|unlock" }
 	}
+	    # DEBUG
     }
 
     method arm  { where } {

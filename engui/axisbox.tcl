@@ -144,6 +144,7 @@ proc axiscol { server cs axis tag } {
     }
 }
 proc axisbox { server assembly args } {
+
     set ::${assembly}BrakeOverride 0
 
     set brakes {}
@@ -182,6 +183,7 @@ proc axisbox { server assembly args } {
     }
     trace variable ::${assembly}BrakeOverride w "xbrak $assembly"
 
+    # DEBUG
     #puts " ----------------------"
     #puts $reply
     #puts " ----------------------"
@@ -222,6 +224,13 @@ proc axissub { server group axis } {
 
     #set ::${axis}BrakeHeldState 0
     #set ::${axis}BrakeFreeState 1
+
+    # FB 1000: disable Focus brake button, since Focus axes don't have brakes
+    # (and so lrake below will never get called )
+
+    if { [string first "focus" [string tolower $axis]] > -1 } {
+        [set ::${axis}brk] configure -state disabled -relief flat -text ""
+    }
 
     msg_subscribe $server ${axis}BrakeHeldState ${axis}BrakeHeldState {}	1 {} $group
     msg_subscribe $server ${axis}BrakeFreeState ${axis}BrakeFreeState {}	1 {} $group

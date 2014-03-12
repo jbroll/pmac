@@ -32,6 +32,7 @@ set ::bino::wfsXLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 UL
 set ::bino::wfsYLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::wfsFocusLimits(Names)         { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
+
 proc ::bino::sim-setall { g name indx op } {
     set ::bino::grating${g}AllPinsAreLocked [expr			\
 		  [set ::bino::grating${g}slot1PinsAreLocked] *  1	\
@@ -215,8 +216,11 @@ proc ::bino::sim-setup {} {
     set ::bino::grating2FrameDeployed 	0
     set ::bino::maskFrameDeployed 	0
     set ::bino::filterFrameDeployed 	0
-    set ::bino::Safe2Move 		1
-    set ::bino::EncoderOK 			1
+    set ::bino::Safe2Move 		0
+    set ::bino::EncoderOK 		1
+
+    # Added for FB 1004 to make EStop work properly in simulator 
+    set ::bino::EStopErrorState 	1
 }
 
 

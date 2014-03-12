@@ -597,12 +597,17 @@ proc setpins { type where args } {
 
 proc pins { g where which args } {
 
-    # BOZO 7 Mar 2014: although this variable is subscribed to with msg_subscribe, 
+    # BOZO 7 Mar 2014 (now FB 1009): although this variable is subscribed to with msg_subscribe, 
     # this gives "can't access variable grating1slot1PinsUnLock", etc.  Safe2Move
     # in proc safe2move works fine.  If you try msg_subscribe PMACBINO grating1slot1PinsUnLock,
-    # and using that directly here, it still doesn't work.  What's the deal?
+    # and using that directly here, it still doesn't work; neither does using ::.  
+    # What's the deal?
 
     # Note we manipulate locking and unlocking only with the PinsUnLock variable
+
+    # BOZO (now FB 1008): though can't use changer pins method for grating here, it would 
+    # still be nice to check for EStop and Safe2Move to warn user here...how to do this?  
+    # msg_cmd PMACBINO "bino-check" doesn't work...
 
     switch $where {
 	unlock {
@@ -1164,22 +1169,25 @@ msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 
 
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
-# Global variable UUCABINO exists : cannot open client connection
+# "Global variable UUCABINO exists : cannot open client connection"
 # to appear in bbxbino.log.
 
 proc safe2move { args } {
     msg_set PMACBINO Safe2Move [set ::Safe2Move [expr !$::Safe2Move]]
 }
 
+trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk { $GreenRed4 } {}"
+trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
+trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
+
+# FB 1000: set these after above traces instead of before, to make sure they fire, so the "Brake" 
+# button will get its color at startup on Mask/Filter tab
+
 catch { 
     set maskBrakeOverride    0
     set grating1BrakeOverride 0
     set grating2BrakeOverride 0
 }
-
-trace variable maskBrakeOverride     w "limit    maskBrakeOverride  frchangerbrk { $GreenRed4 } {}"
-trace variable grating1BrakeOverride w "limit grating1BrakeOverride    side1brk  { $GreenRed4 } {}"
-trace variable grating2BrakeOverride w "limit grating2BrakeOverride    side2brk  { $GreenRed4 } {}"
 
 # trace these inner bench axis Homed variables for home indicator status wIBHomed on Startup page
 # These are msg_subscribed to in axisbox.tcl

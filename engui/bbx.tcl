@@ -541,6 +541,12 @@ if {0} {
 
 set ::LIVE {}
 
+proc setWFSLED { args } {
+    msg_set PMACBINO WFSLED $::WFSLED
+}
+proc wfs-small { args } { msg_set PMACBINO WFSRetract  1 }
+proc wfs-large { args } { msg_set PMACBINO WFSRetract -1 }
+
 proc reconnect {} {
     foreach item $::LIVE {
 	msg_cmd PMACBINO "live add $item"
@@ -798,7 +804,8 @@ layout -in . -subst {
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
 	    & x x @ "Move WFS"  - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go - - -
-	    & x x @ "LED Stalk" - x ! "Enter LED" - - x ! "Leave LED" - - 
+	    & x x @ "LED Stalk" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness" = WFSLED -width 8 >>
+	    & x x @ "WFS Aperure" - - ! Small -command wfs-small ! Large -command wfs-large
 	    & @ { }
 	
 	    [axisbox PMACBINO wfs	\
@@ -1036,6 +1043,8 @@ focus $::cmd
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $RedGreen4 } {}"
 
     msg_subscribe PMACBINO filter		  filter
+
+    msg_subscribe PMACBINO WFSLED	  	  WFSLED  		setWFSLED
 
     # FB 995: call filterpins instead of mask pins
 

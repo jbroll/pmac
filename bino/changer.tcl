@@ -70,6 +70,7 @@ oo::class create changer {
 	# Use [list $slotname] to ensure that "{}" is passed if needed
  
 	foreach { slotname numpins } $pins {
+	    set ::${setup}::${changer}${slotname}PinsUnLockValue -1
 	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
 	}
     }
@@ -301,10 +302,18 @@ oo::class create changer {
 
 	set slotname [lindex $args 0]
  
-	puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
 
+	set cUnLockValue [set ::${setup}::${changer}${slotname}PinsUnLockValue]
 	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
-	puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+
+	if { $cUnLockValue == $cUnLock } { return }	; # Only check the pins when the value changes
+
+	#puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
+
+
+	set ::${setup}::${changer}${slotname}PinsUnLockValue $cUnLock
+
+	#puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 
 	# This method is used as a trace on *PinsUnLock, so at this point PinsUnLock 
 	# has been set to the desired value.

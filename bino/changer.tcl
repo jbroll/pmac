@@ -70,7 +70,7 @@ oo::class create changer {
 	# Use [list $slotname] to ensure that "{}" is passed if needed
  
 	foreach { slotname numpins } $pins {
-	    set ::${setup}::${changer}${slotname}PinsUnLockValue -1
+	    set ::${setup}::${changer}${slotname}PinsUnLockCache -1
 	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
 	}
     }
@@ -303,15 +303,15 @@ oo::class create changer {
 	set slotname [lindex $args 0]
  
 
-	set cUnLockValue [set ::${setup}::${changer}${slotname}PinsUnLockValue]
+	set cUnLockCache [set ::${setup}::${changer}${slotname}PinsUnLockCache]
 	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
 
-	if { $cUnLockValue == $cUnLock } { return }	; # Only check the pins when the value changes
+	if { $cUnLockCache == $cUnLock } { return }	; # Only check the pins when the value changes
 
 	#puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
 
 
-	set ::${setup}::${changer}${slotname}PinsUnLockValue $cUnLock
+	set ::${setup}::${changer}${slotname}PinsUnLockCache $cUnLock
 
 	#puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 

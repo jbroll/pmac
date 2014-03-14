@@ -30,13 +30,13 @@
     shim   grating2Tilt-check { args } { gratingTilt-check 2 {*}$args }
 
     proc gratingArm-check { which where args } {
-	set enga [set ::bino::grating${which}ArmEngage]
+	set enga [set ::bino::grating${which}ArmClear]
 
 	switch { $where } {
 	    home {
 		if { $enga } {
 		    if { ![set ::bino::grating${which}TiltHomed] } {
-			error "grating$which: Engaged flag is set cannot home arm"
+			error "grating$which: Clear flag is set cannot home arm"
 		    } else {
 			grating${which}Tilt empty
 		    }
@@ -81,17 +81,17 @@
     }
 
     proc gratingTilt-check { which where args } {
-	set enga [set ::bino::grating${which}ArmEngage]
+	set enga [set ::bino::grating${which}ArmClear]
 	set load [set ::bino::grating${which}ArmLoad]
 
 	if { !$enga && !$load } {
-	    error "grating$which: arm load or engage fiducial must be set"
+	    error "grating$which: arm load or Clear fiducial must be set"
 	}
 
 	switch [set ::bino::grating${which}ArmName] {
-	    operate - select  { }
+	    load - select  { }
 	    default {
-		error "grating${which} Arm not in the operate or select position"
+		error "grating${which} Arm not in the load or select position"
 	    }
 	}
 	
@@ -117,18 +117,18 @@
 	set slot [::bino::grating${which}-changer current]
 
 	upvar ::bino::grating${which}${slot}Frame	Frame
-	upvar ::bino::grating${which}ArmEngage		ArmEngage
+	upvar ::bino::grating${which}ArmClear		ArmClear
 	upvar ::bino::grating${which}ArmActual		ArmActual
 	upvar ::bino::grating${which}Selected		Selected
 	
 
-	if { $Frame && $ArmEngage && $target < $ArmActual } {
+	if { $Frame && $ArmClear && $target < $ArmActual } {
 	    set ::bino::grating${which}Selected [set ::bino::grating${which}TiltName]
 	}
 
     	shim:next grating${which}Arm $where {*}$args
 
-	if { $ArmEngage && $target > $start } {
+	if { $ArmClear && $target > $start } {
 	    if { $Selected ne {} } {
 		if { $Selected ne [set ::bino::grating${which}TiltName] } {
 		    ::lookupRemap bino grating${which}Tilt $::bino::maskSelected [::bino::grating${which}TiltSlot]

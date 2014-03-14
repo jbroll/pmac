@@ -35,7 +35,7 @@
 	set target [::lookup bino filterArm $where]
 
 	if { $::bino::filterFrameSense		\
-	  && $::bino::filterArmEngage		\
+	  && $::bino::filterArmClear		\
 	  && $target < $::bino::filterArmActual } {
 	    set ::bino::filterSelected $::bino::filterElevName
 	}
@@ -43,7 +43,7 @@
 	shim:next filterArm $where {*}$args
 
 	if {!$::bino::filterFrameSense 		\
-	  && $::bino::filterArmEngage		\
+	  && $::bino::filterArmClear		\
 	  && $target > $start } {
 	    if { $::bino::filterSelected ne {} } {
 		if { $::bino::filterSelected ne $::bino::filterElevName } {

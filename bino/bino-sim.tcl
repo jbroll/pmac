@@ -1,20 +1,20 @@
 
 namespace eval bino {}
 
-set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load 0 Engage 444.94 }
+set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load 0 Clear 444.94 }
 set   ::bino::maskElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::filterArmLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0 Engage 427.94 }
+set  ::bino::filterArmLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0 Clear 427.94 }
 
 set ::bino::filterElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::grating1ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 500 }
+set  ::bino::grating1ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Clear 500 }
 set ::bino::grating1TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::shutter1LargeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::shutter1SmallBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set  ::bino::grating2ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Engage 500 }
+set  ::bino::grating2ArmLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0    Clear 500 }
 set ::bino::grating2TiltLimits(Names) { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set ::bino::shutter2LargeBladeLimits(Names)     { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }

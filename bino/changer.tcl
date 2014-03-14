@@ -70,6 +70,7 @@ oo::class create changer {
 	# Use [list $slotname] to ensure that "{}" is passed if needed
  
 	foreach { slotname numpins } $pins {
+	    set ::${setup}::${changer}${slotname}PinsUnLockCache -1
 	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
 	}
     }
@@ -118,7 +119,7 @@ oo::class create changer {
 	    if { $hold } { my arm	hold }
 
 	    my pins	unlock
-	    my arm	operate
+	    my arm	load
 	    my pins	lock
 	    my offline
 	}
@@ -258,9 +259,9 @@ oo::class create changer {
 	}
     }
     method home {} {
-	set enga [set [lindex $axes 0]Engage]
+	set clear [set [lindex $axes 0]Clear]
 
-	if { $enga } {
+	if { $clear } {
 	    my slot home
 	    my slot empty
 	    my arm  home
@@ -301,10 +302,18 @@ oo::class create changer {
 
 	set slotname [lindex $args 0]
  
-	puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
 
+	set cUnLockCache [set ::${setup}::${changer}${slotname}PinsUnLockCache]
 	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
-	puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+
+	if { $cUnLockCache == $cUnLock } { return }	; # Only check the pins when the value changes
+
+	#puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
+
+
+	set ::${setup}::${changer}${slotname}PinsUnLockCache $cUnLock
+
+	#puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 
 	# This method is used as a trace on *PinsUnLock, so at this point PinsUnLock 
 	# has been set to the desired value.

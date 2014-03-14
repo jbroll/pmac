@@ -720,7 +720,7 @@ layout.define sidebox { g } {
 							  x @ B -hint "Pin B state" @ ::g${g}b4p + @ ::g${g}b4m -
     & ! Empty -command "slot grating$g empty" -hint "Move changer to empty position" - row { 
 		    . -label.width 8
-		    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
+		    @ ::g${g}load Loaded @ ::g${g}clear Clear @ ::g${g}fram Frame
 		} - - - - - - - - - - -
 
     [axisbox PMACBINO side$g	\
@@ -752,9 +752,8 @@ layout.define frchanger { type prefix } {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
 	  ! 0 -hint "Deploy item in this slot" ! empty -hint "Move changer to empty position" - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
-	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type pins"
+	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Lock $type pins"
 				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type pins"
-
 	& [? { $type eq "mask" } { ! 4 -hint "Deploy item in this slot" ! 5 -hint "Deploy item in this slot" ! 6 -hint "Deploy item in this slot" @ {       B } -hint { Pin B state } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
 	& [? { $type eq "mask" } { ! 7 -hint "Deploy item in this slot" ! 8 -hint "Deploy item in this slot" ! 9 -hint "Deploy item in this slot" }]
     }
@@ -838,8 +837,8 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in operate position (LOAD switch)" @ ::maskenga Engage -hint "TBD! Mask arm in select position? (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
-	      x x row { @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
+	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in operate position (LOAD switch)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
+	      x x row { @ ::filtload Loaded @ ::filtclear Clear @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
 				        mask   { maskElev   Elev }	\
@@ -1062,7 +1061,7 @@ focus $::cmd
     }
 
     proc slotframe { g slot args } {
-	upvar #0 grating${g}slot${slot}Frame frame
+	upvar #0 grating${g}slot${slot}FrameSense frame
 
 	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
     }
@@ -1095,7 +1094,7 @@ focus $::cmd
     # FB 1016: Use GreenRed4 instead of RedGreen4 for these 4, so behavior matches limit switches
 
     msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { $GreenRed4 } {}"
-    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { $GreenRed4 } {}"
+    msg_subscribe PMACBINO maskArmClear           maskArmClear    	"limit maskArmClear maskclear { $GreenRed4 } {}"
     msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { $GreenRed4 } {}"
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $GreenRed4 } {}"
 
@@ -1111,7 +1110,7 @@ focus $::cmd
     # FB 1016: Use GreenRed4 instead of RedGreen4 for these 4, so behavior matches limit switches
 
     msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $GreenRed4 } {}"
-    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $GreenRed4 } {}"
+    msg_subscribe PMACBINO filterArmClear        filterArmClear  	"limit filterArmClear filtclear { $GreenRed4 } {}"
     msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $GreenRed4 } {}"
     msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { $GreenRed4 } {}"
 
@@ -1123,16 +1122,16 @@ focus $::cmd
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsLock grating${g}slot${s}PinsLock
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsUnLock grating${g}slot${s}PinsUnLock
 
-	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked "slotpins $g $s m AreLocked [list $outcolors]"
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked   "slotpins $g $s m AreLocked [list $outcolors]"
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreUnLocked grating${g}slot${s}PinsAreUnLocked "slotpins $g $s p AreUnLocked   [list $incolors]"
-	    msg_subscribe PMACBINO grating${g}slot${s}Frame        grating${g}slot${s}Frame    	"slotframe $g $s"
+	    msg_subscribe PMACBINO grating${g}slot${s}FrameSense      grating${g}slot${s}FrameSense    	 "slotframe $g $s"
 
         }
 
         # FB 1016: Use GreenRed4 instead of RedGreen4 for these 3, so behavior matches limit switches
 
 	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $GreenRed4 } {}"
-	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $GreenRed4 } {}"
+	msg_subscribe PMACBINO grating${g}ArmClear	grating${g}ArmClear    "limit grating${g}ArmClear g${g}clear { $GreenRed4 } {}"
 	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { $GreenRed4 } {}"
     }
 

@@ -45,7 +45,7 @@
 	set target [::lookup bino maskArm $where]
 
 	if { $::bino::maskFrameSense		\
-	  && $::bino::maskArmEngage		\
+	  && $::bino::maskArmClear		\
 	  && $target < $::bino::maskArmActual } {
 	    set ::bino::maskSelected $::bino::maskElevName
 	}
@@ -53,7 +53,7 @@
 	shim:next maskArm $where {*}$args
 
 #	if {!$::bino::maskFrameSense 		\
-#	  && $::bino::maskArmEngage		\
+#	  && $::bino::maskArmClear		\
 #	  && $target > $start } {
 #	    if { $::bino::maskSelected ne {} } {
 #		if { $::bino::maskSelected ne $::bino::maskElevName } {

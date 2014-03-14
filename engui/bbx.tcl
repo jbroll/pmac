@@ -677,7 +677,7 @@ layout.define sidebox { g } {
 							  x @ B @ ::g${g}b4p + @ ::g${g}b4m -
     & ! Empty -command "slot grating$g empty" - row { 
 		    . -label.width 8
-		    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
+		    @ ::g${g}load Loaded @ ::g${g}clear Clear @ ::g${g}fram Frame
 		} - - - - - - - - - - -
 
     [axisbox PMACBINO side$g	\
@@ -706,7 +706,7 @@ layout.define frchanger { type prefix } {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
 	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
-	& ! 1 ! 2 ! 3   [? { $type eq "mask" } { @ { Pins A } } : { @ {    Pin } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type changer pins"
+	& ! 1 ! 2 ! 3   [? { $type eq "mask" } { @ { Pins A } } : { @ {    Pin } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Lock $type changer pins"
 				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type changer pins"
 
 	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 @ {       B } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
@@ -792,8 +792,8 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - 
-	      x x row { @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
+	    & x x row { @ ::maskload Loaded @ ::maskclear Clear @ ::masksens Sense @ ::maskfram Frame } - - - - - 
+	      x x row { @ ::filtload Loaded @ ::filtclear Clear @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
 				        mask   { maskElev   Elev }	\
@@ -1042,8 +1042,8 @@ focus $::cmd
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { $RedGreen4 } {}"
-    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { $RedGreen4 } {}"
+    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload  { $RedGreen4 } {}"
+    msg_subscribe PMACBINO maskArmClear           maskArmClear    	"limit maskArmClear maskclear { $RedGreen4 } {}"
     msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { $RedGreen4 } {}"
     msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $RedGreen4 } {}"
 
@@ -1056,7 +1056,7 @@ focus $::cmd
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "filterpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "filterpins   filter f  in AreUnLocked   [list $incolors]"
     msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $RedGreen4 } {}"
-    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $RedGreen4 } {}"
+    msg_subscribe PMACBINO filterArmClear        filterArmClear  	"limit filterArmClear filtclear { $RedGreen4 } {}"
     msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $RedGreen4 } {}"
     msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { $RedGreen4 } {}"
 
@@ -1075,7 +1075,7 @@ focus $::cmd
         }
 
 	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $RedGreen4 } {}"
-	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $RedGreen4 } {}"
+	msg_subscribe PMACBINO grating${g}ArmClear     grating${g}ArmClear    "limit grating${g}ArmClear g${g}clear { $RedGreen4 } {}"
 	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { $RedGreen4 } {}"
     }
 

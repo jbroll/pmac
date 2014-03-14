@@ -259,9 +259,9 @@ oo::class create changer {
 	}
     }
     method home {} {
-	set enga [set [lindex $axes 0]Engage]
+	set clear [set [lindex $axes 0]Clear]
 
-	if { $enga } {
+	if { $clear } {
 	    my slot home
 	    my slot empty
 	    my arm  home

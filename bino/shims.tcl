@@ -21,7 +21,7 @@ shim guideSX-check { where args } {
     switch $where {
      home {
 
-	 if { !$::bino::maskArmHomed || $::bino::maskArmHomed && !$::bino::maskArmEngage } {
+	 if { !$::bino::maskArmHomed || $::bino::maskArmHomed && !$::bino::maskArmClear } {
 		    set ::bino::guideSXHomeToPLimit 0
 	 } else   { set ::bino::guideSXHomeToPLimit 1 }
 

@@ -119,7 +119,7 @@ oo::class create changer {
 	    if { $hold } { my arm	hold }
 
 	    my pins	unlock
-	    my arm	operate
+	    my arm	load
 	    my pins	lock
 	    my offline
 	}

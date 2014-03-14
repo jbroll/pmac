@@ -89,9 +89,9 @@
 	}
 
 	switch [set ::bino::grating${which}ArmName] {
-	    operate - select  { }
+	    load - select  { }
 	    default {
-		error "grating${which} Arm not in the operate or select position"
+		error "grating${which} Arm not in the load or select position"
 	    }
 	}
 	

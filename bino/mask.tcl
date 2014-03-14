@@ -50,6 +50,12 @@
 	    set ::bino::maskSelected $::bino::maskElevName
 	}
 
+	if { $target > $::bino::maskArmActual && $::bino::maskElevName eq "empty" } {
+	    # Moving towards Elevator and Elevator is in empty positon i: FAIL
+	    #	
+	    error "Cannot move towards elevator when not at a real slot"
+	}
+
 	shim:next maskArm $where {*}$args
 
 #	if {!$::bino::maskFrameSense 		\

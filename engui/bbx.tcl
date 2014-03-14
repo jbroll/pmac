@@ -1016,7 +1016,7 @@ focus $::cmd
     }
 
     proc slotframe { g slot args } {
-	upvar #0 grating${g}slot${slot}Frame frame
+	upvar #0 grating${g}slot${slot}FrameSense frame
 
 	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
     }
@@ -1068,9 +1068,9 @@ focus $::cmd
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsLock grating${g}slot${s}PinsLock
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsUnLock grating${g}slot${s}PinsUnLock
 
-	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked "slotpins $g $s m AreLocked [list $outcolors]"
+	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked   "slotpins $g $s m AreLocked [list $outcolors]"
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreUnLocked grating${g}slot${s}PinsAreUnLocked "slotpins $g $s p AreUnLocked   [list $incolors]"
-	    msg_subscribe PMACBINO grating${g}slot${s}Frame        grating${g}slot${s}Frame    	"slotframe $g $s"
+	    msg_subscribe PMACBINO grating${g}slot${s}FrameSense      grating${g}slot${s}FrameSense    	 "slotframe $g $s"
 
         }
 

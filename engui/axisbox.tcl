@@ -18,22 +18,37 @@ set GreenRed4 { { green lightgreen } { red pink } }
 set RedGreen4 { { red pink } { green lightgreen } }
 
 proc go { server axis args } {
+    chkbino
     if { [string trim [[set ::L$axis] get]] ne {} } {
 	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
     }
 }
 proc inc { server axis dir args } {
+    chkbino
     if { [string trim [set ::Inc$axis]] ne {} } {
 	msg_cmd $server "$axis [expr $dir*[set ::Inc$axis]] Inc" 240000
     }
 }
 proc abs { server axis args } {
+    chkbino
     if { [string trim [set ::Abs$axis]] ne {} } {
 	msg_cmd $server "$axis [set ::Abs$axis] Abs" 240000
     }
 }
 
-proc brake { server list } {
+proc brake { server cs list } {
+
+# Called by the Held/Free toggling button for each axis.  
+
+    chkbino
+
+    # Check the state of the brake override, which must be set in order 
+    # for this state to change, and let the user know.
+
+    if { [set ::${cs}BrakeOverride] == 0 } {
+	error "${cs}BrakeOverride not set"
+    } 
+    
     foreach var $list {
 	if { [set ::$var] == [set ::${var}FreeState] } { set value [set ::${var}HeldState]
 	} else                                         { set value [set ::${var}FreeState] }
@@ -98,6 +113,7 @@ proc lrake { var w { colors { { green lightgreen } { red pink } } } { text {} } 
 }
 
 proc abrak { ass list } {
+    chkbino
     set value [expr ![set ::${ass}BrakeOverride]]
 
     foreach var $list {
@@ -106,6 +122,7 @@ proc abrak { ass list } {
     }
 }
 proc sbrak { ass list args } {
+    chkbino
     set over 0
 
     foreach var $list {
@@ -119,22 +136,22 @@ proc xbrak { ass args } {
     [set ::${ass}brk] configure -activebackground [lindex [lindex $::GreenRed4 [set ::${ass}BrakeOverride]] 1]
 }
 
-proc stop { server cs   } { msg_cmd $server "abort $cs"    2000 }
-proc home { server axis } { msg_cmd $server "$axis home" 120000 }
+proc stop { server cs   } { chkbino; msg_cmd $server "abort $cs"    2000 }
+proc home { server axis } { chkbino; msg_cmd $server "$axis home" 120000 }
 
 proc axiscol { server cs axis tag } {
     subst {
 
 
-	! ::_${axis}OLop $tag -command "tweak $server $cs $axis"      - - -
+	! ::_${axis}OLop $tag -command "tweak $server $cs $axis" -hint "Click for low-level details of axis"      - - -
 	= ${axis}Name >>                       		              - - -
 	= ${axis}Pos >>                        		              - - -
 	= ${axis}Actual >>                     		              - - -
 	@ ::${axis}pl " + " -hint "+ limit switch" @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - " -hint "- limit switch"
 	= ${axis}MotorTemp >>                                         - - -
-	! ::${axis}brk  "Held" -command "brake $server ${axis}Brake"  - - -
-	! ::${axis}home "Home" -command "home  $server $axis"         - - -
-	! "Stop" -command "stop $server $cs"                          - - -
+	! ::${axis}brk  "Held" -command "brake $server $cs ${axis}Brake" -hint "Toggle Brake Held/Free state"  - - -
+	! ::${axis}home "Home" -command "home  $server $axis" -hint "Home this axis"         - - -
+	! "Stop" -command "stop $server $cs" -hint "Stop axis motion"                          - - -
 
 	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis" -hint "Move to selection or specify focal plane coordinate position"
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 -hint "Move to absolute coordinate position" } - - - 
@@ -161,9 +178,9 @@ proc axisbox { server assembly args } {
 	& @ Name 		  -
 	& @ Position 		  -
 	& @ Actual 		  -
-	& @ Limits		  -
+	& @ Limits -hint "red if axis in switch, green if not"		  -
 	& @ Temp		  -
-	& ! ::${assembly}brk Brake -width 5 -command "abrak $assembly { $brakes }" -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak $assembly { $brakes }" -hint "Toggle Brake Override" -
 	& x 			  x
 	& @ {}			  -
 	& @ {}			  -

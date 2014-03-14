@@ -305,6 +305,14 @@ if {0} {
 
     proc home-inner-bench {} {
 
+	# FB 1003: clear out any old error messages that might not have been waited for:
+
+	catch { msg_initgroup PMACBINO IHG1 } reply
+	catch { msg_initgroup PMACBINO IHG2 } reply
+	catch { msg_initgroup PMACBINO IHG3 } reply
+
+	chkbino  ;# so don't have to wait for EStop and Safe2Move errors
+
 	# Rules:
 	# Must home wfsY before wfsX
 	# Must home SOGX (guideSX) before maskArm
@@ -322,9 +330,11 @@ if {0} {
 	# on, and cannot interfere with any other axes, so let them go check 
 	# for them after the other homing is done.
 
-	prText inner "Homing gdr1 X, gdr2 X..."
+	# FB 1014: moved all focus stages from third to first group 
 
-	foreach { cs axis } { guide1 X guide2 X } {
+	prText inner "Homing gdr1 X, gdr2 X, all Focus..."
+
+	foreach { cs axis } { guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus } {
 	       	homegrp PMACBINO ${cs} ${axis} IHG1
 	}
 
@@ -376,7 +386,7 @@ if {0} {
 	    return
 	}
 	
-	prText inner "Homing mask Arm, WFS X, all Focus..."
+	prText inner "Homing mask Arm, WFS X..."
 
 	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide2 Focus wfs Focus wfs X } {
 	       	homegrp PMACBINO ${cs} ${axis} IHG3
@@ -423,6 +433,13 @@ if {0} {
     # shutter2Large	Blade
 
     proc home-lower-bench {} {
+
+	# FB 1003: clear out any old error messages that might not have been waited for:
+
+	catch { msg_initgroup PMACBINO LHG1 } reply
+	catch { msg_initgroup PMACBINO LHG2 } reply
+
+	chkbino   ;# so don't have to wait for EStop and Safe2Move errors
 
 	set ::bHomingProgress ""
 	set ::lbHoming 1 
@@ -542,10 +559,13 @@ if {0} {
 set ::LIVE {}
 
 proc setWFSLED { args } {
+    chkbino
     msg_set PMACBINO WFSLED $::WFSLED
 }
-proc wfs-small { args } { msg_set PMACBINO WFSRetract  1 }
-proc wfs-large { args } { msg_set PMACBINO WFSRetract -1 }
+
+
+proc wfs-small { args } { chkbino; msg_set PMACBINO WFSRetract  1 }
+proc wfs-large { args } { chkbino; msg_set PMACBINO WFSRetract -1 }
 
 proc reconnect {} {
     foreach item $::LIVE {
@@ -559,6 +579,29 @@ set ::env(UUCABINO) $::env(UUCASERVBINO)
 msg_client UUCABINO
 
 msg_subscribe PMACBINO EStopErrorState	EStopErrorState	
+msg_subscribe PMACBINO EStop EStop
+
+proc chkbino {} {
+
+# FB 1008: Basic proc to check EStop and Safe2Move and error out 
+# instead of doing nothing and mystifying the user.  Don't need
+# to call this before any of the *-changer commands as those do the check.
+
+    set errMsg {}
+
+    if { $::EStop == $::EStopErrorState } {
+	set errMsg "EStop is pressed"
+    } 
+
+    if { !$::Safe2Move } {
+	set errMsg "Safe2Move not set? "
+    } 
+
+    if { $errMsg != {} } {
+	error "$errMsg"
+    } 
+
+}
 
 layout.register msg_stat -positional 3
 
@@ -611,9 +654,9 @@ proc pins { g where which args } {
 
     # Note we manipulate locking and unlocking only with the PinsUnLock variable
 
-    # BOZO (now FB 1008): though can't use changer pins method for grating here, it would 
-    # still be nice to check for EStop and Safe2Move to warn user here...how to do this?  
-    # msg_cmd PMACBINO "bino-check" doesn't work...
+    # FB 1008: call chkbino to warn user about EStop and Safe2Move
+
+    chkbino
 
     switch $where {
 	unlock {
@@ -661,21 +704,21 @@ layout.define sidebox { g } {
     & x x @ "Grating Changer $g" -font title -anchor w - - - x x x x @ "Shutter $g" -font title -anchor w - - - 
     & @ { }
 
-    & ! ::g${g}home "Home  " -command "grhome $g" - 
+    & ! ::g${g}home "Home  " -command "grhome $g" -hint "Home this grating changer" - 
       @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty for none)" - -
-    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" - x @ A ! ::g${g}a1p + -command "pins $g lock 1"
-								! ::g${g}a1m - -command "pins $g unlock 1" 
-						  	  x @ B @ ::g${g}b1p + @ ::g${g}b1m -
-    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" - x @ A ! ::g${g}a2p + -command "pins $g lock 2" 
-								! ::g${g}a2m - -command "pins $g unlock 2" 
-							  x @ B @ ::g${g}b2p + @ ::g${g}b2m -
-    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" - x @ A ! ::g${g}a3p + -command "pins $g lock 3" 
-								! ::g${g}a3m - -command "pins $g unlock 3" 
-							  x @ B @ ::g${g}b3p + @ ::g${g}b3m -
-    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" - x @ A ! ::g${g}a4p + -command "pins $g lock 4" 
-								! ::g${g}a4m - -command "pins $g unlock 4" 
-							  x @ B @ ::g${g}b4p + @ ::g${g}b4m -
-    & ! Empty -command "slot grating$g empty" - row { 
+    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a1p + -command "pins $g lock 1" -hint "Engage slot 1 pins"
+								! ::g${g}a1m - -command "pins $g unlock 1" -hint "Release slot 1 pins" 
+						  	  x @ B -hint "Pin B state" @ ::g${g}b1p + @ ::g${g}b1m -
+    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a2p + -command "pins $g lock 2" -hint "Engage slot 2 pins"
+								! ::g${g}a2m - -command "pins $g unlock 2" -hint "Release slot 2 pins"
+							  x @ B -hint "Pin B state" @ ::g${g}b2p + @ ::g${g}b2m -
+    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a3p + -command "pins $g lock 3" -hint "Engage slot 3 pins"
+								! ::g${g}a3m - -command "pins $g unlock 3" -hint "Release slot 3 pins" 
+							  x @ B -hint "Pin B state" @ ::g${g}b3p + @ ::g${g}b3m -
+    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a4p + -command "pins $g lock 4" -hint "Engage slot 4 pins"
+								! ::g${g}a4m - -command "pins $g unlock 4" -hint "Release slot 4 pins"
+							  x @ B -hint "Pin B state" @ ::g${g}b4p + @ ::g${g}b4m -
+    & ! Empty -command "slot grating$g empty" -hint "Move changer to empty position" - row { 
 		    . -label.width 8
 		    @ ::g${g}load Loaded @ ::g${g}enga Engage @ ::g${g}fram Frame
 		} - - - - - - - - - - -
@@ -701,16 +744,19 @@ layout.define guiderbox { g } {
 # only show pin B label for mask, and call Pins A just "Pin" for filter.
 # We'll hide the bin and bout labels explicitly later for filter.
 
+# BOZO: hint doesn't seem to work with layout's command prefix, that's why it 
+# is repeated for the slot buttons.
+
 layout.define frchanger { type prefix } {
     row {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
-	  ! 0 ! empty - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
-	& ! 1 ! 2 ! 3   [? { $type eq "mask" } { @ { Pins A } } : { @ {    Pin } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type changer pins"
-				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type changer pins"
+	  ! 0 -hint "Deploy item in this slot" ! empty -hint "Move changer to empty position" - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
+	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Engage $type pins"
+				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type pins"
 
-	& [? { $type eq "mask" } { ! 4 ! 5 ! 6 @ {       B } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
-	& [? { $type eq "mask" } { ! 7 ! 8 ! 9 }]
+	& [? { $type eq "mask" } { ! 4 -hint "Deploy item in this slot" ! 5 -hint "Deploy item in this slot" ! 6 -hint "Deploy item in this slot" @ {       B } -hint { Pin B state } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
+	& [? { $type eq "mask" } { ! 7 -hint "Deploy item in this slot" ! 8 -hint "Deploy item in this slot" ! 9 -hint "Deploy item in this slot" }]
     }
 }
 
@@ -728,9 +774,9 @@ proc mcu { str } {
 
 }
 
-proc wfs-go    {} { msg_cmd PMACBINO "wfs $::wfsX $::wfsY" 20000 }
-proc enter-led {} { msg_cmd PMACBINO "wfs-led enter" 20000 }
-proc leave-led {} { msg_cmd PMACBINO "wfs-led leave" 20000 }
+proc wfs-go    {} { chkbino; msg_cmd PMACBINO "wfs $::wfsX $::wfsY" 20000 }
+proc enter-led {} { chkbino; msg_cmd PMACBINO "wfs-led enter" 20000 }
+proc leave-led {} { chkbino; msg_cmd PMACBINO "wfs-led leave" 20000 }
 
 
 layout.define output { server name io } {
@@ -792,7 +838,7 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded @ ::maskenga Engage @ ::masksens Sense @ ::maskfram Frame } - - - - - 
+	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in operate position (LOAD switch)" @ ::maskenga Engage -hint "TBD! Mask arm in select position? (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
 	      x x row { @ ::filtload Loaded @ ::filtenga Engage @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
@@ -808,9 +854,9 @@ layout -in . -subst {
 	    & @ { }
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
-	    & x x @ "Move WFS"  - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go - - -
-	    & x x @ "LED Stalk" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness" = WFSLED -width 8 >>
-	    & x x @ "WFS Aperure" - - ! Small -command wfs-small ! Large -command wfs-large
+	    & x x @ "Move WFS:" - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go -hint "Move WFS to specified X and Y" - - -
+	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and MAX" >>
+	    & x x @ "WFS Aperture:" - - ! Small -command wfs-small -hint "Select small WFS aperture" ! Large -command wfs-large -hint "Select large WFS aperture"
 	    & @ { }
 	
 	    [axisbox PMACBINO wfs	\
@@ -1020,7 +1066,10 @@ focus $::cmd
 
 	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
     }
+
+    # BOZO where is this proc used?
     proc move { line args } {
+	chkbino
 	foreach axis $args {
 		set where [set ::$axis$line]
 	    if { $where eq {} } {
@@ -1042,10 +1091,13 @@ focus $::cmd
     msg_subscribe PMACBINO mask		  	  mask
     msg_subscribe PMACBINO maskPinsAreLocked      maskPinsAreLocked     "maskpins   mask   m out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO maskPinsAreUnLocked    maskPinsAreUnLocked   "maskpins   mask   m  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { $RedGreen4 } {}"
-    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { $RedGreen4 } {}"
-    msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { $RedGreen4 } {}"
-    msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $RedGreen4 } {}"
+
+    # FB 1016: Use GreenRed4 instead of RedGreen4 for these 4, so behavior matches limit switches
+
+    msg_subscribe PMACBINO maskArmLoad            maskArmLoad      	"limit maskArmLoad   maskload { $GreenRed4 } {}"
+    msg_subscribe PMACBINO maskArmEngage          maskArmEngage    	"limit maskArmEngage maskenga { $GreenRed4 } {}"
+    msg_subscribe PMACBINO maskFrameSense         maskFrameSense  	"limit maskFrameSense    masksens { $GreenRed4 } {}"
+    msg_subscribe PMACBINO maskFrameDeployed      maskFrameDeployed  	"limit maskFrameDeployed maskfram { $GreenRed4 } {}"
 
     msg_subscribe PMACBINO filter		  filter
 
@@ -1055,10 +1107,13 @@ focus $::cmd
 
     msg_subscribe PMACBINO filterPinsAreLocked    filterPinsAreLocked   "filterpins   filter f out AreLocked     [list $outcolors]"
     msg_subscribe PMACBINO filterPinsAreUnLocked  filterPinsAreUnLocked "filterpins   filter f  in AreUnLocked   [list $incolors]"
-    msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $RedGreen4 } {}"
-    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $RedGreen4 } {}"
-    msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $RedGreen4 } {}"
-    msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { $RedGreen4 } {}"
+
+    # FB 1016: Use GreenRed4 instead of RedGreen4 for these 4, so behavior matches limit switches
+
+    msg_subscribe PMACBINO filterArmLoad          filterArmLoad    	"limit filterArmLoad   filtload { $GreenRed4 } {}"
+    msg_subscribe PMACBINO filterArmEngage        filterArmEngage  	"limit filterArmEngage filtenga { $GreenRed4 } {}"
+    msg_subscribe PMACBINO filterFrameSense       filterFrameSense  	"limit filterFrameSense    filtsens { $GreenRed4 } {}"
+    msg_subscribe PMACBINO filterFrameDeployed    filterFrameDeployed   "limit filterFrameDeployed filtfram { $GreenRed4 } {}"
 
     foreach g { 1 2 } {
 	msg_subscribe PMACBINO grating$g		grating$g
@@ -1074,12 +1129,17 @@ focus $::cmd
 
         }
 
-	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $RedGreen4 } {}"
-	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $RedGreen4 } {}"
-	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { $RedGreen4 } {}"
+        # FB 1016: Use GreenRed4 instead of RedGreen4 for these 3, so behavior matches limit switches
+
+	msg_subscribe PMACBINO grating${g}ArmLoad       grating${g}ArmLoad      "limit grating${g}ArmLoad   g${g}load { $GreenRed4 } {}"
+	msg_subscribe PMACBINO grating${g}ArmEngage     grating${g}ArmEngage    "limit grating${g}ArmEngage g${g}enga { $GreenRed4 } {}"
+	msg_subscribe PMACBINO grating${g}FrameDeployed     grating${g}FrameDeployed  	"limit grating${g}FrameDeployed  g${g}fram { $GreenRed4 } {}"
     }
 
+# FB 1008: clear any errors from server message group:
 
+catch { msg_initgroup PMACBINO XX } reply
+catch { msg_initgroup AMPSBINO AmpAxisGroup } reply
 
 cordsub PMACBINO XX mask		Arm Elev
 cordsub PMACBINO XX filter		Arm Elev

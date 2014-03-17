@@ -122,7 +122,6 @@ proc abrak { ass list } {
     }
 }
 proc sbrak { ass list args } {
-    chkbino
     set over 0
 
     foreach var $list {

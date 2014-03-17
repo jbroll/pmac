@@ -388,7 +388,7 @@ if {0} {
 	
 	prText inner "Homing mask Arm, WFS X..."
 
-	foreach { cs axis } { mask Arm guideS Focus guide1 Focus guide2 Focus wfs Focus wfs X } {
+	foreach { cs axis } { mask Arm wfs X } {
 	       	homegrp PMACBINO ${cs} ${axis} IHG3
 	}
 
@@ -558,8 +558,10 @@ if {0} {
 
 set ::LIVE {}
 
+# BOZO how does this get called when set value in GUI?  Should it call chkbino?
+# Why is it called from msg_subscribe?
+
 proc setWFSLED { args } {
-    chkbino
     msg_set PMACBINO WFSLED $::WFSLED
 }
 
@@ -632,7 +634,7 @@ proc setpins { type where args } {
     switch $where {
 	unlock -
 	lock {
-    	    msg_cmd PMACBINO "${type}-changer pins $where"
+    	    msg_cmd PMACBINO "${type}-changer pins $where" 50000
 	}
 	default {
 	    error "bbx setpins: unknown argument where $where"
@@ -706,16 +708,16 @@ layout.define sidebox { g } {
 
     & ! ::g${g}home "Home  " -command "grhome $g" -hint "Home this grating changer" - 
       @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty for none)" - -
-    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a1p + -command "pins $g lock 1" -hint "Engage slot 1 pins"
+    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a1p + -command "pins $g lock 1" -hint "Lock slot 1 pins"
 								! ::g${g}a1m - -command "pins $g unlock 1" -hint "Release slot 1 pins" 
 						  	  x @ B -hint "Pin B state" @ ::g${g}b1p + @ ::g${g}b1m -
-    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a2p + -command "pins $g lock 2" -hint "Engage slot 2 pins"
+    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a2p + -command "pins $g lock 2" -hint "Lock slot 2 pins"
 								! ::g${g}a2m - -command "pins $g unlock 2" -hint "Release slot 2 pins"
 							  x @ B -hint "Pin B state" @ ::g${g}b2p + @ ::g${g}b2m -
-    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a3p + -command "pins $g lock 3" -hint "Engage slot 3 pins"
+    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a3p + -command "pins $g lock 3" -hint "Lock slot 3 pins"
 								! ::g${g}a3m - -command "pins $g unlock 3" -hint "Release slot 3 pins" 
 							  x @ B -hint "Pin B state" @ ::g${g}b3p + @ ::g${g}b3m -
-    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a4p + -command "pins $g lock 4" -hint "Engage slot 4 pins"
+    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a4p + -command "pins $g lock 4" -hint "Lock slot 4 pins"
 								! ::g${g}a4m - -command "pins $g unlock 4" -hint "Release slot 4 pins"
 							  x @ B -hint "Pin B state" @ ::g${g}b4p + @ ::g${g}b4m -
     & ! Empty -command "slot grating$g empty" -hint "Move changer to empty position" - row { 
@@ -837,7 +839,7 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in operate position (LOAD switch)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
+	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in load (operate) position (LOAD switch)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
 	      x x row { @ ::filtload Loaded @ ::filtclear Clear @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
@@ -854,7 +856,7 @@ layout -in . -subst {
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
 	    & x x @ "Move WFS:" - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go -hint "Move WFS to specified X and Y" - - -
-	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and MAX" >>
+	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and TBD MAX" >>
 	    & x x @ "WFS Aperture:" - - ! Small -command wfs-small -hint "Select small WFS aperture" ! Large -command wfs-large -hint "Select large WFS aperture"
 	    & @ { }
 	

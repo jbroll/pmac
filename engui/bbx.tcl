@@ -305,11 +305,9 @@ if {0} {
 
     proc home-inner-bench {} {
 
-	# FB 1003: clear out any old error messages that might not have been waited for:
-
-	catch { msg_initgroup PMACBINO IHG1 } reply
-	catch { msg_initgroup PMACBINO IHG2 } reply
-	catch { msg_initgroup PMACBINO IHG3 } reply
+	msg_initgroup PMACBINO IHG1 						# FB 1003: clear out any old error messages that might not have been waited for:
+	msg_initgroup PMACBINO IHG2
+	msg_initgroup PMACBINO IHG3
 
 	chkbino  ;# so don't have to wait for EStop and Safe2Move errors
 
@@ -329,10 +327,13 @@ if {0} {
 	# travel, so start homing them first in their own group. They don't depend
 	# on, and cannot interfere with any other axes, so let them go check 
 	# for them after the other homing is done.
+	#
+#	homegrp PMACBINO ${cs} ${axis} IHG1 guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus
 
 	# FB 1014: moved all focus stages from third to first group 
 
 	prText inner "Homing gdr1 X, gdr2 X, all Focus..."
+
 
 	foreach { cs axis } { guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus } {
 	       	homegrp PMACBINO ${cs} ${axis} IHG1
@@ -347,6 +348,8 @@ if {0} {
 	prText inner "Lock mask elev pins..."
 
 	if { [catch { setpins mask lock } reply] } {
+	    # BOZO: Kill PMAC action.
+
 	    hbErr inner $reply
 	    return
 	}
@@ -376,7 +379,6 @@ if {0} {
 	    return
 	}
 
-	# Last group: remaining X, all Focuses, maskArm
 
 	# Must first unlock elevator pins to move maskArm
 	prText inner "Unlock mask elev pins..."

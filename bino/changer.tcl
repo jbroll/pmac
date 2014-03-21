@@ -327,9 +327,6 @@ oo::class create changer {
 	# To safely unlock the pins, the changer must be in the empty position, or the current
 	# slot must be empty, OR (the arm must be homed and in the select position)
 
-	# BOZO: there are currently no gratingFrameSense variables in bino.conf!
-	# Is it grating1slot1Frame, etc.?  this is also an issue for bino-sim.tcl.
-
 	set fsense [set ::${setup}::${changer}FrameSense]
 
 	set ahomed [set ::${setup}::${changer}ArmHomed]

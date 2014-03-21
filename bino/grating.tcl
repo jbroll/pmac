@@ -29,7 +29,15 @@
     shim   grating1Tilt-check { args } { gratingTilt-check 1 {*}$args }
     shim   grating2Tilt-check { args } { gratingTilt-check 2 {*}$args }
 
+    # Create FrameSense variables for empty position; set to 0 to mean nothing in the sensor (FB 998)
+
+    set ::bino::grating1emptyFrameSense 0
+    set ::bino::grating2emptyFrameSense 0
+
     proc gratingArm-check { which where args } {
+
+	puts "in proc gratingArm-check $which $where $args"
+
 	set enga [set ::bino::grating${which}ArmClear]
 
 	switch { $where } {
@@ -66,7 +74,7 @@
 			    set pins [set ::bino::grating${which}${slot}PinsAreUnLocked]
 			}
 
-			if { [set ::bino::grating${which}FrameDeployed] && [set ::bino::grating${which}${slot}Frame] } {
+			if { [set ::bino::grating${which}FrameDeployed] && [set ::bino::grating${which}${slot}FrameSense] } {
 			    error "grating$which: Cannot move arm if frame on turntable and frame in current slot"
 			}
 		    }
@@ -104,34 +112,45 @@
 
     proc gratingArm { which where args } {
 
+	puts "in proc gratingArm: $which $where $args"
+
         # 16 Jan 2014: AHM Added this check to match shim maskArm code in mask.tcl; otherwise 
         # get "grating${which}Arm has no position named home" when try to home grating 1 or 2 Arm
-
+	#
         if { $where == "home" } {
             shim:next grating${which}Arm $where {*}$args
             return
         }
 
-	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
+	set start [set ::bino::grating${which}ArmActual]	; # This logic tracks when gratings move into the beam
 	set target [::lookup bino grating${which}Arm $where]
 	set slot [::bino::grating${which}-changer current]
 
-	upvar ::bino::grating${which}${slot}Frame	Frame
+	upvar ::bino::grating${which}${slot}FrameSense	FrameSense		;# FB 998
 	upvar ::bino::grating${which}ArmClear		ArmClear
 	upvar ::bino::grating${which}ArmActual		ArmActual
 	upvar ::bino::grating${which}Selected		Selected
 	
-
-	if { $Frame && $ArmClear && $target < $ArmActual } {
+	# Allow tracking of possibly moving grating from 1 slot to another.
+	# TiltName may be "slotN" or the name of the grating.  BOZO: move this out of here and 
+	# mask and filter to changer.tcl when fix FB 950?
+	#
+	if { $FrameSense && $ArmClear && $target < $ArmActual } {
 	    set ::bino::grating${which}Selected [set ::bino::grating${which}TiltName]
 	}
+
+        if { $target > $ArmActual && [set ::bino::grating${which}TiltName] eq "empty" } {
+            # Moving towards changer and changer is in empty positon i: FAIL     FB 1011
+            #
+            error "Cannot move towards grating${which} changer when not at a real slot"
+        }
 
     	shim:next grating${which}Arm $where {*}$args
 
 	if { $ArmClear && $target > $start } {
 	    if { $Selected ne {} } {
 		if { $Selected ne [set ::bino::grating${which}TiltName] } {
-		    ::lookupRemap bino grating${which}Tilt $::bino::maskSelected [::bino::grating${which}TiltSlot]
+		    ::lookupRemap bino grating${which}Tilt [set ::bino::grating${which}Selected] [set ::bino::grating${which}TiltSlot]
 		    ::bino::grating${which}-changer write-tags 
 		}
 

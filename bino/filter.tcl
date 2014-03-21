@@ -40,6 +40,12 @@
 	    set ::bino::filterSelected $::bino::filterElevName
 	}
 
+        if { $target > $::bino::filterArmActual && $::bino::filterElevName eq "empty" } {
+            # Moving towards changer and changer is in empty positon i: FAIL     FB 1011
+            #
+            error "Cannot move towards filter elevator when not at a real slot"
+        }
+
 	shim:next filterArm $where {*}$args
 
 	if {!$::bino::filterFrameSense 		\

@@ -94,10 +94,10 @@ proc grating-track-frame { g args } {
     upvar ::bino::grating${g}TiltName tname 
 
     switch $tname {
-     slot1 { set ::bino::grating${g}slot1Frame [expr { $aname eq "select" }] }
-     slot2 { set ::bino::grating${g}slot2Frame [expr { $aname eq "select" }] }
-     slot3 { set ::bino::grating${g}slot3Frame [expr { $aname eq "select" }] }
-     slot4 { set ::bino::grating${g}slot4Frame [expr { $aname eq "select" }] }
+     slot1 { set ::bino::grating${g}slot1FrameSense [expr { $aname eq "select" }] }
+     slot2 { set ::bino::grating${g}slot2FrameSense [expr { $aname eq "select" }] }
+     slot3 { set ::bino::grating${g}slot3FrameSense [expr { $aname eq "select" }] }
+     slot4 { set ::bino::grating${g}slot4FrameSense [expr { $aname eq "select" }] }
     }
 }
 
@@ -130,7 +130,7 @@ proc ::bino::sim-post {} {
 	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
 
 	foreach slot { 1 2 3 4 } {
-	    set ::bino::${changer}slot${slot}Frame [expr { $current ne "slot$slot" }]
+	    set ::bino::${changer}slot${slot}FrameSense [expr { $current ne "slot$slot" }]
 	}
 
 	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
@@ -180,7 +180,7 @@ proc ::bino::sim-setup {} {
 
 	    set ::bino::grating${g}slot${s}PinsLock   1
 	    set ::bino::grating${g}slot${s}PinsUnLock 0
-	    set ::bino::grating${g}slot${s}Frame      0
+	    set ::bino::grating${g}slot${s}FrameSense      0
 	}
     }
 

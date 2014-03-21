@@ -135,7 +135,12 @@ proc xbrak { ass args } {
     [set ::${ass}brk] configure -activebackground [lindex [lindex $::GreenRed4 [set ::${ass}BrakeOverride]] 1]
 }
 
-proc stop { server cs   } { chkbino; msg_cmd $server "abort $cs"    2000 }
+proc stop { server cs   } { 
+    chkbino
+    puts "bbx stop pressed: msg_cmd $server \"abort $cs\" 2000 "           ;# useful for log
+    msg_cmd $server "abort $cs"    2000
+}
+
 proc home { server axis } { chkbino; msg_cmd $server "$axis home" 120000 }
 
 proc axiscol { server cs axis tag } {

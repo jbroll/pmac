@@ -125,15 +125,14 @@ if {0} {
 }
 	puts ""
 
-	set bHomed 0
+	set bHomed 1
 
-	# Only set bHomed 1 if all axes are homed:
+	# Set bHomed 0 if any axis isn't homed:
 
 	foreach { cs axis } $csAxis {
-		#puts "${cs}${axis}Homed: [set ::${cs}${axis}Homed]"
-	       	if { ![info exists ::${cs}${axis}Homed] } { break }
-	       	if { ![set ::${cs}${axis}Homed] } { break }
-		set bHomed 1
+		#puts "benchHomed: ${cs}${axis}Homed: [set ::${cs}${axis}Homed]"
+	       	if { ![info exists ::${cs}${axis}Homed] } { set bHomed 0; break }
+	       	if { ![set ::${cs}${axis}Homed] } { set bHomed 0; break }
 	}
 
 	if { !$bHomed } {
@@ -245,7 +244,11 @@ if {0} {
 	}
     }
 
-    proc homegrp { server cs axis grouptag } { msg_cmd $server "${cs}${axis} home" 120000 $grouptag }
+    proc homegrp { server grouptag args } { 
+	foreach { cs axis } $args {
+	    msg_cmd $server "${cs}${axis} home" 120000 $grouptag 
+        }
+    }
 
     proc prText { which progressText } {
        # print progress message to log file and status field
@@ -294,7 +297,9 @@ if {0} {
 	set errMsg "home-$which-bench $errinfo error: $msg"
 	puts "$errMsg"  ;# so it goes to log
 	tk_messageBox -type ok -parent . -message "$errMsg"
-	set bHoming -1 
+
+	# BOZO restore when there's a fix for FB 1020
+	# set bHoming -1 
 	benchHomed $which 
 	return
     }
@@ -305,62 +310,78 @@ if {0} {
 
     proc home-inner-bench {} {
 
-	msg_initgroup PMACBINO IHG1 						# FB 1003: clear out any old error messages that might not have been waited for:
+	msg_initgroup PMACBINO IHG1 			;# FB 1003: clear out any old error messages that might not have been waited for:
 	msg_initgroup PMACBINO IHG2
-	msg_initgroup PMACBINO IHG3
+	msg_initgroup PMACBINO IMASKARM
+	msg_initgroup PMACBINO IWFSY
 
-	chkbino  ;# so don't have to wait for EStop and Safe2Move errors
+	chkbino  		;# so don't have to wait for EStop and Safe2Move errors
 
 	# Rules:
 	# Must home wfsY before wfsX
 	# Must home SOGX (guideSX) before maskArm
 	# Can home focuses at the same time as translation axes
-	# Can home mask elevator at the same time as anything else
-
+	# Can home mask elevator at the same time as anything else except the arm
+	#
 	set ::bHomingProgress ""
 	prText inner "Homing inner bench...."
 
 	set ::ibHoming 1 
 	$::wIBHomed configure -background yellow 
 
-	# Guider 1 and Guider 2 X take the longest because they have so far to 
-	# travel, so start homing them first in their own group. They don't depend
-	# on, and cannot interfere with any other axes, so let them go check 
-	# for them after the other homing is done.
+	# Lock the mask elevator pins just in case they got left unlocked by a previous 
+	# failed attempt to home all, or for any other reason:
 	#
-#	homegrp PMACBINO ${cs} ${axis} IHG1 guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus
-
-	# FB 1014: moved all focus stages from third to first group 
-
-	prText inner "Homing gdr1 X, gdr2 X, all Focus..."
-
-
-	foreach { cs axis } { guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus } {
-	       	homegrp PMACBINO ${cs} ${axis} IHG1
-	}
-
-	# Next group: SOGX, mask Elev, wfsY:
-
-	# Lock the mask elevator pins 
-	# just in case they got left unlocked by 
-	# a previous failed attempt to home all:
-
-	prText inner "Lock mask elev pins..."
+	prText inner "  Lock mask elev pins..."
 
 	if { [catch { setpins mask lock } reply] } {
-	    # BOZO: Kill PMAC action.
-
 	    hbErr inner $reply
 	    return
 	}
 
-	prText inner "Homing mask Elev, SOG X, WFS Y..." 
+	# Start homing the various axes that take the longest time to home, in the 
+	# first group.  For example, Guider 1 X and Guider 2 X have far
+	# to travel when homing, but are independent of any other axes.  We wait 
+	# until the end of this proc to check for completion of the homes started 
+	# in group IHG1.
+	#
+	# FB 1014: moved all focus stages from last to first group 
+	#
+	prText inner "  Mask elev pins locked."
+	prText inner "  Homing gdr1 X, gdr2 X, all Focus..."
 
-	foreach { cs axis } { mask Elev guideS X wfs Y } {
-		# Can't get meaningful messages about what axis is individually homing because 
-		# they're all happening at once in the message group
-		homegrp PMACBINO ${cs} ${axis} IHG2
+	homegrp PMACBINO IHG1 guide1 X guide2 X guideS Focus guide1 Focus guide2 Focus wfs Focus
+
+	# And start wfs Y in its own group since it is slow but we don't want to wait for it in IHG1:
+	# (FB 1019)
+	#
+	prText inner "  Homing wfsY..."
+	homegrp PMACBINO IWFSY wfs Y
+
+	# Start next group: SOGX, mask Elev:
+	#
+	prText inner "  Homing mask Elev, SOG X..." 
+
+	homegrp PMACBINO IHG2 mask Elev guideS X
+
+	# wait for wfsY to be done (FB 1019):
+	#
+	if { [catch { msg_waitgroup PMACBINO IWFSY } reply] } {
+
+	    # BOZO (FB 1020): Need to Kill PMAC action as this will return before IHG1 and IGH2 is waited for.
+	    # AND NEED TO DEAL WITH THIS FOR ALL THE ERRORS THAT CAN OCCUR BEFORE waitgroup IHG1
+	    #
+	    hbErr inner $reply IWFSY
+	    setpins mask lock   ;# leave changer in safe state
+	    return
 	}
+
+	# Now add wfsX to IHG2, since wfsY is done (FB 1019):
+	#
+	prText inner "  wfs Y homed."
+	prText inner "  Adding wfs X to second home group..." 
+
+	homegrp PMACBINO IHG2 wfs X
 
 	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
 	    hbErr inner $reply IHG2
@@ -372,50 +393,57 @@ if {0} {
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
 	#
-	prText inner "Move mask elev to Empty position..."
+	prText inner "  Mask Elev, SOG X, wfs X homed."
+	prText inner "  Move mask elev to Empty position..."
 
         if { [catch { msg_cmd PMACBINO "maskElev empty" 50000 } reply] } {
 	    hbErr inner $reply
 	    return
 	}
 
-
 	# Must first unlock elevator pins to move maskArm
-	prText inner "Unlock mask elev pins..."
+	#
+	prText inner "  Mask Elev at empty position."
+	prText inner "  Unlock mask elev pins..."
 
 	if { [catch { setpins mask unlock } reply] } {
 	    hbErr inner $reply
 	    return
 	}
 	
-	prText inner "Homing mask Arm, WFS X..."
+	prText inner "  Mask Elev pins unlocked."
+	prText inner "  Homing mask Arm..."
 
-	foreach { cs axis } { mask Arm wfs X } {
-	       	homegrp PMACBINO ${cs} ${axis} IHG3
-	}
+	homegrp PMACBINO IMASKARM mask Arm
 
-	if { [catch { msg_waitgroup PMACBINO IHG3 } reply] } {
-	    hbErr inner $reply IHG3
+	if { [catch { msg_waitgroup PMACBINO IMASKARM } reply] } {
+	    hbErr inner $reply IMASKARM
 	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
 
-	# And lock the mask elevator pins again:
+	prText inner "  Mask arm homed."
+	prText inner "  Waiting on home gdr1 & 2 X, all Focus..."
 
-	prText inner "Lock mask elev pins again..."
-	if { [catch { setpins mask lock } reply] } {
-	    hbErr inner $reply
-	    return
-	}
-
-	# Finally, check on guide1 and guide2 X homing:
-
+	# Finally, check on homing all the axes in homegrp IHG1 above:
+	#
 	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
 	    hbErr inner $reply IHG1
 	    setpins mask lock   ;# leave changer in safe state
 	    return
 	}
 
+	prText inner "  gdr1 X, gdr2 X, all Focus homed."
+
+	# And lock the mask elevator pins again to leave changer in safe state:
+	#
+	prText inner "  Final lock mask elev pins..."
+
+	if { [catch { setpins mask lock } reply] } {
+	    hbErr inner $reply
+	    return
+	}
+	prText inner "  Mask elev pins locked."
 	prText inner "DONE home-inner-bench"
 	set ::ibHoming 0 
 	benchHomed inner
@@ -438,8 +466,8 @@ if {0} {
 
 	# FB 1003: clear out any old error messages that might not have been waited for:
 
-	catch { msg_initgroup PMACBINO LHG1 } reply
-	catch { msg_initgroup PMACBINO LHG2 } reply
+	msg_initgroup PMACBINO LHG1
+	msg_initgroup PMACBINO LHG2
 
 	chkbino   ;# so don't have to wait for EStop and Safe2Move errors
 
@@ -453,109 +481,108 @@ if {0} {
         # Do shutter Small Blades with Arms, Large Blades with Elev/Tilt as 
         # (BOZO) not sure if they can physically collide when homing (14 Jan 2014)
 
-	# First group: Elev, Tilt, and shutter<n>Large Blades
-
-	# Lock the filter and grating elevator pins 
-	# just in case they got left unlocked by 
+	# Lock the filter and grating elevator pins just in case they got left unlocked by 
 	# a previous failed attempt to home all:
+	#
+	prText lower "  Locking filter elevator and grating changer pins...."
 
-	prText lower "Locking filter elevator pins...."
+	fgpins lock
 
-	if { [catch { setpins filter lock } reply] } {
-	    hbErr lower $reply
-	    return
-	}
+	prText lower "  Filter elevator and grating changer pins locked."
+    	        	        
+	# First group: Elev, Tilt, and shutter<n>Large Blades
+	#
+	prText lower "  Homing filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade..."
 
-    	foreach g { 1 2 } {
-	    prText lower "Locking grating${g} changer pins...."
-	    foreach slot { 1 2 3 4 } {
-		if { [catch { pins $g lock $slot } reply] } {
-	    	    hbErr lower $reply "pins $g lock $slot"
-	            return
-	        }
-	    }
-	}
-
-	prText lower "Homing filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade..."
-
-	foreach { cs axis } { filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade } {
-	       	homegrp PMACBINO ${cs} ${axis} LHG1
-	}
+	homegrp PMACBINO LHG1 filter Elev grating1 Tilt grating2 Tilt shutter1Large Blade shutter2Large Blade
 
 	if { [catch { msg_waitgroup PMACBINO LHG1 } reply] } {
 	    hbErr lower $reply LHG1
+	    fgpins lock
 	    return
 	}
+
+	prText lower "  filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade homed."
 
 	# Now move the filter and grating changers to their empty positions, to make sure no
 	# filter or grating can fall out when the pins are unlocked before homing the 
 	# filter and grating arms:
 
-	prText lower "Moving filter elevator to Empty position..."
+	prText lower "  Moving filter elevator to Empty position..."
         if { [catch { msg_cmd PMACBINO "filterElev empty" 50000 } reply] } {
 	    hbErr lower $reply 
+	    fgpins lock
 	    return
 	}
 
+	prText lower "  Filter Elev at empty position."
+
     	foreach g { 1 2 } {
-	    prText lower "Moving grating changer${g} to Empty position..."
+	    prText lower "  Moving grating changer${g} to Empty position..."
             if { [catch { msg_cmd PMACBINO "grating${g}Tilt empty" 50000 } reply] } {
 	        hbErr lower $reply 
+	        fgpins lock
 	        return
 	    }
 	}	
 
+	prText lower "  Grating changers in empty position."
+
 	# Second group: Arms and shutter<n>Small Blades
 
-	prText lower "Unlocking filter elevator pins...."
+	prText lower "  Unlocking filter elevator and grating pins...."
 
-	if { [catch { setpins filter unlock } reply] } {
-	    hbErr lower $reply
-	    return
-	}
+	fgpins unlock
 
-    	foreach g { 1 2 } {
-	    prText lower "Unlocking grating${g} changer pins...."
-	    foreach slot { 1 2 3 4 } {
-		if { [catch { pins $g unlock $slot } reply] } {
-	    	    hbErr lower $reply "pins $g unlock $slot"
-	            return
-	        }
-	    }
-	}
+	prText lower "  Filter elevator and grating changer pins unlocked."
 
-	prText lower "Homing filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade..."
+	prText lower "  Homing filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade..."
 
-	foreach { cs axis } { filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade } {
-		homegrp PMACBINO ${cs} ${axis} LHG2
-	}
+	homegrp PMACBINO LHG2 filter Arm grating1 Arm grating2 Arm shutter1Small Blade shutter2Small Blade
 
 	if { [catch { msg_waitgroup PMACBINO LHG2 } reply] } {
 	    hbErr lower $reply LHG2
+	    fgpins lock
 	    return
 	}
        
-	# And lock the filter and grating changer pins again:
-	prText lower "Locking filter elevator pins again...."
+	prText lower "  Filter Arm, grating 1&2 Arm, shutter 1&2 Small Blade homed."
 
-	if { [catch { setpins filter lock } reply] } {
-	    hbErr lower $reply 
-	    return
-	}
+	# And lock the filter and grating changer pins since we are done homing everything:
+	prText lower "  Final lock filter elevator and grating changer pins ...."
 
-    	foreach g { 1 2 } {
-	    prText lower "Locking grating${g} changer pins again...."
-	    foreach slot { 1 2 3 4 } {
-		if { [catch { pins $g lock $slot } reply] } {
-	    	    hbErr lower $reply "pins $g lock $slot"
-	            return
-	        }
-	    }
-	}
+	fgpins lock
+
+	prText lower "  Filter elevator and grating changer pins locked."
 
 	prText lower "DONE home-lower-bench"
 	set ::lbHoming 0 
 	benchHomed lower
+    }
+
+    proc fgpins { where } {
+
+        # Lock or unlock all filter and grating pins (FB 985)
+        # For use by home-lower-bench, so uses hbErr
+	# 
+	if { [catch { setpins filter $where } reply] } {
+	    hbErr lower $reply fgpins
+	    return
+	}
+
+	#prText lower "  Filter elevator pins ${where}ed."
+
+    	foreach g { 1 2 } {
+	    foreach slot { 1 2 3 4 } {
+		if { [catch { pins $g $where $slot } reply] } {
+	    	    hbErr lower $reply "fgpins: pins $g lock $slot"
+	            return
+	        }
+	    }
+	}
+
+	#prText lower "  Grating changer pins ${where}ed."
+
     }
 
 set ::LIVE {}
@@ -636,7 +663,10 @@ proc setpins { type where args } {
     switch $where {
 	unlock -
 	lock {
-    	    msg_cmd PMACBINO "${type}-changer pins $where" 50000
+	    # Possible BOZO: this needs a timeout of at least 8000 if it gets called
+	    # while other PMAC commands are happening...
+    	    #msg_cmd PMACBINO "${type}-changer pins $where" 7000
+    	    msg_cmd PMACBINO "${type}-changer pins $where" 
 	}
 	default {
 	    error "bbx setpins: unknown argument where $where"
@@ -877,7 +907,7 @@ layout -in . -subst {
 			guide1 	[list guide1X     X    ] \
 			guide1F	[list guide1Focus Focus] \
 			guide2 	[list guide2X     X   ]	 \
-			guide1F	[list guide2Focus Focus]
+			guide2F	[list guide2Focus Focus]
 	    ]
 	}
 	page "SOG"      {

@@ -50,6 +50,8 @@ proc   K { x y } { set x } 	; # This is just for fun.
     }
 
     method amov { id x y { r - } { csys - } } {
+	# DEBUG puts "amov: id = $id, tag id = [my tag $id], csys in = $csys, C($id,in) = $C($id,in)"
+
 	set id [my tag $id]
 
 	foreach { type x0 y0 r0 } $C($id,pos) break
@@ -59,13 +61,17 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	if { $r eq "-" } { set r $r0 }
 
 	if { $csys ne "-" && $csys ne $C($id,in) } {	# Move the shape to a new csys
+	    # DEBUG puts "    amov: moving shape $id to new cs $csys..."
 	    set in $C($id,in)
+	    # DEBUG puts "    amov: previously in cs $in"
 	    set indx [lsearch $C($in,lst) $id]
 	    set C($in,lst) [lreplace $C($in,lst) $indx $indx]
 
 	    lappend  C($csys,lst) $id
 
 	    set C($id,in) $csys
+	    set nin $C($id,in)
+	    # DEBUG puts "    amov: shape $id now in cs $nin"
 	}
 
 	set C($id,pos) [list $type $x $y $r]

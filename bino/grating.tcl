@@ -1,11 +1,11 @@
     # Grating changer assembly
     #
-    changer create ::bino::grating1-changer bino grating1 /data/mmti/etc/bino/grating1.state\
+    changer create ::bino::grating1-changer bino grating1 /data/mmti/etc/bino/grating1.current\
 	    -axes 	 { grating1Arm grating1Tilt }					\
 	    -subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
 	    -hold 1
 
-    changer create ::bino::grating2-changer bino grating2 /data/mmti/etc/bino/grating2.state\
+    changer create ::bino::grating2-changer bino grating2 /data/mmti/etc/bino/grating2.current\
 	    -axes 	 { grating2Arm grating2Tilt }					\
 	    -subpins { current { slot1 3 slot2 3 slot3 3 slot4 3 } }			\
 	    -hold 1
@@ -131,6 +131,12 @@
 	upvar ::bino::grating${which}ArmActual		ArmActual
 	upvar ::bino::grating${which}Selected		Selected
 	
+        if { $target > $ArmActual && [set ::bino::grating${which}FrameDeployed] && [set ::bino::grating${which}TiltName] eq "empty" } {
+            # Moving towards changer with a grating, when changer is in empty position: FAIL     FB 1011
+            #
+            error "Cannot move arm with item towards grating${which} changer when not at a real slot"
+        }
+
 	# Allow tracking of possibly moving grating from 1 slot to another.
 	# TiltName may be "slotN" or the name of the grating.  BOZO: move this out of here and 
 	# mask and filter to changer.tcl when fix FB 950?
@@ -138,12 +144,6 @@
 	if { $FrameSense && $ArmClear && $target < $ArmActual } {
 	    set ::bino::grating${which}Selected [set ::bino::grating${which}TiltName]
 	}
-
-        if { $target > $ArmActual && [set ::bino::grating${which}TiltName] eq "empty" } {
-            # Moving towards changer and changer is in empty positon i: FAIL     FB 1011
-            #
-            error "Cannot move towards grating${which} changer when not at a real slot"
-        }
 
     	shim:next grating${which}Arm $where {*}$args
 

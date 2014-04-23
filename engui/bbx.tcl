@@ -42,6 +42,18 @@ source /data/mmti/src/mmtitcl/srvinitinc.tcl
 
 source srvui.tcl    ;# for Start/Stop notebook page
 
+# FB 984: confirm runtime environment is set to bino
+#
+set inst $::env(inst)
+set INST $::env(INST)
+
+if { $inst ne "bino" || $INST ne "BINO" } {
+    puts ""
+    puts "bbx error: runtime environment not set up for bino (check inst/INST)"
+    puts ""
+    exit
+}
+
 set Safe2MoveColors { red green }
 set Safe2MoveActive { pink lightgreen }
 set OnOffColors     { red green }
@@ -739,7 +751,7 @@ layout.define sidebox { g } {
     & @ { }
 
     & ! ::g${g}home "Home  " -command "grhome $g" -hint "Home this grating changer" - 
-      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty for none)" - -
+      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty is the empty position)" - -
     & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a1p + -command "pins $g lock 1" -hint "Lock slot 1 pins"
 								! ::g${g}a1m - -command "pins $g unlock 1" -hint "Release slot 1 pins" 
 						  	  x @ B -hint "Pin B state" @ ::g${g}b1p + @ ::g${g}b1m -
@@ -871,8 +883,8 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in load (operate) position (LOAD switch)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch)" @ ::masksens Sense -hint "Red if mask in current elevator slot" @ ::maskfram Frame -hint "Red if mask deployed on focal surface" } - - - - - 
-	      x x row { @ ::filtload Loaded @ ::filtclear Clear @ ::filtsens Sense @ ::filtfram Frame } - - - - - 
+	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in load position (LOAD switch; maskArmLoad)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch; maskArmClear)" @ ::masksens Sense -hint "Red if mask in current elevator slot; maskFrameSense" @ ::maskfram Frame -hint "Red if mask deployed on focal surface; maskFrameDeployed" } - - - - - 
+	      x x row { @ ::filtload Loaded -hint "filterArmLoad" @ ::filtclear Clear -hint "filterArmClear" @ ::filtsens Sense -hint "filterFrameSense"  @ ::filtfram Frame -hint "filterFrameDeployed" } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
 				        mask   { maskElev   Elev }	\
@@ -888,7 +900,7 @@ layout -in . -subst {
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
 	    & x x @ "Move WFS:" - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go -hint "Move WFS to specified X and Y" - - -
-	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and TBD MAX" >>
+	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and 32768" >>
 	    & x x @ "WFS Aperture:" - - ! Small -command wfs-small -hint "Select small WFS aperture" ! Large -command wfs-large -hint "Select large WFS aperture"
 	    & @ { }
 	

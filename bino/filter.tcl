@@ -1,6 +1,6 @@
     # Filter changer assembly
     #
-    changer create ::bino::filter-changer	bino filter /data/mmti/etc/bino/filter.state	\
+    changer create ::bino::filter-changer	bino filter /data/mmti/etc/bino/filter.current	\
 	    -axes 	 { filterArm filterElev }						\
 	    -subpins   { null { {} 1 } }
 
@@ -34,17 +34,17 @@
 	set start $::bino::filterArmActual			; # This logic tracks when filters move into the beam
 	set target [::lookup bino filterArm $where]
 
+        if { $target > $::bino::filterArmActual && $::bino::filterFrameDeployed && $::bino::filterElevName eq "empty" } {
+            # Moving towards changer with a filter, and changer is in empty position: FAIL     FB 1011
+            #
+            error "Cannot move arm with item towards changer when not at a real slot"
+        }
+
 	if { $::bino::filterFrameSense		\
 	  && $::bino::filterArmClear		\
 	  && $target < $::bino::filterArmActual } {
 	    set ::bino::filterSelected $::bino::filterElevName
 	}
-
-        if { $target > $::bino::filterArmActual && $::bino::filterElevName eq "empty" } {
-            # Moving towards changer and changer is in empty positon i: FAIL     FB 1011
-            #
-            error "Cannot move towards filter elevator when not at a real slot"
-        }
 
 	shim:next filterArm $where {*}$args
 

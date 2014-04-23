@@ -17,10 +17,52 @@ array set StatusBitHints {
 set GreenRed4 { { green lightgreen } { red pink } }
 set RedGreen4 { { red pink } { green lightgreen } }
 
-proc go { server axis args } {
+proc go { server cs axis args } {
     chkbino
-    if { [string trim [[set ::L$axis] get]] ne {} } {
-	msg_cmd $server "$axis [[set ::L$axis] get]" 240000
+    set axisValue [[set ::L$axis] get] 
+    #DEBUG puts "go: axis = $axis, combobox arg = [set ::L$axis], axisValue = $axisValue"
+
+    if { [string trim $axisValue] ne {} } {
+	msg_cmd $server "$axis $axisValue" 240000
+
+	# This "go" proc is called when moving the changer arm or elevator/tilt
+	# with the "Go" button.
+
+	# FB 1029: set current selected slot for bbx "go" operations, like it is done
+	# in method select of changer.tcl, so cartoon-bino will attach and detach
+	# the slot box from the changer arm appropriately in the display.
+	# This value is what shows up in the "Current" button in the changer displays.,
+	# it is maintained in the PMAC variables "mask", "filter", "grating1" and "grating2".
+
+        switch $cs {
+            mask -
+            filter {
+        	set curSelectedSlot [msg_get PMACBINO ${cs}ElevSlot]
+            }
+            grating1 -
+            grating2 {
+                set curSelectedSlot [msg_get PMACBINO ${cs}TiltSlot]
+            }
+        }
+
+	set setCurrent 0
+
+	# Criteria for setting the current selected slot:
+	#   Moving arm to select position in a slot, OR
+	#   Moving to a slot with the arm already in the select position
+	#
+	if { $axis eq "${cs}Elev" || $axis eq "${cs}Tilt" } {
+	    set armPos [msg_get $server ${cs}ArmName] 
+	    if { $armPos eq "select" } {
+		set setCurrent 1
+            }
+        } elseif { $axis eq "${cs}Arm" && $axisValue == "select" } {
+	    set setCurrent 1
+	} 
+	if { $setCurrent } {
+  	    msg_cmd $server "${cs}-changer current $curSelectedSlot"
+  	    msg_cmd $server "${cs}-changer save-state"
+	}
     }
 }
 proc inc { server axis dir args } {
@@ -157,7 +199,7 @@ proc axiscol { server cs axis tag } {
 	! ::${axis}home "Home" -command "home  $server $axis" -hint "Home this axis"         - - -
 	! "Stop" -command "stop $server $cs" -hint "Stop axis motion"                          - - -
 
-	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $axis" -hint "Move to selection or specify focal plane coordinate position"
+	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $cs $axis" -hint "Move to selection or specify focal plane coordinate position"
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 -hint "Move to absolute coordinate position" } - - - 
 	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -hint "Incremental move in + direction" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -hint "Incremental move in - direction" -width 1 -padx 5 } - - - 
 	= ${cs}Status  - - - 

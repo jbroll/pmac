@@ -1,7 +1,10 @@
 
 namespace eval bino {}
 
-set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load 0 Clear 444.94 }
+# FB 950: maskArmLimits Clear was 444.94; set to 441.00 to match maskArm_ref.tab
+#
+set    ::bino::maskArmLimits(Names)   { MLimBit -1 PLimBit 428 HLimBit 10 ULimBit 280 Load 0 Clear 441.00 }
+
 set   ::bino::maskElevLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
 set  ::bino::filterArmLimits(Names)   { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 Load 0 Clear 427.94 }
@@ -76,7 +79,6 @@ proc ::bino::sim-setlock { slot pins name indx op } {
 	    after 100 "set ${slot}Pin${pin}Locked   0"
 	    after 500 "set ${slot}Pin${pin}UnLocked 1"
 	}
-
     } else {
 	foreach pin $mypins {
 	    after 100 "set ${slot}Pin${pin}UnLocked 0"
@@ -104,21 +106,37 @@ proc grating-track-frame { g args } {
 proc check-frame-and-deployed { setup changer arm select args } {
     set itemName [set ::${setup}::${select}Name]
 
+    set selName [set ::${setup}::${changer}Selected]
+    set aLoad [set ::${setup}::${arm}Load]
+    set fSense [set ::${setup}::${changer}FrameSense]
+    set fDeployed [set ::${setup}::${changer}FrameDeployed]
+
+    # DEBUG puts "bino-sim CFAD 1:  ${select}Name = $itemName, ${changer}Selected = $selName, ${arm}Load = $aLoad"
+    # DEBUG puts "                  ${changer}FrameSense = $fSense, ${changer}FrameDeployed = $fDeployed"
+
+    # Remove "$itemName ne open" as criteria for setting FrameSense; empty frames used for imaging
+    # will have names beginning with "open".
+    #
+    # BOZO: why does ${item}Name need to be different from ${changer}Selected to set FrameSense?
+    # e.g. maskElevName and maskSelected?
+    # 
     set ::${setup}::${changer}FrameSense                        \
-        [expr { $itemName ne [set ::${setup}::${changer}Selected]	\
+        [expr { $itemName ne $selName	\
 	     && $itemName ne {}                              	\
              && $itemName ne "empty"                            \
-             && $itemName ne "open"                             \
              && [string range $itemName 0 3] ne "slot" }]
 
     set ::${setup}::${changer}FrameDeployed             \
-        [expr { [set ::${setup}::${arm}Load] && [set ::${setup}::${changer}Selected] ne {} }]
+        [expr { $aLoad && $selName ne {} }]
+
+    # DEBUG puts "bino-sim CFAD 2:   ${changer}FrameSense = $fSense, ${changer}FrameDeployed = $fDeployed"
 }
 
 proc ::bino::sim-post {} {
     foreach changer { mask filter } {
 	trace add variable ::bino::${changer}ElevName  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
 	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
+	trace add variable ::bino::${changer}ArmLoad  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
 
 	check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev
     }
@@ -128,6 +146,7 @@ proc ::bino::sim-post {} {
 	set current [set ::bino::$changer]
 
 	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
+	trace add variable ::bino::${changer}ArmLoad write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
 
 	foreach slot { 1 2 3 4 } {
 	    set ::bino::${changer}slot${slot}FrameSense [expr { $current ne "slot$slot" }]

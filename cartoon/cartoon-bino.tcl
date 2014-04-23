@@ -15,6 +15,18 @@ set ledStalk [join [starbase_select [starbase_read T $::src/data/led-stalk.tab] 
 source canvas-oo.tcl
 source canvas-msg.tcl
 
+# FB 984: confirm runtime environment is set to bino
+#
+set inst $::env(inst)
+set INST $::env(INST)
+
+if { $inst ne "bino" || $INST ne "BINO" } {
+    puts ""
+    puts "cartoon-bino error: runtime environment not set up for binospec (check inst/INST)"
+    puts ""
+    exit
+}
+
 set ::env(UUCABINO) $::env(UUCASERVBINO)
 
 msg_client UUCABINO
@@ -96,6 +108,7 @@ namespace eval bino {
 	}
     }
 
+
     proc shutter { n x y sx sy } {
 	csys $x $y s$n -scale [list $sx $sy] {
 	 rect   0  0 100 100 -fill blue
@@ -127,9 +140,15 @@ namespace eval bino {
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
 	}
 
-	stack   mask   10 0 110  1 1 19.5
+	# Use -1 for y scale to indicate slot 0 is on the bottom of the mask elevator,
+	# and lower by about one slot space to accommodate displaying empty position:
+	# (previous: stack   mask   11 0 110  1 -1 19.5)
+	#
+	stack   mask   11 0 92  1 -1 19.5
 	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
-	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
+	    # Also lower the oval representing the arm by 1 slot space (-20 instead of 0):
+	    #
+	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 -20   10 10 -fill pink -scale { -1 1 }]
 	}
 
 
@@ -180,48 +199,68 @@ if { 1 } {
 	    text 0 0 G2
 	}
 
+	set savedSlot {}				;# FB 1029
+
 	proc itemSelected { item here there args } {
 		variable ${item}Arm
+		variable savedSlot 			;# FB 1029
 
-	switch $item {
-	     mask -
-	   filter {
-	    set slot [msg_get PMACBINO ${item}ElevSlot]
-  	 }
-	 grating1 -
-	 grating2 {
-	    set slot [msg_get PMACBINO ${item}TiltSlot]
-	 }
-	}
+	# FB 1029: set slot to ${item} (mask/filter/grating1/grating2), which is 
+	# set to "current" by changer.tcl:
+	# that is, the slot for the currently selected item.  This ensures the
+	# the slot box on drawing gets detached from arm appropriately.
+	#
+	set slot [msg_get PMACBINO ${item}]
+	
+	# DEBUG puts "itemSelected: item $item, slot $slot : ${item}Selected = [set ::${item}Selected]"
 
+	if { $slot eq {} } { return }
 
-	puts "$item $slot : [set ::${item}Selected]"
-
-if { $slot eq {} } { return }
+	# DEBUG puts "shape = [set ::${item}($slot)]"
 
 
 	    if { [set ::${item}Selected] ne "" } {
+
+		# DEBUG puts "cartoon-bino 1: ${item}Selected = [set ::${item}Selected], ${item}Arm cs = [set ${item}Arm]"
+
+		# 5th arg to amov is the coordinate system to make the object part of; here, the
+		# ${item}Arm created above.
+		#
 		bino amov [set ::${item}($slot)]  $here 0 0 [set ${item}Arm]
 		bino draw [set ::${item}($slot)]
+		
+		# FB 1029: save the slot associated with the selected item, so we can detach it from the
+		# arm the next time through, by which time ${item}Selected will be blank again.
+		#
+		set savedSlot $slot
+
 	    } else {
+
+		if { $savedSlot eq {} } { return }
 
 		switch $item {
 		     mask -
 		   filter {
-		    set slot [msg_get PMACBINO ${item}ElevSlot]
-		    set y [set ::${item}($slot,y)]
+		    set y [set ::${item}($savedSlot,y)]
 		    set cs ${item}rack
 		 }
 		 grating1 -
 		 grating2 {
-		    set slot [msg_get PMACBINO ${item}TiltSlot]
 		    set y 0
-		    set cs ${item}$slot
+		    set cs ${item}$savedSlot
 		 }
 		}
+		
+		# DEBUG puts "cartoon-bino 2: slot = $savedSlot, ${item}Selected = [set ::${item}Selected], cs = $cs"
 
-		bino amov [set ::${item}($slot)] $there $y 0 $cs
-		bino draw [set ::${item}($slot)]
+		# From canvas-oo.tcl: id for a csys (inside a stack) is just the name itself...
+		# e.g., maskrack (created with "stack" above, from stack.tcl)
+		#
+		bino amov [set ::${item}($savedSlot)] $there $y 0 $cs
+		bino draw [set ::${item}($savedSlot)]
+
+		# done with the saved slot, so set it back to blank:
+		set savedSlot {}
 	    }
 	}
 

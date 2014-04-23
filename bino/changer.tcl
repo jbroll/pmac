@@ -37,6 +37,9 @@ oo::class create changer {
 	set axes    $options(-axes)
 	set hold    $options(-hold)
 
+	puts "changer created: setup = $setup, changer = $changer, prefix = $prefix, command = $command,"
+	puts "                 pins = $pins, subpins = $subpins, axes = $axes, hold = $hold"
+
 	set cslist    {}
 	foreach axis $axes {
 	    lappend cslist [preprocess::${axis}Coord]
@@ -78,9 +81,13 @@ oo::class create changer {
     # The methods below operate on the changer
 
     # current: set the current item to be the one currently deployed.  Used manually only for debugging.
-
+    
     method current { args } {
 	set current {*}$args
+
+	# Set the PMAC variable for the changer (mask/filter/grating) to current.  
+	# command is the changer name (see constructor above).
+	#
 	set ::${setup}::$command $current
 	my save-state
 	set current 
@@ -241,6 +248,9 @@ oo::class create changer {
     method arm  { where } {
 	my move [lindex $axes 0] $where
     }
+
+    # Here, "slot" is used to refer to moves on the slot selection axis
+    #
     method slot { where } {
 	my move [lindex $axes 1] $where
     }
@@ -278,14 +288,21 @@ oo::class create changer {
 
 	set fp [open /data/mmti/etc/$setup/${axis}_tag.tab w]
 
-	puts $fp "NAME	WHEEL"
-	puts $fp "----	-----"
+	puts $fp "NAME	Axis"
+	puts $fp "----	----"
 	for { set i 1 } { $i <= $n } { incr i } {
 	    if { [string range [set ::${setup}::${axis}Name$i] 0 3] ne $x } {
+
+		# Only write out names of items to tag file, not empty slots
+		#
 		set name [set ::${setup}::${axis}Name$i]
 		set slot [::lookup $setup $axis $name F 1 0]
 
-		puts $fp "$name	$slot"
+		# No need to write out empty to the tag file, since it is not a real slot
+		#
+		if { $name ne "empty" } {
+		    puts $fp "$name	$slot"
+	        }
 	    }
 	}
 
@@ -302,31 +319,30 @@ oo::class create changer {
 
 	set slotname [lindex $args 0]
  
-
 	set cUnLockCache [set ::${setup}::${changer}${slotname}PinsUnLockCache]
 	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
 
+	# DEBUG puts "checkpinunlock: cUnLockCache = $cUnLockCache, cUnLock = $cUnLock"
+
 	if { $cUnLockCache == $cUnLock } { return }	; # Only check the pins when the value changes
 
-	#puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
+	# DEBUG puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
 
-
-	set ::${setup}::${changer}${slotname}PinsUnLockCache $cUnLock
-
-	#puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+	# DEBUG puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 
 	# This method is used as a trace on *PinsUnLock, so at this point PinsUnLock 
 	# has been set to the desired value.
 	# If that is 0, exit here since we only care about unlocking.
-
+	#
 	if { !$cUnLock } {
 	    puts "checkpinunlock returning because locking pins"
+	    set ::${setup}::${changer}${slotname}PinsUnLockCache $cUnLock
 	    return
 	}
  
 	# To safely unlock the pins, the changer must be in the empty position, or the current
 	# slot must be empty, OR (the arm must be homed and in the select position)
-
+	#
 	set fsense [set ::${setup}::${changer}FrameSense]
 
 	set ahomed [set ::${setup}::${changer}ArmHomed]
@@ -334,10 +350,12 @@ oo::class create changer {
 
 	# FrameSense = 0 tells us that the changer is in "empty" position, or the slot is empty. 
 
-	# MEGABOZO:  ideally we should check if the arm is homed at all here--but we need to 
-	# unlock the pins in order to home the arm.
+	# MEGABOZO (FB 996):  ideally we should check if the arm is homed at all here--but we 
+	# need to unlock the changer pins in order to home the arm.
 
 	set ckError {}
+
+	# DEBUG puts "checkpinunlock: fsense = $fsense, ahomed = $ahomed, aname = $aname"
 
 	if { $fsense } {
 	    # there's a frame in the slot; check if arm is pressed up against it to hold it in (select)
@@ -350,15 +368,21 @@ oo::class create changer {
 
 	    # Erroring will prevent all subsequent traces on PinsUnLock from being called.  And 
 	    # must reset PinsUnLock to 0 first.
-
+	    #
 	    set ::${setup}::${changer}${slotname}PinsUnLock 0
 
 	    set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
-	    puts "checkpinunlock 2 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 
-	    puts $ckError
-	    error $ckError
+	    # DEBUG puts "checkpinunlock 2 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
+
+	    puts "$ckError"
+	    error "$ckError"
 	}
+
+	# Finally, set the cached value, since we were successful:
+	#
+	set ::${setup}::${changer}${slotname}PinsUnLockCache $cUnLock
+
     }
 }
 

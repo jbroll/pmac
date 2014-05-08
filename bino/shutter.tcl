@@ -27,7 +27,6 @@
 		    shut-set $which shutterWait 0
 		}
 
-puts "SHUTTER $where"
 		switch $which {
 		 both { 
 		    ::shutter1SmallBlade $where nowait 		; # so it is waiting at Sync
@@ -36,9 +35,9 @@ puts "SHUTTER $where"
 		    ::shutter2LargeBlade $where nowait
 		
 		    ::pmac::cs-while-not-done bino {*}$cs
-		}
-		 s1 -
-		 s2 {
+		 }
+		 1 -
+		 2 {
 		    ::shutter${which}SmallBlade $where nowait	; # so it is waiting at Sync
 		    ::shutter${which}LargeBlade $where nowait 
 		    
@@ -114,3 +113,4 @@ puts "SHUTTER $where"
 
 	shutter $which cover
     }
+

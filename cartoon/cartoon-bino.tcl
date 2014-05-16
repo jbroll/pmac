@@ -91,19 +91,32 @@ namespace eval bino {
 	    set total  total
 	 }
 
-	 foreach rot {  0 15 30 45 } i { 0 1 2 3 } {
-	    set j $i
-	    incr j
+	 # Grating slots are numbered 1 - 4, unlike mask and filter slots, which start from 0.
+	 #
+	 foreach rot {  0 15 30 45 60 } i { 1 2 3 4 5 } {
 	    csys 0 0 grating${n}slot$i -rot $rot {
-		rect  95 0  80 15   -fill grey -outline $::s:grating${n}TiltOLop@ActiveColors,black -scale [list $sx $sy] {
+	      if { $i eq 5 } {
+		# depict the empty position without outline and without associating it with a "slotN" string:
+		set id "empty"
+  		rect  95 0  80 15   -fill grey -scale [list $sx $sy] {
+		    text -40 0 $id -anchor $anchor1 -fill blue -rmode $total }
+
+	        set ::grating${n}($id,y) $rot
+		set ::grating${n}($id) [rect  95 0 80  15		\
+			-fill grey -scale [list $sx $sy] {
+		    text -40 0 $::s:grating${n}TiltName$i,Slot$id -rmode $total -anchor $anchor2 }
+		]
+	      } else {
+  		rect  95 0  80 15   -fill grey -outline $::s:grating${n}TiltOLop@ActiveColors,black -scale [list $sx $sy] {
 		    text -40 0 slot$i -anchor $anchor1 -fill blue -rmode $total }
 
-	        set ::grating${n}(slot$j,y) $rot
-		set ::grating${n}(slot$j) [rect  95 0 80  15		\
+	        set ::grating${n}(slot$i,y) $rot
+		set ::grating${n}(slot$i) [rect  95 0 80  15		\
 			-fill grey -outline $::s:grating${n}TiltOLop@ActiveColors,black -scale [list $sx $sy] {
-		    text -40 0 $::s:grating${n}TiltName$j,Slot$j -rmode $total -anchor $anchor2 }
+		    text -40 0 $::s:grating${n}TiltName$i,Slot$i -rmode $total -anchor $anchor2 }
 		]
-	     }
+	      }
+	    }
 	 }
 	}
     }
@@ -126,9 +139,9 @@ namespace eval bino {
 
     $bino csys 0 0 page {
 
-
-	grating 1 -100 -150 -1 -1
-	grating 2  100 -150  1 -1
+	# -200 was -150
+	grating 1 -100 -200 -1 -1
+	grating 2  100 -200  1 -1
 
 	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
 
@@ -154,7 +167,8 @@ namespace eval bino {
 
 
 
-	stack   filter  4 0  90 -1 1 19.5
+	#stack   filter  4 0  90 -1 1 19.5
+	stack   filter  7 0  -20 -1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
 	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
@@ -165,8 +179,9 @@ namespace eval bino {
 	    text 0  20 Penray -fill :penray@TextColor,
 	}
 
-	canv -50 -150 200 125 shutter1 { shutter 1 0 0 1 1 }
-	canv  50 -150 200 125 shutter2 { shutter 2 0 0 1 1 }
+	# -170 was -150	
+	canv -50 -170 200 125 shutter1 { shutter 1 0 0 1 1 }
+	canv  50 -170 200 125 shutter2 { shutter 2 0 0 1 1 }
 
 
 

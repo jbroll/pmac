@@ -63,6 +63,7 @@ proc ::bino::sim-setpin { slot type name indx op } {
 # commands are sent
 
 proc ::bino::sim-setlock { slot pins name indx op } {
+
 	upvar #0 ${slot}PinsLock	  lock
 	upvar #0 ${slot}PinsUnLock	unlock
 
@@ -103,16 +104,29 @@ proc grating-track-frame { g args } {
     }
 }
 
-proc check-frame-and-deployed { setup changer arm select args } {
+proc check-frame-and-deployed { setup changer slot arm select args } {
+
+    #DEBUG puts "bino-sim CFAD 0: setup = $setup, changer = $changer, slot = $slot, arm = $arm, select = $select"
+
+    set isGrating 0
+    if { ![string compare -nocase -length 7 ${changer} "grating"] } {
+        set isGrating 1 
+    }
+
     set itemName [set ::${setup}::${select}Name]
 
     set selName [set ::${setup}::${changer}Selected]
     set aLoad [set ::${setup}::${arm}Load]
-    set fSense [set ::${setup}::${changer}FrameSense]
+    if { $slot ne "empty" } {
+        set fSense [set ::${setup}::${changer}${slot}FrameSense]
+    } else {
+	set fSense 0
+    }
     set fDeployed [set ::${setup}::${changer}FrameDeployed]
 
-    # DEBUG puts "bino-sim CFAD 1:  ${select}Name = $itemName, ${changer}Selected = $selName, ${arm}Load = $aLoad"
-    # DEBUG puts "                  ${changer}FrameSense = $fSense, ${changer}FrameDeployed = $fDeployed"
+
+    # DEBUG puts "bino-sim CFAD 1:  changer = $changer, slot = $slot, ${select}Name = $itemName, ${changer}Selected = $selName, ${arm}Load = $aLoad"
+    puts "                  ${changer}${slot}FrameSense = $fSense, ${changer}FrameDeployed = $fDeployed"
 
     # Remove "$itemName ne open" as criteria for setting FrameSense; empty frames used for imaging
     # will have names beginning with "open".
@@ -120,40 +134,63 @@ proc check-frame-and-deployed { setup changer arm select args } {
     # BOZO: why does ${item}Name need to be different from ${changer}Selected to set FrameSense?
     # e.g. maskElevName and maskSelected?
     # 
-    set ::${setup}::${changer}FrameSense                        \
-        [expr { $itemName ne $selName	\
-	     && $itemName ne {}                              	\
-             && $itemName ne "empty"                            \
-             && [string range $itemName 0 3] ne "slot" }]
+    # For mask and filter, having the elevator at the empty position automatically means FrameSense = 0.
+    # But for the gratings, each slot has its own FrameSense--so the grating tilt can be pointing to
+    # empty, and 0 - 4 of the other FrameSense's could be true.
+    #
+    if { $slot ne "empty" } {
+       set ::${setup}::${changer}${slot}FrameSense                        \
+           [expr { $itemName ne $selName	\
+	   && $itemName ne {}                              	\
+           && ($isGrating || (!$isGrating && $itemName ne "empty"))                            \
+           && [string range $itemName 0 3] ne "slot" }]
+    }
 
     set ::${setup}::${changer}FrameDeployed             \
         [expr { $aLoad && $selName ne {} }]
 
-    # DEBUG puts "bino-sim CFAD 2:   ${changer}FrameSense = $fSense, ${changer}FrameDeployed = $fDeployed"
+    # DEBUG puts "bino-sim CFAD 2:   ${changer}${slot}FrameSense = [set ::${setup}::${changer}${slot}FrameSense], ${changer}FrameDeployed = $fDeployed"
 }
 
 proc ::bino::sim-post {} {
-    foreach changer { mask filter } {
-	trace add variable ::bino::${changer}ElevName  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
-	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
-	trace add variable ::bino::${changer}ArmLoad  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
 
-	check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev
+    foreach changer { mask filter } {
+	trace add variable ::bino::${changer}ElevName  write [list check-frame-and-deployed bino ${changer} {} ${changer}Arm ${changer}Elev]
+	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} {} ${changer}Arm ${changer}Elev]
+	trace add variable ::bino::${changer}ArmLoad  write [list check-frame-and-deployed bino ${changer} {} ${changer}Arm ${changer}Elev]
+
+	check-frame-and-deployed bino ${changer} {} ${changer}Arm ${changer}Elev
     }
 
 
     foreach changer { grating1 grating2 } {
 	set current [set ::bino::$changer]
 
-	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
-	trace add variable ::bino::${changer}ArmLoad write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
+	trace add variable ::bino::${changer}TiltName write [list check-frame-and-deployed bino ${changer} ${current} ${changer}Arm ${changer}Tilt]
+	trace add variable ::bino::${changer}Selected write [list check-frame-and-deployed bino ${changer} ${current} ${changer}Arm ${changer}Tilt]
+	trace add variable ::bino::${changer}ArmLoad write [list check-frame-and-deployed bino ${changer} ${current} ${changer}Arm ${changer}Tilt]
+	trace add variable ::bino::${changer} write [list check-frame-and-deployed bino ${changer} ${current} ${changer}Arm ${changer}Tilt]
 
-	foreach slot { 1 2 3 4 } {
-	    set ::bino::${changer}slot${slot}FrameSense [expr { $current ne "slot$slot" }]
-	}
+	# BOZO: what is this doing if check-frame-and-deployed is working?
+	#
+#	foreach slot { 1 2 3 4 } {
+#	    set ::bino::${changer}slot${slot}FrameSense [expr { $current ne "slot$slot" }]
+#	}
 
 	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
-	trace variable ::bino::${changer}ArmName w "grating-track-frame 1"
+
+	# See if slot # is in list of TiltNames--means it is initially an empty slot.  BOZO:
+	# move this to check-frame-and-deployed?  Or do we only want it done initially?
+
+	foreach slot { 1 2 3 4 } {
+	    #check-frame-and-deployed bino ${changer} slot${slot} ${changer}Arm ${changer}Tilt
+	    set emptySlot [lsearch [set ::bino::${changer}TiltNames] slot$slot]
+	    set ::bino::${changer}slot${slot}FrameSense [expr { $emptySlot < 0 }]
+	}
+
+	# BOZO: removing since check-frame-and-deployed working?
+	#
+#	trace variable ::bino::${changer}ArmName w "grating-track-frame 1"
     }
 
     ::bino::sim-update 100
@@ -199,7 +236,9 @@ proc ::bino::sim-setup {} {
 
 	    set ::bino::grating${g}slot${s}PinsLock   1
 	    set ::bino::grating${g}slot${s}PinsUnLock 0
-	    set ::bino::grating${g}slot${s}FrameSense      0
+
+	    # BOZO: can we get rid of this; mask and filter FrameSense are not initialized...
+	    # set ::bino::grating${g}slot${s}FrameSense      0
 	}
     }
 
@@ -228,8 +267,10 @@ proc ::bino::sim-setup {} {
     set ::bino::filterPinsLock   1
     set ::bino::filterPinsUnLock 0
 
-    trace variable ::bino::grating1ArmActual w "setexpr grating1FrameSense { \$::bino::grating1ArmActual <= 0 }"
-    trace variable ::bino::grating2ArmActual w "setexpr grating2FrameSense { \$::bino::grating2ArmActual <= 0 }"
+    # BOZO: there are no gratingNFrameSense vars; FrameSense is per grating slot, e.g., grating1slot2FrameSense
+    # 
+#    trace variable ::bino::grating1ArmActual w "setexpr grating1FrameSense { \$::bino::grating1ArmActual <= 0 }"
+#    trace variable ::bino::grating2ArmActual w "setexpr grating2FrameSense { \$::bino::grating2ArmActual <= 0 }"
 
     set ::bino::grating1FrameDeployed	0
     set ::bino::grating2FrameDeployed 	0

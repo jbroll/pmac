@@ -3,9 +3,11 @@
 
 # changer.tcl: generalized class for changer equipment, applying 
 # in the case of binospec to mask, filter, and grating changers;
-# See mask.tcl, filter.tcl, grating.tcl.
+# See mask.tcl, filter.tcl, grating.tcl and
+# http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+changers
 
 package require TclOO
+
 
 oo::class create changer {
 	variable dash setup     cslist    prefix	  	\
@@ -74,8 +76,20 @@ oo::class create changer {
  
 	foreach { slotname numpins } $pins {
 	    set ::${setup}::${changer}${slotname}PinsUnLockCache -1
-	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
+	    #trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
+	    #trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] [list checkpinunlock $slotname]"  
+	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write [list [self] checkpinunlock $slotname]  
 	}
+
+        # <changer> and <changer>Selected are PMACBINO variables that give info about the changer
+        # object, not about the hardware; so are published here.
+        #
+        msg_publish PMACBINO ${changer} ::${setup}::${changer}
+        msg_publish PMACBINO ${changer}Selected ::${setup}::${changer}Selected
+
+	proc ::${changer}         { args  } { error "cannot move changer axes together" }
+	proc ::${changer}-check   { args  } { error "cannot move changer axes together" }
+
     }
 
     # The methods below operate on the changer
@@ -167,12 +181,21 @@ oo::class create changer {
     # pins takes care of moving the pneumatic pins in or out (locking/unlocking)
     # See http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+pins+locking+and+unlocking
 
-    method pins     { where } {
+    # FB 1009: allow slot to be specified, so this can be called from bbx when unlocking
+    # pins manually for a specific slot.  Otherwise the current slot is used.
+    #
+    method pins     { where { slot {} } } {
 
 	# FB 1004: do general instrument check:
 	if { ![$setup-check] } { return }
 
-	if { [set index [lsearch $pins [set which [set $subpins]]]] < 0 } {
+	set index [lsearch $pins [set which [set $subpins]]] 
+
+	puts "changer method pins: subpins = $subpins, which = $which, pins = $pins, index = $index"
+
+	if { $slot eq {} } {
+	  # "which" is the current slot
+	  if { $index < 0 } {
 	    switch $which {
 		empty { 
 		    puts "null pins unlock request on empty slot"
@@ -182,7 +205,14 @@ oo::class create changer {
 		    error "unknown pins $which for $changer"
 		}
 	    }
+	  } 
+	} else {
+	    # set which to the specified slot
+	    set which $slot
 	}
+
+	# BOZO: this only works because all the grating pins have the same locked value--
+	# how to get the index for the specified slot?
 	set   valueLocked [lindex $pins $index+1]
 
 	switch -exact -- $where {
@@ -258,6 +288,7 @@ oo::class create changer {
     # $what-check is the axis check
 
     method move { what where } {
+	puts  "changer method move $what to $where"
 	try { 
 	    if { ![$what-check $where] } { return }
 
@@ -317,7 +348,11 @@ oo::class create changer {
 
     method checkpinunlock { args } {
 
+	# DEBUG puts "checkpinunlock: args = $args"
+
 	set slotname [lindex $args 0]
+
+	# DEBUG puts "checkpinunlock: slotname = $slotname"
  
 	set cUnLockCache [set ::${setup}::${changer}${slotname}PinsUnLockCache]
 	set cUnLock [set ::${setup}::${changer}${slotname}PinsUnLock]
@@ -327,7 +362,6 @@ oo::class create changer {
 	if { $cUnLockCache == $cUnLock } { return }	; # Only check the pins when the value changes
 
 	# DEBUG puts "calling method checkpinunlock for changer $changer, slotname $slotname..."
-
 	# DEBUG puts "checkpinunlock 1 ::${setup}::${changer}${slotname}PinsUnLock = $cUnLock"
 
 	# This method is used as a trace on *PinsUnLock, so at this point PinsUnLock 
@@ -343,12 +377,15 @@ oo::class create changer {
 	# To safely unlock the pins, the changer must be in the empty position, or the current
 	# slot must be empty, OR (the arm must be homed and in the select position)
 	#
-	set fsense [set ::${setup}::${changer}FrameSense]
+	set fsense [set ::${setup}::${changer}${slotname}FrameSense]
 
 	set ahomed [set ::${setup}::${changer}ArmHomed]
 	set aname [set ::${setup}::${changer}ArmName]
 
-	# FrameSense = 0 tells us that the changer is in "empty" position, or the slot is empty. 
+	# FrameSense = 0 tells us that the changer is in "empty" position (filter and mask), 
+	# or that the slot is empty.  For the grating, FrameSense doesn't apply to the empty
+	# slot because each slot of the Tilt has its own FrameSense...but you can't unlock
+	# pins for the empty slot.
 
 	# MEGABOZO (FB 996):  ideally we should check if the arm is homed at all here--but we 
 	# need to unlock the changer pins in order to home the arm.
@@ -357,7 +394,7 @@ oo::class create changer {
 
 	# DEBUG puts "checkpinunlock: fsense = $fsense, ahomed = $ahomed, aname = $aname"
 
-	if { $fsense } {
+	if { $fsense != 0 } {
 	    # there's a frame in the slot; check if arm is pressed up against it to hold it in (select)
 	    if { $ahomed && $aname != "select" } {
 	        set ckError "Can't unlock pins with frame in slot: $changer arm position ($aname) must be select."
@@ -377,6 +414,9 @@ oo::class create changer {
 
 	    puts "$ckError"
 	    error "$ckError"
+   
+	    # BOZO: 1009 error is erroring: 	
+	    #if { [catch { error "$ckError" } reply] } { puts $reply }
 	}
 
 	# Finally, set the cached value, since we were successful:

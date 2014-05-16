@@ -17,6 +17,7 @@ source /data/mmti/src/mmtitcl/layout-optmenu.tcl
 source /data/mmti/src/mmtitcl/template.tcl
 
 source /data/mmti/src/mmtitcl/trace.tcl
+
 #
 #traceproc = *
 
@@ -346,7 +347,7 @@ if {0} {
 	#
 	prText inner "  Lock mask elev pins..."
 
-	if { [catch { setpins mask lock } reply] } {
+	if { [catch { setpins mask lock {} } reply] } {
 	    hbErr inner $reply
 	    return
 	}
@@ -384,7 +385,7 @@ if {0} {
 	    # AND NEED TO DEAL WITH THIS FOR ALL THE ERRORS THAT CAN OCCUR BEFORE waitgroup IHG1
 	    #
 	    hbErr inner $reply IWFSY
-	    setpins mask lock   ;# leave changer in safe state
+	    setpins mask lock {}   ;# leave changer in safe state
 	    return
 	}
 
@@ -397,7 +398,7 @@ if {0} {
 
 	if { [catch { msg_waitgroup PMACBINO IHG2 } reply] } {
 	    hbErr inner $reply IHG2
-	    setpins mask lock   ;# leave changer in safe state
+	    setpins mask lock {}  ;# leave changer in safe state
 	    return
 	}
 
@@ -418,7 +419,7 @@ if {0} {
 	prText inner "  Mask Elev at empty position."
 	prText inner "  Unlock mask elev pins..."
 
-	if { [catch { setpins mask unlock } reply] } {
+	if { [catch { setpins mask unlock {} } reply] } {
 	    hbErr inner $reply
 	    return
 	}
@@ -430,7 +431,7 @@ if {0} {
 
 	if { [catch { msg_waitgroup PMACBINO IMASKARM } reply] } {
 	    hbErr inner $reply IMASKARM
-	    setpins mask lock   ;# leave changer in safe state
+	    setpins mask lock {}   ;# leave changer in safe state
 	    return
 	}
 
@@ -441,7 +442,7 @@ if {0} {
 	#
 	if { [catch { msg_waitgroup PMACBINO IHG1 } reply] } {
 	    hbErr inner $reply IHG1
-	    setpins mask lock   ;# leave changer in safe state
+	    setpins mask lock {}   ;# leave changer in safe state
 	    return
 	}
 
@@ -451,7 +452,7 @@ if {0} {
 	#
 	prText inner "  Final lock mask elev pins..."
 
-	if { [catch { setpins mask lock } reply] } {
+	if { [catch { setpins mask lock {} } reply] } {
 	    hbErr inner $reply
 	    return
 	}
@@ -577,7 +578,7 @@ if {0} {
         # Lock or unlock all filter and grating pins (FB 985)
         # For use by home-lower-bench, so uses hbErr
 	# 
-	if { [catch { setpins filter $where } reply] } {
+	if { [catch { setpins filter $where {} } reply] } {
 	    hbErr lower $reply fgpins
 	    return
 	}
@@ -652,8 +653,8 @@ set fslots "[: s [iota 0 9] { slot$s }] empty"
 set mslots "[: s [iota 0 9] { slot$s }] empty"
 set gslots "[: s [iota 1 4] { slot$s }] empty"
 
-# Use the changer command to lock/unlock grating pins for mask or filter;
-# that is, don't use msg_set PMACBINO ${type}PinsUnLock  1 (or 0)  here.
+# setpins uses the changer command to lock/unlock pins instead of  
+# msg_set PMACBINO ${type}PinsUnLock  1 (or 0) as in proc pins below.
 # This also needs to be done for the simulator to work.
 # The pins take "real" time to move, so the simulator won't set the 
 # Are(Un)Locked value until after a second or so after the Pins(Un)Lock value 
@@ -664,12 +665,14 @@ set gslots "[: s [iota 1 4] { slot$s }] empty"
 
 # See also http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+pins+locking+and+unlocking
 
-proc setpins { type where args } {
+proc setpins { type where which args } {
 
     #msg_set PMACBINO ${type}PinsUnLock  1
 
-    if { $type != "mask" && $type != "filter" } {
-	error "bbx setpins: only works for mask or filter,not changer type $type"
+    if { $which eq {} } {
+	set slotarg {}
+    } else {
+	set slotarg slot${which}
     }
 
     switch $where {
@@ -677,8 +680,9 @@ proc setpins { type where args } {
 	lock {
 	    # Possible BOZO: this needs a timeout of at least 8000 if it gets called
 	    # while other PMAC commands are happening...
+	    # It also seems to timeout for the gratings in the simulator...
     	    #msg_cmd PMACBINO "${type}-changer pins $where" 7000
-    	    msg_cmd PMACBINO "${type}-changer pins $where" 
+    	    msg_cmd PMACBINO "${type}-changer pins $where [list $slotarg]" 
 	}
 	default {
 	    error "bbx setpins: unknown argument where $where"
@@ -687,21 +691,13 @@ proc setpins { type where args } {
 }
 
 # Use the direct variable to unlock/lock grating pins for a slot.
-# As noted above, the changer pins method cannot be used to lock/unlock grating 
-# pins for a specified slot; that method only knows about the current slot.
-
+# No longer used as of FB 1009 fix, but retained just in case it's needed again.
+#
 proc pins { g where which args } {
 
-    # BOZO 7 Mar 2014 (now FB 1009): although this variable is subscribed to with msg_subscribe, 
-    # this gives "can't access variable grating1slot1PinsUnLock", etc.  Safe2Move
-    # in proc safe2move works fine.  If you try msg_subscribe PMACBINO grating1slot1PinsUnLock,
-    # and using that directly here, it still doesn't work; neither does using ::.  
-    # What's the deal?
-
     # Note we manipulate locking and unlocking only with the PinsUnLock variable
-
+   
     # FB 1008: call chkbino to warn user about EStop and Safe2Move
-
     chkbino
 
     switch $where {
@@ -740,34 +736,37 @@ proc slot  { changer slot } {
     }
 }
 
-
-
 layout.define sidebox { g } {
     . -sticky news
     . -entry.width 8
 
     & @ { }
-    & x x @ "Grating Changer $g" -font title -anchor w - - - x x x x @ "Shutter $g" -font title -anchor w - - - 
+    & @ "Grating Changer $g" -font title -anchor w - - - - x x x x x @ "Shutter $g" -font title -anchor w - - - 
     & @ { }
-
-    & ! ::g${g}home "Home  " -command "grhome $g" -hint "Home this grating changer" - 
-      @ Current >> - optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty is the empty position)" - -
-    & ! ::g${g}s1s "Slot 1" -command "slot grating$g 1" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a1p + -command "pins $g lock 1" -hint "Lock slot 1 pins"
-								! ::g${g}a1m - -command "pins $g unlock 1" -hint "Release slot 1 pins" 
-						  	  x @ B -hint "Pin B state" @ ::g${g}b1p + @ ::g${g}b1m -
-    & ! ::g${g}s2s "Slot 2" -command "slot grating$g 2" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a2p + -command "pins $g lock 2" -hint "Lock slot 2 pins"
-								! ::g${g}a2m - -command "pins $g unlock 2" -hint "Release slot 2 pins"
-							  x @ B -hint "Pin B state" @ ::g${g}b2p + @ ::g${g}b2m -
-    & ! ::g${g}s3s "Slot 3" -command "slot grating$g 3" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a3p + -command "pins $g lock 3" -hint "Lock slot 3 pins"
-								! ::g${g}a3m - -command "pins $g unlock 3" -hint "Release slot 3 pins" 
-							  x @ B -hint "Pin B state" @ ::g${g}b3p + @ ::g${g}b3m -
-    & ! ::g${g}s4s "Slot 4" -command "slot grating$g 4" -hint "Select this slot" - x @ A -hint "Pin A state" ! ::g${g}a4p + -command "pins $g lock 4" -hint "Lock slot 4 pins"
-								! ::g${g}a4m - -command "pins $g unlock 4" -hint "Release slot 4 pins"
-							  x @ B -hint "Pin B state" @ ::g${g}b4p + @ ::g${g}b4m -
-    & ! Empty -command "slot grating$g empty" -hint "Move changer to empty position" - row { 
+    & row {
+    & ! empty -command "slot grating$g empty" -hint "Move changer to empty position" x 
+      @ Current optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty is the empty position)" - 
+    & ! ::g${g}s1s "1" -command "slot grating$g 1" -hint "Deploy grating in this slot" x @ {  Pins A } -hint "Pin A state" ! ::g${g}a1p + -command "setpins grating$g lock 1" -hint "Lock slot 1 pins" 
+								! ::g${g}a1m - -command "setpins grating$g unlock 1" -hint "Release slot 1 pins" 
+						  	  @ B -hint "Pin B state" @ ::g${g}b1p + -width 3 @ ::g${g}b1m - -width 3 @ { } @ ::g${g}s1sens Sense -hint "Red if grating in current tilt slot; grating${g}slot1FrameSense"
+    & ! ::g${g}s2s "2" -command "slot grating$g 2" -hint "Deploy grating in this slot" x @ {  Pins A } -hint "Pin A state" ! ::g${g}a2p + -command "setpins grating$g lock 2" -hint "Lock slot 2 pins"
+								! ::g${g}a2m - -command "setpins grating$g unlock 2" -hint "Release slot 2 pins"
+							  @ B -hint "Pin B state" @ ::g${g}b2p + -width 3 @ ::g${g}b2m - -width 3 @ { } @ ::g${g}s2sens Sense -hint "Red if grating in current tilt slot; grating${g}slot2FrameSense"
+    & ! ::g${g}s3s "3" -command "slot grating$g 3" -hint "Deploy grating in this slot" x @ {  Pins A } -hint "Pin A state" ! ::g${g}a3p + -command "setpins grating$g lock 3" -hint "Lock slot 3 pins"
+								! ::g${g}a3m - -command "setpins grating$g unlock 3" -hint "Release slot 3 pins" 
+							  @ B -hint "Pin B state" @ ::g${g}b3p + -width 3 @ ::g${g}b3m - -width 3 @ { } @ ::g${g}s3sens Sense -hint "Red if grating in current tilt slot; grating${g}slot3FrameSense"
+    & ! ::g${g}s4s "4" -command "slot grating$g 4" -hint "Deploy grating in this slot" x @ {  Pins A } -hint "Pin A state" ! ::g${g}a4p + -command "setpins grating$g lock 4" -hint "Lock slot 4 pins"
+								! ::g${g}a4m - -command "setpins grating$g unlock 4" -hint "Release slot 4 pins"
+							  @ B -hint "Pin B state" @ ::g${g}b4p + -width 3 @ ::g${g}b4m - -width 3 @ { } @ ::g${g}s4sens Sense -hint "Red if grating in current tilt slot; grating${g}slot4FrameSense" 
+} - - - - - - - - - -
+    & @ { }
+    & row { 
 		    . -label.width 8
-		    @ ::g${g}load Loaded @ ::g${g}clear Clear @ ::g${g}fram Frame
-		} - - - - - - - - - - -
+    		    ! ::g${g}Home "Home  " -command "grhome $g" -hint "Home grating changer $g" @ { } -width 3
+		    @ ::g${g}load Loaded -hint "Red if grating arm in load position grating${g}ArmLoad" @ ::g${g}clear Clear -hint "Red if grating arm in select position; grating${g}ArmClear" @ ::g${g}fram Frame -hint "Red if grating in current tilt slot; grating${g}FrameDeployed" 
+          } - - - - - - - - - -
+
+    & @ { }
 
     [axisbox PMACBINO side$g	\
 		grating${g} 	 [list grating${g}Arm    Arm ]	\
@@ -788,9 +787,9 @@ layout.define guiderbox { g } {
 
 # FB 995: Filter changer has only 1 pin, and it isn't called pin A. So
 # only show pin B label for mask, and call Pins A just "Pin" for filter.
-# We'll hide the bin and bout labels explicitly later for filter.
+# FB 1031: Filter has 6 slots, not 4, so we need to show 4 and 5
 
-# BOZO: hint doesn't seem to work with layout's command prefix, that's why it 
+# BOZO: -hint doesn't seem to work with layout's command prefix, that's why it 
 # is repeated for the slot buttons.
 
 layout.define frchanger { type prefix } {
@@ -798,9 +797,10 @@ layout.define frchanger { type prefix } {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
 	  ! 0 -hint "Deploy item in this slot" ! empty -hint "Move changer to empty position" - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
-	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock" -hint "Lock $type pins"
-				        ! ::${prefix}aout - -command "setpins $type unlock" -hint "Release $type pins"
-	& [? { $type eq "mask" } { ! 4 -hint "Deploy item in this slot" ! 5 -hint "Deploy item in this slot" ! 6 -hint "Deploy item in this slot" @ {       B } -hint { Pin B state } } : { x x x x }]  >> -pady 4 @ ::${prefix}bin  + @ ::${prefix}bout - 
+	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock {}" -hint "Lock $type pins"
+				        ! ::${prefix}aout - -command "setpins $type unlock {}" -hint "Release $type pins"
+	& ! 4 -hint "Deploy item in this slot" ! 5 -hint "Deploy item in this slot" [? { $type eq "mask" } { ! 6 -hint "Deply item in this slot" @ {       B } -hint { Pin B state } ! ::${prefix}bin  + -command "setpins $type lock {}" -hint "Lock $type pins"
+                                        ! ::${prefix}bout - -command "setpins $type unlock {}" -hint "Release $type pins"} : { x x x x }]    
 	& [? { $type eq "mask" } { ! 7 -hint "Deploy item in this slot" ! 8 -hint "Deploy item in this slot" ! 9 -hint "Deploy item in this slot" }]
     }
 }
@@ -1053,11 +1053,6 @@ layout -in . -subst {
     & @ .hint Status -width 40 - - -
 }
 
-# FB 995: Hide filter pin B labels explicitly, since not used:
-
-$::fbin configure -state disabled -relief flat -disabledforeground gray -text ""
-$::fbout configure -state disabled -relief flat -disabledforeground gray -text ""
-
 uuca-gui-init
 
 hints .hint
@@ -1107,9 +1102,13 @@ focus $::cmd
     }
 
     proc slotframe { g slot args } {
+	# FB 1031: Eliminating coloring the grating slot button since we now have FrameSense showing for each one, and the slot buttons are not colored for mask and filter
+	#
+	return;
 	upvar #0 grating${g}slot${slot}FrameSense frame
 
-	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
+#	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { yellow green } [expr !!($frame & 1)]] }
+	if { $frame ne {} } { [set ::g${g}s${slot}s] configure -background [lindex { green yellow } [expr !!($frame & 1)]] }
     }
 
     # BOZO where is this proc used?
@@ -1170,7 +1169,7 @@ focus $::cmd
 
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreLocked   grating${g}slot${s}PinsAreLocked   "slotpins $g $s m AreLocked [list $outcolors]"
 	    msg_subscribe PMACBINO grating${g}slot${s}PinsAreUnLocked grating${g}slot${s}PinsAreUnLocked "slotpins $g $s p AreUnLocked   [list $incolors]"
-	    msg_subscribe PMACBINO grating${g}slot${s}FrameSense      grating${g}slot${s}FrameSense    	 "slotframe $g $s"
+	    msg_subscribe PMACBINO grating${g}slot${s}FrameSense      grating${g}slot${s}FrameSense    	 "slotframe $g $s; limit grating${g}slot${s}FrameSense g${g}s${s}sens { $GreenRed4 } {}"
 
         }
 

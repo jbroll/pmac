@@ -14,6 +14,105 @@ shim bino-check {} {
     return [shim:next bino-check]
 }
 
+# FB 1031: general error checks applicable to all changer arms, 
+# to be called by $axisArm proc in $axis.tcl, before and after 
+# actual move.
+#
+proc changerArmPreMove { which where start target args } {
+
+	# "which" here is the type of changer, e.g. grating1, grating2, mask, or filter
+
+	# DEBUG puts "In changerArmPreMove which = $which, where = $where..."
+
+        if { $where == "home" } {
+            shim:next ${which}Arm $where {*}$args
+            return
+        }
+
+	if { ![string compare -nocase -length 7 ${which} "grating"] } {
+	    set slot [::bino::${which}-changer current]
+            upvar ::bino::${which}TiltName ElevName
+	} else {
+	    set slot {}
+            upvar ::bino::${which}ElevName ElevName
+	}
+
+        upvar ::bino::${which}${slot}FrameSense  FrameSense              
+        upvar ::bino::${which}FrameDeployed 	 FrameDeployed
+        upvar ::bino::${which}ArmClear           ArmClear
+        upvar ::bino::${which}ArmActual          ArmActual
+        upvar ::bino::${which}Selected           Selected
+
+	# DEBUG puts "changerArmPreMove: target = $target, ArmActual = $ArmActual, FrameDeployed = $FrameDeployed, ElevName = $ElevName, ArmClear = $ArmClear, FrameSense = $FrameSense"
+
+        if { $target > $ArmActual && $FrameDeployed && $ElevName eq "empty" } {
+            # Moving towards changer with a filter, and changer is in empty position: FAIL     FB 1011
+            #
+            ::bino::${which}-changer pins lock        ;# FB 1030
+            error "Cannot move arm with item towards changer when not at a real slot"
+        }
+
+        if { $FrameSense && $ArmClear && $target < $ArmActual } {
+            set ::bino::${which}Selected $ElevName
+        }
+
+	# DEBUG puts "Done changerArmPreMove; ${which}Selected = [set ::bino::${which}Selected] ."
+
+}
+
+proc changerArmPostMove { which where start target args } {
+
+	# DEBUG puts "In changerArmPostMove which = $which, where = $where, start = $start, target = $target ..."
+
+	if { ![string compare -nocase -length 7 ${which} "grating"] } {
+	    set slot [::bino::${which}-changer current]
+	    set Elev ${which}Tilt
+            upvar ::bino::${which}TiltName ElevName
+            upvar ::bino::${which}TiltSlot ElevSlot
+	} else {
+	    set slot {}
+	    set Elev ${which}Elev
+            upvar ::bino::${which}ElevName ElevName
+            upvar ::bino::${which}ElevSlot ElevSlot
+	}
+
+        upvar ::bino::${which}${slot}FrameSense  FrameSense              
+        upvar ::bino::${which}FrameDeployed 	 FrameDeployed
+        upvar ::bino::${which}ArmClear           ArmClear
+        upvar ::bino::${which}ArmActual          ArmActual
+        upvar ::bino::${which}Selected           Selected
+
+	# DEBUG puts "changerArmPostMove: target = $target, ArmActual = $ArmActual, FrameDeployed = $FrameDeployed, ElevName = $ElevName, ArmClear = $ArmClear, FrameSense = $FrameSense, Selected = $Selected"
+
+        # Rewrite the <axis>_tag.tab file if we are putting a different item in a slot from the item that
+        # was there previously.  This tag file is the ONLY record of which item is in which changer 
+        # slot; there is no way to identify the items from the hardware.
+        #
+        # This checks if there's not a mask in the slot, if the arm is in the select position, and 
+        # if the requested move was toward the elevator/tilt from the start position.  If these
+        # conditions are met, write out the tag.tab file if maskSelected does not match the mask elevator
+        # (slot) name.
+        # 
+        # BOZO: this does seem to work properly, but how can the arm be in the select position, with 
+        # a mask selected, without maskFrameSense being on, and after the move?
+
+	if { !$FrameSense && $ArmClear && $target > $start } {
+            if { $Selected ne {} } {
+                if { $Selected ne $ElevName } {
+                    ::lookupRemap bino $Elev $Selected $ElevSlot
+                    ::bino::${which}-changer write-tags
+                }
+
+                # BOZO: and why set maskSelected to blank here?  
+		# Isn't there still a mask attached to the arm # at this point? 
+		#
+                set ::bino::${which}Selected {}
+            }
+        }
+
+	# DEBUG puts "Done changerArmPostMove; ${which}Selected = [set ::bino::${which}Selected] ."
+}
+
 # shim for SOG guider X axis
 #
 shim guideSX-check { where args } {

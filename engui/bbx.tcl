@@ -736,12 +736,37 @@ proc slot  { changer slot } {
     }
 }
 
+set shuttype1  short
+set shutwhich1 1
+set expose1    1
+
+set shuttype2  short
+set shutwhich2 2
+set expose2    1
+
+proc shutter-op { s op } {
+    switch $op {
+	Expose { msg_cmd PMACBINO "shut-open [expr [set ::expose$s]*1000] [set ::shuttype$s] [set ::shutwhich$s]" 60000 }
+	Close  { msg_cmd PMACBINO "shut-close  [set ::shutwhich$s]" 60000 }
+	Pause  { msg_cmd PMACBINO "shut-pause  [set ::shutwhich$s]" }
+	Resume { msg_cmd PMACBINO "shut-resume [set ::shutwhich$s]" }
+	Reset  { msg_cmd PMACBINO "shut-reset  [set ::shutwhich$s]" }
+	Cover  { msg_cmd PMACBINO "cover       [set ::shutwhich$s]" }
+    }
+}
+
+
 layout.define sidebox { g } {
     . -sticky news
     . -entry.width 8
 
+
     & @ { }
-    & @ "Grating Changer $g" -font title -anchor w - - - - x x x x x @ "Shutter $g" -font title -anchor w - - - 
+row {
+    . -sticky news
+    . -entry.width 8
+
+    & x x @ "Grating Changer $g" -font title -anchor w - - - - -
     & @ { }
     & row {
     & ! empty -command "slot grating$g empty" -hint "Move changer to empty position" x 
@@ -767,6 +792,23 @@ layout.define sidebox { g } {
           } - - - - - - - - - -
 
     & @ { }
+
+} - - - - - - - - - 
+row { 
+	x x @ "Shutter $g" -font title -anchor w - - - 
+
+	. -command.prefix "shutter-op $g"
+	  -entry.width 5
+
+	& @ {  }
+	& x ! Expose = expose$g >> @ sec 	@ { } = shutter${g}clktimeleft >> @ left
+	& x ! Close  x		x	. -radiobutton.variable shutwhich$g	* $g   * both
+	& x ! Pause  x		x	. -radiobutton.variable shuttype$g	* short * long
+	& x ! Resume ! Reset  - ! Cover -
+
+    . -sticky news
+    . -entry.width 8
+} - - - - - - 
 
     [axisbox PMACBINO side$g	\
 		grating${g} 	 [list grating${g}Arm    Arm ]	\
@@ -1281,6 +1323,9 @@ msg_subscribe POWSBINO PCEATempHA7NET	PCEATempHA7NET	"vformat %1.f"
 msg_subscribe POWSBINO PCEATempPowerPlate	PCEATempPowerPlate	"vformat %1.f"
 
 
+msg_subscribe PMACBINO shutter1clktimeleft shutter1clktimeleft	"vformat %0.f"
+msg_subscribe PMACBINO shutter2clktimeleft shutter2clktimeleft	"vformat %0.f"
+
 # SLIGHT BOZO: uuca-gui-init also does a msg_client UUCABINO, and this causes the message
 # "Global variable UUCABINO exists : cannot open client connection"
 # to appear in bbxbino.log.
@@ -1317,6 +1362,7 @@ foreach { cs axis } $::lbCSAxis {
 proc print { value name indx op } {
 	puts [format %x [set $value]]
 }
+
 
 trace variable PMACBINO(connection) w "benchHomed inner; benchHomed lower"
 

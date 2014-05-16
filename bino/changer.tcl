@@ -153,10 +153,15 @@ oo::class create changer {
     }
 
     method read-state { } {
-	starbase_read  state $stateFile
 
-	set current [starbase_hdrget state current]
-	set ::${setup}::$command $current
+	try {
+	    starbase_read  state $stateFile
+
+	    set current [starbase_hdrget state current]
+	    set ::${setup}::$command $current
+	} on error message {
+	    set ::${setup}::$command empty
+	}
     } 
 
     # online: bring changer online so can send commands to it, for manual debugging and testing

@@ -64,6 +64,10 @@ set lbHoming 0   ;# 1 if currently homing Lower Bench axes from Startup page
 
 set bHomingProgress ""
 
+# Use to make relevant entry fields readonly in layout
+#
+set RO "-state readonly -readonlybackground white"
+
 # All Inner Bench CS/Axis pairs 
 set ibCSAxis { mask Arm mask Elev wfs X wfs Y \
 	       guide1 X guide1 Focus guide2 X guide2 Focus \
@@ -801,10 +805,10 @@ row {
 	  -entry.width 5
 
 	& @ {  }
-	& x ! Expose = expose$g >> @ sec 	@ { } = shutter${g}clktimeleft >> @ left
-	& x ! Close  x		x	. -radiobutton.variable shutwhich$g	* $g   * both
-	& x ! Pause  x		x	. -radiobutton.variable shuttype$g	* short * long
-	& x ! Resume ! Reset  - ! Cover -
+	& x ! Expose -hint "Start exposure timer and open shutter" = expose$g >> @ sec -hint "Exposure time in seconds" 	@ { } = shutter${g}clktimeleft [subst {$::RO}] >> @ left -hint "Countdown to exposure start"
+	& x ! Close -hint "Close shutter when timer finishes"  x		x	. -radiobutton.variable shutwhich$g	* "$g     " -hint "Apply to just this shutter"   * both -hint "Apply to both shutters 1 and 2"
+	& x ! Pause -hint "Pause timer and close shutter; do not read detector out"  x		x	. -radiobutton.variable shuttype$g	* short * long
+	& x ! Resume -hint "Open shutter and resume timer" ! Reset -hint "Reset shutter blades to ready position"  - ! Cover -hint "Cover guide chips" -
 
     . -sticky news
     . -entry.width 8
@@ -889,7 +893,7 @@ layout -in . -subst {
 	    . -sticky news
 	    . -entry.width 8
 
-	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock >> = ServoClock2 >>
+	  msg_stat PMACBINO Binospec "srvinit pmacbino restart" -hint "Start/Stop pmacbino"  = ServoClock -hint "Servo Clock" [subst {$::RO}] >> = ServoClock2 -hint "Servo Clock 2" [subst {$::RO}] >>
 			@ ::match {Program Match} -hint "Program matches what's loaded in PMAC" @ {    } [estop PMACBINO]
 			@ ::wEncOK EncOK -background PMACBINO:EncoderOK@OnOffColors,red -hint "Encoder state"
 			! Safe2Move -background PMACBINO:Safe2Move@Safe2MoveColors,red
@@ -1015,39 +1019,39 @@ layout -in . -subst {
 			. -entry.width 5
 
 		&      @ {} >>
-		& 	@ PMAC -anchor e	= MCEATempPMAC         	>>
-		& 	@ ACAir -anchor e	= MCEATempACAir        	>>
-			@ PlateAir -anchor e	= MCEATempPlateAir     	>>
-			@ RackAir -anchor e	= MCEATempRackAir      	>>
-		& 	@ ColdPlate -anchor e	= MCEATempColdPlate    	>>
-			@ CommPlate -anchor e	= MCEATempCommPlate    	>>
-			@ PowerPlate -anchor e	= MCEATempPowerPlate   	>>
-		& 	@ BleedResistor -anchor e	= MCEATempBleedResistor	>>
-			@ MiscBoard -anchor e	= MCEATempMiscBoard     >>
-			@ SidePanel -anchor e	= MCEATempSidePanel    	>>
-		& 	@ MaskArmMotor -anchor e	= MCEATempMaskArmMotor	>>
-			@ MaskArmStructure -anchor e	= MCEATempMaskArmStructure	>>
-			@ MaskClampStructure -anchor e	= MCEATempMaskClampStructure	>>
-		& 	@ MaskElevMotor	-anchor e	= MCEATempMaskElevMotor	>>
-			@ MaskElevStructure -anchor e	= MCEATempMaskElevStructure	>>
+		& 	@ PMAC -anchor e	= MCEATempPMAC [subst {$::RO}]          	>>
+		& 	@ ACAir -anchor e	= MCEATempACAir [subst {$::RO}]          	>>
+			@ PlateAir -anchor e	= MCEATempPlateAir [subst {$::RO}]    	>>
+			@ RackAir -anchor e	= MCEATempRackAir [subst {$::RO}]     	>>
+		& 	@ ColdPlate -anchor e	= MCEATempColdPlate [subst {$::RO}]   	>>
+			@ CommPlate -anchor e	= MCEATempCommPlate [subst {$::RO}]   	>>
+			@ PowerPlate -anchor e	= MCEATempPowerPlate [subst {$::RO}]  	>>
+		& 	@ BleedResistor -anchor e	= MCEATempBleedResistor	[subst {$::RO}] >>
+			@ MiscBoard -anchor e	= MCEATempMiscBoard [subst {$::RO}]     >>
+			@ SidePanel -anchor e	= MCEATempSidePanel [subst {$::RO}]   	>>
+		& 	@ MaskArmMotor -anchor e	= MCEATempMaskArmMotor [subst {$::RO}]	>>
+			@ MaskArmStructure -anchor e	= MCEATempMaskArmStructure [subst {$::RO}]	>>
+			@ MaskClampStructure -anchor e	= MCEATempMaskClampStructure [subst {$::RO}]	>>
+		& 	@ MaskElevMotor	-anchor e	= MCEATempMaskElevMotor [subst {$::RO}]	>>
+			@ MaskElevStructure -anchor e	= MCEATempMaskElevStructure [subst {$::RO}]	>>
 		&     @ {} >>
-		&	@ Guide1Camera -anchor e	= MCEATempGuide1Camera	>>
-			@ Guide1XMotor -anchor e	= MCEATempGuide1XMotor	>>
-			@ Guide1XStructure -anchor e	= MCEATempGuide1XStructure	>>
-		& 	@ Guide2Camera -anchor e	= MCEATempGuide2Camera	>>
-			@ Guide2XMotor -anchor e	= MCEATempGuide2XMotor	>>
-			@ Guide2XStructure -anchor e	= MCEATempGuide2XStructure	>>
-		& 	@ GuideSCamera -anchor e	= MCEATempGuideSCamera	>>
-			@ GuideSXMotor -anchor e	= MCEATempGuideSXMotor	>>
-			@ GuideSXStructure -anchor e	= MCEATempGuideSXStructure	>>
-		& 	@ GuideSFocusStructure -anchor e	= MCEATempGuideSFocusStructure	>>
+		&	@ Guide1Camera -anchor e	= MCEATempGuide1Camera [subst {$::RO}]	>>
+			@ Guide1XMotor -anchor e	= MCEATempGuide1XMotor [subst {$::RO}]	>>
+			@ Guide1XStructure -anchor e	= MCEATempGuide1XStructure [subst {$::RO}]	>>
+		& 	@ Guide2Camera -anchor e	= MCEATempGuide2Camera [subst {$::RO}]	>>
+			@ Guide2XMotor -anchor e	= MCEATempGuide2XMotor [subst {$::RO}]	>>
+			@ Guide2XStructure -anchor e	= MCEATempGuide2XStructure [subst {$::RO}]	>>
+		& 	@ GuideSCamera -anchor e	= MCEATempGuideSCamera [subst {$::RO}]	>>
+			@ GuideSXMotor -anchor e	= MCEATempGuideSXMotor [subst {$::RO}]	>>
+			@ GuideSXStructure -anchor e	= MCEATempGuideSXStructure [subst {$::RO}]	>>
+		& 	@ GuideSFocusStructure -anchor e	= MCEATempGuideSFocusStructure	[subst {$::RO}] >>
 		&      @ {} >>
-		& 	@ WFSCamera -anchor e	= MCEATempWFSCamera	>>
-			@ WFSXMotor -anchor e	= MCEATempWFSXMotor	>>
-			@ WFSXStructure	-anchor e	= MCEATempWFSXStructure	>>
-		& 	@ WFSFocusStructure -anchor e	= MCEATempWFSFocusStructure	>>
-			@ WFSYMotor -anchor e	= MCEATempWFSYMotor	>>
-			@ WFSYStructure -anchor e	= MCEATempWFSYStructure	>>
+		& 	@ WFSCamera -anchor e	= MCEATempWFSCamera [subst {$::RO}]	>>
+			@ WFSXMotor -anchor e	= MCEATempWFSXMotor [subst {$::RO}]	>>
+			@ WFSXStructure	-anchor e	= MCEATempWFSXStructure	[subst {$::RO}] >>
+		& 	@ WFSFocusStructure -anchor e	= MCEATempWFSFocusStructure [subst {$::RO}]	>>
+			@ WFSYMotor -anchor e	= MCEATempWFSYMotor [subst {$::RO}]	>>
+			@ WFSYStructure -anchor e	= MCEATempWFSYStructure	[subst {$::RO}] >>
 
 		& @ {}
 		& @ "PCEA Temperatures" -background yellow -font "-weight bold" << -anchor w - - - - - - - - -
@@ -1055,14 +1059,14 @@ layout -in . -subst {
 			. -entry.width 5
 
 		&      @ {} >>
-		&	@ 24VPS -anchor e	= PCEATemp24VPS >>
-			@ BINS656 -anchor e	= PCEATempBINS656 >>
-			@ Chassis -anchor e	= PCEATempChassis >>
-		& 	@ FreeAir -anchor e	= PCEATempFreeAir >>
-			@ GuiderLVDC1 -anchor e	= PCEATempGuiderLVDC1 >>
-			@ GuiderLVDC2 -anchor e	= PCEATempGuiderLVDC2 >>
-		& 	@ HA7NET -anchor e	= PCEATempHA7NET >>
-			@ PowerPlate -anchor e	= PCEATempPowerPlate >>
+		&	@ 24VPS -anchor e	= PCEATemp24VPS [subst {$::RO}] >>
+			@ BINS656 -anchor e	= PCEATempBINS656 [subst {$::RO}] >>
+			@ Chassis -anchor e	= PCEATempChassis [subst {$::RO}] >>
+		& 	@ FreeAir -anchor e	= PCEATempFreeAir [subst {$::RO}] >>
+			@ GuiderLVDC1 -anchor e	= PCEATempGuiderLVDC1 [subst {$::RO}] >>
+			@ GuiderLVDC2 -anchor e	= PCEATempGuiderLVDC2 [subst {$::RO}] >>
+		& 	@ HA7NET -anchor e	= PCEATempHA7NET [subst {$::RO}] >>
+			@ PowerPlate -anchor e	= PCEATempPowerPlate [subst {$::RO}] >>
 		&       @ {} >>
 
 	    }

@@ -17,6 +17,10 @@ array set StatusBitHints {
 set GreenRed4 { { green lightgreen } { red pink } }
 set RedGreen4 { { red pink } { green lightgreen } }
 
+# Use to make relevant entry fields readonly in layout
+#
+set RO "-state readonly -readonlybackground white"
+
 proc go { server cs axis args } {
     chkbino
     set axisValue [[set ::L$axis] get] 
@@ -190,11 +194,11 @@ proc axiscol { server cs axis tag } {
 
 
 	! ::_${axis}OLop $tag -command "tweak $server $cs $axis" -hint "Click for low-level details of axis"      - - -
-	= ${axis}Name >>                       		              - - -
-	= ${axis}Pos >>                        		              - - -
-	= ${axis}Actual >>                     		              - - -
+	= ${axis}Name $::RO >>                       		              - - -
+	= ${axis}Pos $::RO >>                        		              - - -
+	= ${axis}Actual $::RO >>                     		              - - -
 	@ ::${axis}pl " + " -hint "+ limit switch" @ ::${axis}hl " h " @ ::${axis}ul " u " @ ::${axis}ml " - " -hint "- limit switch"
-	= ${axis}MotorTemp >>                                         - - -
+	= ${axis}MotorTemp $::RO >>                                         - - -
 	! ::${axis}brk  "Held" -command "brake $server $cs ${axis}Brake" -hint "Toggle Brake Held/Free state"  - - -
 	! ::${axis}home "Home" -command "home  $server $axis" -hint "Home this axis"         - - -
 	! "Stop" -command "stop $server $cs" -hint "Stop axis motion"                          - - -
@@ -202,7 +206,7 @@ proc axiscol { server cs axis tag } {
 	ttk::combobox ::L$axis      -width 8 -justify right - -  ! Go -command "go  $server $cs $axis" -hint "Move to selection or specify focal plane coordinate position"
 	row { -sticky news = Abs$axis  -width 10 -justify right ! Abs -command "abs $server $axis" -width 3 -hint "Move to absolute coordinate position" } - - - 
 	row { -sticky news = Inc$axis  -width 10 -justify right ! +   -command "inc $server $axis +1" -hint "Incremental move in + direction" -width 1 -padx 5 ! -   -command "inc $server $axis -1" -hint "Incremental move in - direction" -width 1 -padx 5 } - - - 
-	= ${cs}Status  - - - 
+	= ${cs}Status $::RO  - - - 
 	row { [: bit $::StatusBits name { + - M O V S E A F In } { @ ::_$axis$bit $name -hint "$::StatusBitHints($bit)" }] } - - - 
     }
 }

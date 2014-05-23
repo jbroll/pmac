@@ -400,9 +400,11 @@ oo::class create changer {
 	# DEBUG puts "checkpinunlock: fsense = $fsense, ahomed = $ahomed, aname = $aname"
 
 	if { $fsense != 0 } {
-	    # there's a frame in the slot; check if arm is pressed up against it to hold it in (select)
-	    if { $ahomed && $aname != "select" } {
-	        set ckError "Can't unlock pins with frame in slot: $changer arm position ($aname) must be select."
+	    # there's a frame in the slot; check if arm is pressed up against it to hold it in
+	    # This is "select" for all 3 changers, and also "hold" for grating (FB 1040)
+	    #
+	    if { $ahomed && $aname != "select" && $aname != "hold" } {
+	        set ckError "Can't unlock pins with frame in ${slotname}: $changer arm position ($aname) must be select or hold (for grating)."
 	    } 
 	}
 

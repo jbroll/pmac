@@ -19,6 +19,7 @@ code: bino.conf pmacbino.tcl
 	./pmacbino.tcl -code > pmacbino.code
 
 install:
+	cp -p bino /data/mmti/sbin/.
 	cp -p pmacbino /data/mmti/sbin/.
 	cp -p wfs.transform /data/mmti/etc/bino/.
 	cp -p phase.tab /data/mmti/etc/bino/.

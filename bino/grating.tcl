@@ -106,6 +106,9 @@
 	    error "grating$which: arm load or Clear fiducial must be set"
 	}
 
+	# Do not move the Tilt if arm is in hold position, because in that 
+	# case the arm is actually touching the grating
+	#
 	switch [set ::bino::grating${which}ArmName] {
 	    load - select  { }
 	    default {

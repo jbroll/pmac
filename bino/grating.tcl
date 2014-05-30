@@ -127,6 +127,12 @@
 
 	puts "in proc gratingArm: $which $where $args"
 
+        if { $where == "home" } {
+           # Must do this check here before lookup, since can't lookup home position
+           shim:next grating${which}Arm $where {*}$args
+           return
+        }
+
 	set start [set ::bino::grating${which}ArmActual]	; # This logic tracks when gratings move into the beam
 	set target [::lookup bino grating${which}Arm $where]
 	

@@ -22,17 +22,14 @@ proc changerArmPreMove { which where start target args } {
 
 	# "which" here is the type of changer, e.g. grating1, grating2, mask, or filter
 
-	# DEBUG puts "In changerArmPreMove which = $which, where = $where..."
-
-        if { $where == "home" } {
-            shim:next ${which}Arm $where {*}$args
-            return
-        }
+	# DEBUG puts "In changerArmPreMove which = $which, where = $where, start = $start, target = $target ..."
 
 	if { ![string compare -nocase -length 7 ${which} "grating"] } {
+	    set isGrating 1
 	    set slot [::bino::${which}-changer current]
             upvar ::bino::${which}TiltName ElevName
 	} else {
+	    set isGrating 0
 	    set slot {}
             upvar ::bino::${which}ElevName ElevName
 	}
@@ -52,8 +49,11 @@ proc changerArmPreMove { which where start target args } {
             error "Cannot move arm with item towards changer when not at a real slot"
         }
 
-        if { $FrameSense && $ArmClear && $target < $ArmActual } {
+	# FB 1045: if this is a grating, don't set gratingNSelected if grating arm going to select position
+
+        if { (!$isGrating || ($isGrating && $where != "select")) && $FrameSense && $ArmClear && $target < $ArmActual } {
             set ::bino::${which}Selected $ElevName
+	    # DEBUG puts "${which}Selected set to [set ::bino::${which}Selected]; target $target < ArmActual $ArmActual ."
         }
 
 	# DEBUG puts "Done changerArmPreMove; ${which}Selected = [set ::bino::${which}Selected] ."
@@ -103,10 +103,11 @@ proc changerArmPostMove { which where start target args } {
                     ::bino::${which}-changer write-tags
                 }
 
-                # BOZO: and why set maskSelected to blank here?  
+                # BOZO: this works, but why set maskSelected to blank here?  
 		# Isn't there still a mask attached to the arm # at this point? 
 		#
                 set ::bino::${which}Selected {}
+	        # DEBUG puts "${which}Selected set to BLANK; target $target > start $start "
             }
         }
 

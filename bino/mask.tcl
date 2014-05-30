@@ -8,7 +8,7 @@
     msg_srvcoro PMACBINO mask-changer { args } { ::bino::mask-changer {*}$args }
 
     shim maskArm-check { where args } {
-	puts "--------Calling shim maskArm-check"
+	puts "in proc maskArm-check: $where $args"
 
 	if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
 	    error "Cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
@@ -35,7 +35,13 @@
 
     shim maskArm { where args } {
 
-	puts "--------Calling shim maskArm"
+	puts "in proc maskArm: $where $args"
+
+	if { $where == "home" } {
+	   # Must do this check here before lookup, since can't lookup home position
+           shim:next maskArm $where {*}$args
+           return
+        }
 
 	set start $::bino::maskArmActual			; # This logic tracks when masks move into the beam
 
@@ -59,7 +65,7 @@
     }
 
     shim maskElev-check { where args } {
-	puts "--------Calling shim maskElev-check"
+	puts "in proc maskElev-check: $where $args"
 
 	if { $::bino::maskPinsAreLocked < 3 || $::bino::maskPinsAreUnLocked > 0 } {
 		error "cannot move mask elevator when pins are unlocked"

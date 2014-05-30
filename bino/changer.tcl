@@ -124,6 +124,8 @@ oo::class create changer {
 	    my pins	unlock
 
 	    if { $hold } {
+		# gratings need to be put in the hold position, then the pins locked and the
+		# arm moved to select, so the grating is always under positive control.
 		my arm	hold
 		my pins	lock
 		my arm	select
@@ -137,7 +139,9 @@ oo::class create changer {
 	    set ::${setup}::$command $current
 	    my save-state
 
-	    if { $hold } { my arm	hold }
+	    if { $hold } { 
+		my arm	hold 
+	    }
 
 	    my pins	unlock
 	    my arm	load

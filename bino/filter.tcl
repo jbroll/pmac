@@ -9,6 +9,8 @@
 
     shim filterArm-check { where args } {
 
+        puts "in proc filterArm-check: $where $args"
+
 	if { $::bino::filterPinsAreLocked || !$::bino::filterPinsAreUnLocked } {
 	    error "Cannot move filter arm when pins are locked"
 	}
@@ -29,7 +31,13 @@
 
     shim filterArm { where args } {
 
-	puts "---------Calling shim filterArm"
+        puts "in proc filterArm: $where $args"
+
+        if { $where == "home" } {
+           # Must do this check here before lookup, since can't lookup home position
+           shim:next filterArm $where {*}$args
+           return
+        }
 
 	set start $::bino::filterArmActual			; # This logic tracks when filters move into the beam
 	set target [::lookup bino filterArm $where]

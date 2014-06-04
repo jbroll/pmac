@@ -1,12 +1,11 @@
 
-# shims.tcl: Collection of general shims and of shims for coordinate systems 
+# shims.tcl: Collection of general shims and of shims and procs for coordinate systems 
 # that don't need any other specific code to merit their own file.
 
 # Any safety checks here must error out; do not just return 0.
 
-# shim for instrument-specific check process
+# shim for instrument-specific check process:
 #
-
 shim bino-check {} {
 #    puts "IN SHIM bino-check"
     if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
@@ -129,5 +128,7 @@ shim guideSX-check { where args } {
      }
      default { if { !$::bino::maskArmHomed } { error "cannot move SOG X : maskArm not homed" } }
     }
+    # FB 1049: -check shims must return a value if they don't error
+    shim:next guideSX-check  $where {*}$args
 }
 

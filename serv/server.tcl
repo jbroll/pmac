@@ -384,8 +384,25 @@ proc ::pmac::server { option setup server pmac } {
 		# error return path to the caller.
 		#
 		msg_srvcoro $PSERV [list $cName$Axis $cName$Axis-proc] { desired args } [subst {
-		    if { !\[$setup-check] } { return }
-		    if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
+
+		    # FB 1049: try to catch programming error of not giving -check procs a 
+		    # return value .  -check procs may error out on their own.
+		    # This replaces:
+		    # if { !\[$setup-check] } { return }
+		    # if { !\[$cName$Axis-check \$desired {*}\$args] } { return }
+		    #
+		    set sRetVal \[$setup-check]
+		    if { \$sRetVal eq {} } {
+			error "Programmer error: $setup-check needs return value"
+		    }
+		    if { !\$sRetVal } { return }
+
+		    set aRetVal \[$cName$Axis-check \$desired {*}\$args] 
+		    if { \$aRetVal eq {} } {
+			error "Programmer error: $cName$Axis-check needs return value"
+		    }
+		    if { !\$aRetVal } { return }
+
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis \$desired wait {*}\$args }
 		}]
 
@@ -523,14 +540,48 @@ puts "HERE \$desired"
 		msg_publish $PSERV ${cName}Pos   ::${setup}::${cName}${Axis}Actual 
 
 		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
-		    if { !\[$setup-check] } { return }
-		    if { !\[$cName$Axis-check $AxisArgs {*}\$args] } { return }
+
+		    # FB 1049: try to catch programming error of not giving -check procs a 
+		    # return value .  -check procs may error out on their own.
+		    # This replaces:
+		    # if { !\[$setup-check] } { return }
+		    # if { !\[$cName$Axis-check $AxisArgs {*}\$args] } { return }
+		    #
+		    set sRetVal \[$setup-check]
+		    if { \$sRetVal eq {} } {
+			error "Programmer error: $setup-check needs return value"
+		    }
+		    if { !\$sRetVal } { return }
+
+		    set aRetVal \[$cName$Axis-check $AxisArgs {*}\$args] 
+		    if { \$aRetVal eq {} } {
+			error "Programmer error: $cName$Axis-check needs return value"
+		    }
+		    if { !\$aRetVal } { return }
+
 		    ::pmac::cs-try $setup $cName { ::$cName$Axis $AxisArgs wait {*}\$args }
 		}]
 	    } else {
 		msg_srvcoro $PSERV [list $cName $cName-proc] "$AxisNames args" [subst {
-		    if { !\[$setup-check] } { return }
-		    if { !\[$cName-check $AxisArgs {*}\$args] } { return }
+
+		    # FB 1049: try to catch programming error of not giving -check procs a 
+		    # return value .  -check procs may error out on their own.
+		    # This replaces:
+		    # if { !\[$setup-check] } { return }
+		    # if { !\[$cName-check $AxisArgs {*}\$args] } { return }
+		    #
+		    set sRetVal \[$setup-check]
+		    if { \$sRetVal eq {} } {
+			error "Programmer error: $setup-check needs return value"
+		    }
+		    if { !\$sRetVal } { return }
+
+		    set aRetVal \[$cName$Axis-check $AxisArgs {*}\$args] 
+		    if { \$aRetVal eq {} } {
+			error "Programmer error: $cName$Axis-check needs return value"
+		    }
+		    if { !\$aRetVal } { return }
+
 		    ::pmac::cs-try $setup $cName { ::$cName $AxisArgs wait {*}\$args }
 		}]
 

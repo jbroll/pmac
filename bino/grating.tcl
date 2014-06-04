@@ -78,7 +78,7 @@
 		    }
 		    default {
 			if { $enga && ( $where eq "hold" || $where eq "select" ) } {
-			    # Arm is in select or hold position
+			    # ArmClear switch is tripped and arm is moving to select or hold position: this move is currently allowed whether pins are locked or unlocked
 			    set pins 1 
 			} else {
 			    set pins [set ::bino::grating${which}${slot}PinsAreUnLocked]

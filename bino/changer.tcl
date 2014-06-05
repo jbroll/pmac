@@ -110,6 +110,7 @@ oo::class create changer {
     # select: stow the currently deployed item and deploy the one in the requested slot
 
     method select  { slot } {
+
 	if { $current eq [lookup-pos $setup [lindex $axes 1] [::lookup $setup [lindex $axes 1] $slot]] } { 
 	    puts "null move to $slot on changer $changer"
 	    return
@@ -118,7 +119,13 @@ oo::class create changer {
 	# general instrument check:
 	if { ![$setup-check] } { return }
 
-	pmac::cs-try $setup $cslist {
+	# FB 1051: put all this in a catch block so can lock pins if anything goes wrong with
+	# the select:
+
+	if { [catch {
+
+	  pmac::cs-try $setup $cslist {
+
 	    my slot    $current
 
 	    my pins	unlock
@@ -147,6 +154,9 @@ oo::class create changer {
 	    my arm	load
 	    my pins	lock
 	    my offline
+	  } } reply] } {
+	    my pins	lock
+	    error "changer select $slot failed: $reply"
 	}
     }
 
@@ -403,11 +413,27 @@ oo::class create changer {
 
 	# DEBUG puts "checkpinunlock: fsense = $fsense, ahomed = $ahomed, aname = $aname"
 
+	# FB 1053: need to know the actual location of the tilt for gratings for the check
+	# below.
+	# 
+        if { ![string compare -nocase -length 7 ${changer} "grating"] } {
+            set isGrating 1
+            upvar ::${setup}::${changer}TiltSlot ElevSlot
+        } else {
+            set isGrating 0
+            upvar ::${setup}::${changer}ElevSlot ElevSlot
+        }
+
 	if { $fsense != 0 } {
 	    # there's a frame in the slot; check if arm is pressed up against it to hold it in
 	    # This is "select" for all 3 changers, and also "hold" for grating (FB 1040)
 	    #
-	    if { $ahomed && $aname != "select" && $aname != "hold" } {
+	    # FB 1053: for the grating make sure we aren't trying to unlock the pins on a 
+	    # different slot from the one the arm is pressed up at; it could have a grating in it
+	    #
+	    if { $isGrating && $ElevSlot != $slotname } {
+	        set ckError "Can't unlock pins with frame in ${slotname} and arm not at ${slotname}."
+	    } elseif { $ahomed && $aname != "select" && $aname != "hold" } {
 	        set ckError "Can't unlock pins with frame in ${slotname}: $changer arm position ($aname) must be select or hold (for grating)."
 	    } 
 	}
@@ -426,7 +452,7 @@ oo::class create changer {
 	    puts "$ckError"
 	    error "$ckError"
    
-	    # BOZO: 1009 error is erroring: 	
+	    # BOZO: debug 1009 by catching when error is erroring: 	
 	    #if { [catch { error "$ckError" } reply] } { puts $reply }
 	}
 

@@ -1,0 +1,88 @@
+
+Starting maskfiltertest for filter ...
+
+maskfiltertest running for simulation.
+
+maskfiltertest found empty slot slot3
+maskfiltertest found loaded slots slot0 and slot1
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino filterElev slot0--expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino filterElev slot0--expect error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino filterElev slot0--for simulation
+
+bino filter-changer current empty--for simulation
+empty
+bino filter-changer select slot4
+
+bino filter-changer select slot2
+
+bino filter-changer select slot11--expect error
+filterElev has no position named slot11
+bino filter-changer select slot0
+
+bino filterElev slot1
+
+bino filter-changer pins unlock 1--expect error
+list element in quotes followed by ":" instead of space
+bino filter-changer pins unlock 2--expect error
+list element in quotes followed by ":" instead of space
+bino filterElev empty
+
+bino filterArm select--expect error
+Cannot move filter arm when pins are locked
+bino filter-changer pins unlock
+
+bino filterArm select--expect move to real slot error
+Cannot move arm with item towards changer when not at a real slot
+bino filterElev empty
+
+bino filterElev slot3
+
+bino filter-changer pins unlock
+
+bino filterArm select
+
+bino filter-changer select slot4--expect pins lock error
+changer select slot4 failed: error moving filterElev slot0 : cannot move filter elevator when pins are unlocked
+bino filter-changer pins lock
+
+bino filter-changer select slot4
+
+bino filter-changer select slot2
+
+bino filter-changer select slot1
+
+bino filter-changer select slot3
+
+bino filter-changer select slot0
+
+bino filter-changer select slot5
+
+bino filter-changer select slot4
+
+bino filter-changer select empty
+
+Done maskfiltertest.

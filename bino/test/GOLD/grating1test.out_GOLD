@@ -1,0 +1,101 @@
+
+Starting grating1test...
+
+grating1test running for simulation.
+
+grating1test found empty slot slot3
+grating1test found loaded slots slot1 and slot2
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino grating1Tilt slot1--expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino grating1Tilt slot1--expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino grating1Tilt slot1--for simulation
+
+bino grating1-changer current empty--for simulation
+empty
+bino grating1-changer select slot4
+
+bino grating1-changer select slot2
+
+bino grating1-changer select slot11--expect nonexistent slot error
+grating1Tilt has no position named slot11
+bino grating1-changer select full slot slot1
+
+bino grating1Tilt full slot slot2
+
+bino grating1-changer pins unlock slot2 1--expect error
+list element in quotes followed by ":" instead of space
+bino grating1-changer pins unlock slot2 2--expect error
+list element in quotes followed by ":" instead of space
+bino grating1Tilt empty
+
+bino grating1Arm select--expect Cannot move arm when at empty error
+grating1: Cannot move arm when at empty with frame on turntable
+bino grating1-changer pins unlock
+
+
+bino grating1Arm select--expect Cannot move arm when at empty error
+grating1: Cannot move arm when at empty with frame on turntable
+bino grating1-changer pins lock
+
+bino grating1Tilt empty
+
+bino grating1Tilt slot3
+
+bino grating1-changer pins unlock for empty slot slot3
+
+bino grating1Arm select
+
+bino grating1-changer pins unlock for full slot slot2: should fail
+list element in quotes followed by ":" instead of space
+bino grating1-changer select slot4 with pins unlocked: should fail because slot3 pins are unlocked.
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 207
+bino grating1-changer pins lock slot1
+
+bino grating1-changer pins lock slot2
+
+bino grating1-changer pins lock slot3
+
+bino grating1-changer pins lock slot4
+
+bino grating1Tilt slot4
+
+bino grating1-changer pins unlock on slot4
+
+bino grating1-changer select slot4: should fail.
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 63
+bino grating1-changer pins lock on slot4
+
+bino grating1-changer select slot2
+
+bino grating1-changer select slot1
+
+bino grating1-changer select slot3
+
+bino grating1-changer select slot4
+
+bino grating1-changer select empty
+
+Done grating1test.

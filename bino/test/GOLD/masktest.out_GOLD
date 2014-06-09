@@ -1,0 +1,96 @@
+
+Starting maskfiltertest for mask ...
+
+maskfiltertest running for simulation.
+
+maskfiltertest found empty slot slot6
+maskfiltertest found loaded slots slot0 and slot1
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino maskElev slot0--expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino maskElev slot0--expect error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino maskElev slot0--for simulation
+
+bino mask-changer current empty--for simulation
+empty
+bino mask-changer select slot4
+
+bino mask-changer select slot2
+
+bino mask-changer select slot11--expect error
+maskElev has no position named slot11
+bino mask-changer select slot0
+
+bino maskElev slot1
+
+bino mask-changer pins unlock 1--expect error
+list element in quotes followed by ":" instead of space
+bino mask-changer pins unlock 2--expect error
+list element in quotes followed by ":" instead of space
+bino maskElev empty
+
+bino maskArm select--expect error
+Cannot move mask arm when pins are locked : 3 : unlocked 0
+bino mask-changer pins unlock
+
+bino maskArm select--expect move to real slot error
+Cannot move arm with item towards changer when not at a real slot
+bino maskElev empty
+
+bino maskElev slot6
+
+bino mask-changer pins unlock
+
+bino maskArm select
+
+bino mask-changer select slot4--expect pins lock error
+changer select slot4 failed: error moving maskElev slot0 : cannot move mask elevator when pins are unlocked
+bino mask-changer pins lock
+
+bino mask-changer select slot4
+
+bino mask-changer select slot6
+
+bino mask-changer select slot2
+
+bino mask-changer select slot9
+
+bino mask-changer select slot1
+
+bino mask-changer select slot3
+
+bino mask-changer select slot7
+
+bino mask-changer select slot0
+
+bino mask-changer select slot5
+
+bino mask-changer select slot4
+
+bino mask-changer select slot8
+
+bino mask-changer select empty
+
+Done maskfiltertest.

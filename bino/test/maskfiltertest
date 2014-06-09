@@ -1,0 +1,286 @@
+#!/bin/sh 
+
+# maskfiltertest: run mask or filter changer through its paces, using "bino" command
+# NOTE: You can watch the action if you have bbx and cartoon up (start bino.go)
+
+# Use select commands with slot number so don't need to know mask or filter names
+# for this test
+
+# BOZO: if want regression log files, run ckmn between commands?
+
+# BOZO: for simulation, save existing {changer}Elev_tag.tab in /data/mmti/etc/bino, ?
+# and copy {changer}Elev_tag.tab_1EMPTYSLOT to /data/mmti/etc/bino
+# This _tag.tab has 1 empty slot
+
+if [ $# != 1 -o "$1" != "mask" -a "$1" != "filter" ] ; then
+    echo "Usage: maskfiltertest mask OR maskfiltertest filter"
+    exit
+fi
+
+# Exit if PMACBINO not up:
+
+msglst PMACBINO > /dev/null 
+if [ $? = 1 ] ; then
+    echo "maskfiltertest error: PMACBINO server not running"
+    exit 1
+fi
+
+changer=$1
+
+if [ "$changer" = "mask" ] ; then
+    changerslots="0 1 2 3 4 5 6 7 8 9"
+    randomslots="6 2 9 1 3 7 0 5 4 8 empty"
+else
+    changerslots="0 1 2 3 4 5"
+    randomslots="2 1 3 0 5 4 empty"
+fi
+
+echo ""
+echo "Starting maskfiltertest for $changer ..."
+echo ""
+
+simulating=0
+if [ $Location = "cf" ] ; then
+    echo "maskfiltertest running for simulation."
+    simulating=1
+else
+    echo "maskfiltertest running on hardware"
+fi
+
+echo ""
+
+# Exit if no /data/mmti/etc/bino/*Elev_tag.tab
+
+tagFile=/data/mmti/etc/bino/${changer}Elev_tag.tab
+
+if [ ! -f $tagFile ] ; then
+    echo "maskfiltertest error: $tagFile does not exist"
+    exit 1
+fi
+
+# Identify one empty and two loaded slots:
+# Empty slots are not included in ${changer}Elev_tag.tab
+#
+emptySlot=""
+fullSlot1=""
+fullSlot2=""
+
+for slot in ${changerslots} ; do 
+
+    slotInTable=`column -b Axis < $tagFile | grep slot${slot}`
+
+    if [ "$slotInTable" = "" ] ; then
+	if [ "$emptySlot" = "" ] ; then
+	    #We are at the first empty slot
+	    emptySlot="slot${slot}"
+	fi
+	if [ "$fullSlot1" = "" -o "$fullslot2" = "" ] ; then
+	    # Keep going until we find two full slots or hit the end
+	    continue	
+	else
+	    break
+	fi
+    else
+	if [ "$fullSlot1" = "" ] ; then
+	    #We are at a loaded slot
+	    fullSlot1="slot${slot}"
+	elif [ "$fullSlot2" = "" ] ; then
+	    #We are at another loaded slot
+	    fullSlot2="slot${slot}"
+	fi
+	if [ "$emptySlot" = "" -o "$fullslot2" = "" ] ; then
+	    # Keep going until we find an empty slot or hit the end
+	    continue	
+	else
+	    break
+	fi
+    fi	
+done
+
+if [ "$emptySlot" = "" ] ; then
+    echo "maskfiltertest error: requires at least one empty slot"
+    exit 1
+fi
+
+if [ "$fullSlot1" = "" -o $fullSlot2 = "" ] ; then
+    echo "maskfiltertest error: requires at least two loaded slots"
+    exit 1
+fi
+
+echo "maskfiltertest found empty slot $emptySlot"
+echo "maskfiltertest found loaded slots $fullSlot1 and $fullSlot2"
+
+# Set Safe2Move to 1 for EStop testing:
+ 
+echo "msgset PMACBINO Safe2Move 1"
+msgset PMACBINO Safe2Move 1 
+
+# Try moving with EStop set to 1:
+
+echo "msgset PMACBINO EStop 1"
+msgset PMACBINO EStop 1 
+
+echo ""
+echo PMACBINO EStop now: `msgget PMACBINO EStop`
+echo ""
+
+echo "bino ${changer}Elev slot0--expect EStop error"
+bino ${changer}Elev slot0
+
+# Now set EStop to 0 so we can operate:
+
+echo "msgset PMACBINO EStop 0"
+msgset PMACBINO EStop 0 
+
+echo ""
+echo PMACBINO EStop now: `msgget PMACBINO EStop`
+echo ""
+
+# Try unsetting Safe2Move:
+#
+echo "msgset PMACBINO Safe2Move 0"
+msgset PMACBINO Safe2Move 0 
+
+echo ""
+echo PMACBINO Safe2Move now: `msgget PMACBINO Safe2Move`
+echo ""
+
+echo "bino ${changer}Elev slot0--expect error"
+bino ${changer}Elev slot0
+
+# Now set Safe2Move to 1 so we can operate:
+#
+echo "msgset PMACBINO Safe2Move 1"
+msgset PMACBINO Safe2Move 1 
+
+echo ""
+echo PMACBINO Safe2Move now: `msgget PMACBINO Safe2Move`
+echo ""
+
+if [ $simulating -eq 1 ] ; then
+    # This initializes the changer elevator, which doesn't happen
+    # correctly on the simulator, because the position is not 0.0
+    # Note, however, that this does not set Current or Selected, 
+    # unlike the "Go" command in bbx.
+    #
+    echo "bino ${changer}Elev slot0--for simulation"
+    bino ${changer}Elev slot0
+
+    # set current to empty at startup on simulator only
+    #
+    echo "bino ${changer}-changer current empty--for simulation"
+    bino ${changer}-changer current empty
+fi
+
+# Do a couple of random selects, may or may not be empty:
+#
+echo "bino ${changer}-changer select slot4"
+bino ${changer}-changer select slot4
+
+echo "bino ${changer}-changer select slot2"
+bino ${changer}-changer select slot1
+
+# Try a select on a non-existent slot (expect error)
+#
+echo "bino ${changer}-changer select slot11--expect error"
+bino ${changer}-changer select slot11
+
+# Now select a changer from a non-empty slot:
+#
+echo "bino ${changer}-changer select $fullSlot1"
+bino ${changer}-changer select $fullSlot1 
+ 
+# Go to another non-empty slot 
+#
+echo "bino ${changer}Elev $fullSlot2"
+bino ${changer}Elev $fullSlot2 
+
+# And try to bring the arm toward the slot; first unlock the pins:
+# This should fail because there's an item in the slot
+#
+echo "bino ${changer}-changer pins unlock 1--expect error"
+bino ${changer}-changer pins unlock
+
+# Try twice to unlock, just in case:
+#
+echo "bino ${changer}-changer pins unlock 2--expect error"
+bino ${changer}-changer pins unlock
+
+# pins are still locked; move elevator to empty pos
+#
+echo "bino ${changer}Elev empty"
+bino ${changer}Elev empty
+
+# Try to move arm w/o unlocking pins:
+# Should give cannot move changer arm when pins are locked : 3 : unlocked 0
+#
+echo "bino ${changer}Arm select--expect error"
+bino ${changer}Arm select
+
+# Unlock the pins:
+#
+echo "bino ${changer}-changer pins unlock"
+bino ${changer}-changer pins unlock
+
+# Try to move toward empty slot (arm is still holding an item )
+# Should give Cannot move towards elevator when not at a real slot
+#
+echo "bino ${changer}Arm select--expect move to real slot error"
+bino ${changer}Arm select
+
+
+# OK, now try to stow the deployed item in a different slot from where it was taken from:
+
+# Move elevator to empty position:
+#
+echo "bino ${changer}Elev empty"
+bino ${changer}Elev empty
+
+# Move elevator to slot which is empty 
+#
+echo "bino ${changer}Elev $emptySlot"
+bino ${changer}Elev $emptySlot 
+
+# Unlock the pins:
+#
+echo "bino ${changer}-changer pins unlock"
+bino ${changer}-changer pins unlock
+
+# Move arm to select:
+#
+echo "bino ${changer}Arm select"
+bino ${changer}Arm select
+
+# And do another exchange from here without locking pins:
+#
+echo "bino ${changer}-changer select slot4--expect pins lock error"
+bino ${changer}-changer select slot4 
+ 
+# Lock the pins:
+#
+echo "bino ${changer}-changer pins lock"
+bino ${changer}-changer pins lock
+
+# And do another exchange now that pins are locked: should work
+#
+echo "bino ${changer}-changer select slot4"
+bino ${changer}-changer select slot4 
+
+# And do a select for every slot including the empty position:
+# Do empty pos last so we can finish with no item on the focal surface
+
+for slot in ${randomslots} ; do 
+
+    if [ $slot == "empty" ] ; then
+        slotnum=$slot
+    else
+        slotnum=slot${slot}
+    fi
+
+    echo "bino ${changer}-changer select $slotnum"
+    bino ${changer}-changer select $slotnum 
+done
+
+# Done
+echo "Done maskfiltertest."
+

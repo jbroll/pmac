@@ -308,9 +308,15 @@ for slot in 2 1 3 4 empty ; do
     echo "bino grating${N}-changer select $slotnum"
     bino grating${N}-changer select $slotnum 
 done
+
+# Tests FB 1050 fix:
+#
+    echo "cat /data/mmti/etc/bino/grating${N}.current:"
+    echo ""
+    cat /data/mmti/etc/bino/grating${N}.current
+
     echo "Done grating${N} test."
 done
 
-# Done
 echo "Done gratingtest."
 

@@ -85,4 +85,7 @@ bino filter-changer select slot4
 
 bino filter-changer select empty
 
+cat /data/mmti/etc/bino/filter.current:
+
+current empty
 Done maskfiltertest.

@@ -281,6 +281,11 @@ for slot in ${randomslots} ; do
     bino ${changer}-changer select $slotnum 
 done
 
-# Done
+# Tests FB 1050 fix:
+#
+echo "cat /data/mmti/etc/bino/${changer}.current:"
+echo ""
+cat /data/mmti/etc/bino/${changer}.current
+
 echo "Done maskfiltertest."
 

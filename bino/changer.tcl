@@ -8,12 +8,13 @@
 
 package require TclOO
 
+source /data/mmti/src/mmtitcl/unix.tcl
 
 oo::class create changer {
 	variable dash setup     cslist    prefix	  	\
 		 current   changer   command   stateFile 	\
 		 hold	  null 					\
-		 state axes pins subpins 
+		 state axes pins subpins cdict
 
     constructor { setupName changerName stateName args } {
 	    array set options {
@@ -161,19 +162,51 @@ oo::class create changer {
     }
 
     method save-state { } {
-	starbase_hdrset state current $current
+	# FB 1050: update the dict with the new current variable
+	# and write the whole dict out to the stateFile
+	#
+	try {
+	    # Set any other values here in the dict, if added in future
+	    #
+	    dict set cdict current "$current"
 
-	starbase_write state $stateFile
+	    set redirect ">"   ;# overwrite the existing stateFile with the first write
+
+	    foreach key [dict keys $cdict] {
+		set dictval [dict get $cdict $key]
+		echo "$key $dictval" $redirect $stateFile
+	    	set redirect ">>"    ;# so we can append the remaining pairs to the file
+	    }
+	} on error message {
+	    error "error writing to $stateFile: $message"
+	}
     }
 
     method read-state { } {
 
 	try {
-	    starbase_read  state $stateFile
+	    # FB 1050: read in stateFile and put the contents in dict cdict.
+	    # Member cdict is dict for any changer-related name/variable info pairs, 
+	    # stored in $stateFile
 
-	    set current [starbase_hdrget state current]
+	    if { [file exists $stateFile] && [file size $stateFile] > 0 } {
+		set dictvals [cat $stateFile]
+		set cdict [dict create {*}$dictvals]
+	 	set key "current"
+		if { [dict exists $cdict $key] } {
+	            set current [dict get $cdict $key]
+		} else {
+		    # stateFile does not contain a current value; write warning to log 
+		    puts "changer read-state Warning: $stateFile contains no value for current"
+	            set current empty
+		}
+	    } else {
+		puts "changer read-state Warning: No $stateFile found or 0-length"
+		set current empty
+	    }
 	    set ::${setup}::$command $current
 	} on error message {
+	    puts "changer read-state Error: $message"
 	    set ::${setup}::$command empty
 	}
     } 

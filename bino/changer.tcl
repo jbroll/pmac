@@ -371,6 +371,9 @@ oo::class create changer {
 
 	set fp [open /data/mmti/etc/$setup/${axis}_tag.tab w]
 
+	set namesWritten {}		;# FB 1026
+	set slotsWritten {}		;# FB 1026
+
 	puts $fp "NAME	Axis"
 	puts $fp "----	----"
 	for { set i 1 } { $i <= $n } { incr i } {
@@ -381,10 +384,23 @@ oo::class create changer {
 		set name [set ::${setup}::${axis}Name$i]
 		set slot [::lookup $setup $axis $name F 1 0]
 
+		# FB 1026: check for duplicates: neither a name nor a slot should
+		# appear more than once in _tag.tab.
+		#
+                if { $name eq $slot } {
+                    error "changer write-tags: $name maps to itself"
+                }
+
+		if { [lsearch $namesWritten $name] > -1 || [lsearch $slotsWritten $slot] > -1 } {
+		    error "changer write-tags found duplicate $name $slot"
+		}
+
 		# No need to write out empty to the tag file, since it is not a real slot
 		#
 		if { $name ne "empty" } {
 		    puts $fp "$name	$slot"
+		    lappend namesWritten $name
+		    lappend slotsWritten $name
 	        }
 	    }
 	}

@@ -22,24 +22,48 @@ proc ::lookupTable { setup axis { Init 0 } { glob * } } {
 	    set hasbase 1
 	}
 
-	puts "Read $table"
+	puts "lookupTable Read $table"
 
 	lappend ::${setup}::${axis}(Timestamps) $table [file mtime $table]
 
+        set namesRead {}            ;# FB 1026
+        set valsRead {}             ;# FB 1026
+
 	starbase_foreachrow T {
-	    if { [starbase_get T $row 1] eq [starbase_get T $row 2] } {
-		error "lookupTable: $table : line $row : [starbase_get T $row 1] maps to itself"
+	    set name [starbase_get T $row 1]
+	    set val [starbase_get T $row 2]
+
+	    if { $name eq $val } {
+		error "lookupTable: $table : line $row : $name maps to itself"
 	    }
 
-	    set name [starbase_get T $row 1]
 	    if { [string index $name 0] eq "." } {
 		set nick [string range $name 1 end]
 	    } else {
 		set nick $name
 	    }
-	    
-	    set ::${setup}::${axis}(F,$nick) [starbase_get T $row 2]
-	    set ::${setup}::${axis}(R,[starbase_get T $row 2]) $nick
+	   
+            # FB 1026: check for duplicates: neither a name nor a value should
+            # appear more than once in a .tab.
+            #
+            if { [lsearch $namesRead $nick] > -1 } {
+		error "lookupTable: $table : line $row : duplicate name $nick"
+            }
+
+	    # Duplicate values are used in some *ref.tab and it is reasonable that
+	    # there could be multiple names for the same axis position
+	    #
+	    if { [file tail $table] ne "${axis}_ref.tab" } {
+              if { [lsearch $valsRead $val] > -1 } {
+		error "lookupTable: $table : line $row : duplicate value $val"
+              }
+	    }
+
+	    set ::${setup}::${axis}(F,$nick) $val
+	    set ::${setup}::${axis}(R,$val) $nick
+
+            lappend namesRead $nick
+            lappend valsRead $val
 
 	    if { $base } {
 		lappend ::${setup}::${axis}(Names) [list [starbase_get T $row 1] [starbase_get T $row 2]]

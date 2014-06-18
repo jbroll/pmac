@@ -307,16 +307,13 @@ proc ::pmac::simulate { setup } {
 	    after 250 "::${cs}${axis}SetBrake [set ::${setup}::${cs}${axis}BrakeHeldState]"
 	}
 	proc ::pmac::sim-abort { setup cs args } {
-puts stderr "Abort $cs"
 
 	    foreach axis [preprocess::${cs}Axes] {
 		set ::${setup}::${cs}${axis}OLop    0
 
 		if { [set ::${setup}::${cs}Running] } {
-puts stderr "set ::${setup}::${cs}${axis}Running 0"
 		    set ::${setup}::${cs}Running 0
 
-puts stderr "::pmac::sim-servo $setup $cs $axis"
 		    ::pmac::sim-servo $setup $cs $axis
 		}
 	    }

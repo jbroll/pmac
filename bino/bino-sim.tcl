@@ -31,9 +31,9 @@ set ::bino::guide1FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 UL
 set ::bino::guide2FocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 set ::bino::guideSFocusLimits(Names)      { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
 
-set ::bino::wfsXLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::wfsYLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
-set ::bino::wfsFocusLimits(Names)         { MLimBit -1 PLimBit 300 HLimBit 10 ULimBit 280 }
+set ::bino::wfsXLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 0 ULimBit 100 }
+set ::bino::wfsYLimits(Names)             { MLimBit -1 PLimBit 300 HLimBit 0 ULimBit 100 }
+set ::bino::wfsFocusLimits(Names)         { MLimBit -1 PLimBit 300 HLimBit 0 ULimBit 100 }
 
 
 proc ::bino::sim-setall { g name indx op } {
@@ -260,7 +260,7 @@ proc ::bino::sim-setup {} {
     set ::bino::grating2FrameDeployed 	0
     set ::bino::maskFrameDeployed 	0
     set ::bino::filterFrameDeployed 	0
-    set ::bino::Safe2Move 		0
+    set ::bino::Safe2Move 		1
     set ::bino::EncoderOK 		1
 
     # Added for FB 1004 to make EStop work properly in simulator 

@@ -21,8 +21,8 @@ namespace eval pmac {
     proc abort { cs } {
 	pmac:command $::PMAC "&[preprocess::${cs}CSNumber]A"
 	
-	catch { rename [set ::${cs}Handler] {} }
-	set ::${cs}Handler {}
+	#catch { rename [set ::${cs}Handler] {} }
+	#set ::${cs}Handler {}
     }
 
     proc update { setup List Scan after } {
@@ -216,7 +216,6 @@ namespace eval pmac {
 	    uplevel $code
 	} on error message {
 	    puts "Error in :$code: $message"
-	    puts $::errorInfo
 	    error $message
 	} finally {
 	    cs-offline $setup {*}$cslist

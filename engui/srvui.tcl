@@ -7,10 +7,12 @@ set srvop restart
 set inst $::env(inst)
 set srvlog $::env(SRVPIDNLOG)/log
 
+set Hint NeedHint
+
 # proc msg_stat is from msgstat.tcl and includes button definition and color mappings for Up/Down/Hung server
 # statuses
 
-# BOZO: what is hint in these procs and what to do with it?
+# BOZO: how to integrate the hint?
 
 proc server { w srv hint } {
         return [list \
@@ -22,8 +24,8 @@ proc server { w srv hint } {
 
 proc gui { w gui hint } {
         return  [list \
-            [button $w-gui -text $gui -command "srvinit $gui \$srvop" -anchor w -justify l]         \
-            [button $w-log -text Log  -command "showlog .log$gui $::srvlog/$::inst/$gui.log" ]]
+            [button $w-gui -text $gui -command "srvinit ${gui}${::inst} \$srvop" -anchor w -justify l]         \
+            [button $w-log -text Log  -command "showlog .log${gui}${::inst} $::srvlog/$::inst/${gui}${::inst}.log" ]]
 }
 
 layout.define srvinit-ui {} {
@@ -37,16 +39,16 @@ layout.define srvinit-ui {} {
 
                 & @ Servers
 		& server pmacbino    	{ Binospec motion control server }
-		#& server gdrbino     	{ Binospec guide server }
-		#& server flxbino     	{ Binospec flexure control server }
-
-		#& server ccdcambino  	{ Binospec science/flexure image server }
-
-		#& server gdrcam1bino 	{ Binospec guide camera 1 image server }
-		#& server gdrcam2bino 	{ Binospec guide camera 2 image server }
-		#& server gdrcamSbino 	{ Binospec single object guider camera image server }
 		& server powsbino 	{ Binospec power server }
 		& server ampsbino 	{ Binospec AccNet amp monitor server }
+		& server gdrbino     	{ Binospec guide server }
+		& server flxbino     	{ Binospec flexure control server }
+
+		& server ccdcambino  	{ Binospec science/flexure image server }
+
+		& server gdrcam1bino 	{ Binospec guide camera 1 image server }
+		& server gdrcam2bino 	{ Binospec guide camera 2 image server }
+		& server gdrcamSbino 	{ Binospec single object guider camera image server }
 		& server uucaservbino 	{ Binospec Upper Unit Calibration Assembly server }
 	& @ {}
 #		& server telserver 	{ Telescope server }
@@ -59,19 +61,20 @@ layout.define srvinit-ui {} {
                 -sticky news
 
                 & @ Interfaces
-		& gui bobservebino	{ Binospec main interface }
-		& gui paddlebino	{ Telescope control and status interface }
-
-		& gui ds9bino   	{ Science image display }
-		& gui ds9gdrbino    	{ Guide camera image display }
-		& gui ds9flxbino    	{ Flexure control image display }
-		& gui cartoonbino 	{ Binospec engineering cartoon display }
-		& gui uucaguibino	{ Binospec Upper Unit Calibration Assembly display }
+		& gui bobserve	{ Binospec main interface }
+		& gui paddle++	{ Telescope control and status interface }
+		& gui ds9   	{ Science image display }
+		& gui ds9flx    	{ Flexure control image display }
+		& gui ds9gdr    	{ Guide camera image display }
+		& gui ds9wfs    	{ WFS camera image display }
+		& gui cartoon 	{ Binospec engineering cartoon display }
+		& gui uucagui	{ Binospec Upper Unit Calibration Assembly display }
 	   }
         & @ { }
-        & x @ .hint Hint -width 40
+        & x @ .hint "$::Hint" -width 40
 
 }
+#        & x @ .hint Hint -width 40
 
 proc showlog { w filename } {
     if { [winfo exists $w] } {

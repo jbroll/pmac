@@ -41,6 +41,8 @@ set incand 0
 set penray 0
 set henear 0
 
+# lamps proc is called when any UUCA lamp conrol variable changes.
+#
 proc lamps { args } {
     set ::lamps  {} 
 
@@ -137,16 +139,24 @@ namespace eval bino {
 	}
     }
 
+
     $bino csys 0 70 page {
 
 	# -200 was -150
 	grating 1 -100 -200 -1 -1
 	grating 2  100 -200  1 -1
 
+	# This triangle is the beam from the ball to the 
+	# UUCA stage screen.	
+	# 
 	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
 
 	csys UUCABINO:stageAxisActual,0 0 calstage-x {
 	    csys 0 UUCABINO:stageAxisActual,0 calstage-y {
+
+		# This triangle is the beam frm the UUCA stage screen to
+		# the focal surface
+		#
 		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:shutter@BeamColor,
 	    }
 	    rect  225 326 450 450 -fill grey85      -rot 45
@@ -166,13 +176,17 @@ namespace eval bino {
 	}
 
 
-	#stack   filter  4 0  90 -1 1 19.5
+	#stack  filter  4 0  90 -1 1 19.5
 	stack   filter  7 0   92  1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
 	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 
+	# This oval is the integrating sphere "ball"
+	#
 	oval -175 225 75 75 -fill :lamps, -outline :lamps%BallColors, {
+	    # Lamp names are invisible until lamp comes on (fill color == {})
+	    #
 	    text 0 -20 Incand -fill :incand@TextColor,
 	    text 0   0 HeNeAr -fill :henear@TextColor,
 	    text 0  20 Penray -fill :penray@TextColor,
@@ -285,5 +299,8 @@ namespace eval bino {
 
     }
 }
+
+#set henear on
+
 trace add variable stageAxisActual write lamps
 

@@ -21,6 +21,9 @@
 		    -fill grey80 -outline $::s:${name}ElevOLop@ActiveColors,black {
 		text -55 0 slot$i -anchor [expr { $sx < 1 ? "e" : "w" }] -fill blue }
 
+	    # Save the ids and y-posiitons of the mask name rectangles so that they can be
+	    # moved back and forth to the maskArmCS.
+	    #
 	    set ::${name}(slot$i,y) [expr [expr $i+1]*$spacing]
 	    set ::${name}(slot$i) [rect -170   [expr [expr $i+1]*$spacing] 120  15		\
 		    -fill grey -outline $::s:${name}ElevOLop@ActiveColors,black {

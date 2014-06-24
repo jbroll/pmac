@@ -35,7 +35,7 @@ msg_client PMACBINO
 
 proc grarm-scale { x } { return [expr { $x*.21 - 50 }] }
 proc ftarm-scale { x } { return [expr { $x*.45 - 0 }] }
-proc mkarm-scale { x } { return [expr { $x*.45 - 0 }] }
+proc mkarm-scale { x } { return [expr { $x*.38 - 0 }] }
 
 set incand 0
 set penray 0
@@ -137,7 +137,7 @@ namespace eval bino {
 	}
     }
 
-    $bino csys 0 0 page {
+    $bino csys 0 70 page {
 
 	# -200 was -150
 	grating 1 -100 -200 -1 -1
@@ -157,18 +157,17 @@ namespace eval bino {
 	# and lower by about one slot space to accommodate displaying empty position:
 	# (previous: stack   mask   11 0 110  1 -1 19.5)
 	#
-	stack   mask   11 0 92  1 -1 19.5
-	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
-	    # Also lower the oval representing the arm by 1 slot space (-20 instead of 0):
-	    #
-	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 -20   10 10 -fill pink -scale { -1 1 }]
+	stack   mask   11 0 95 -1 -1 19.5
+
+	# lower the oval representing the arm by 1 slot space (-20 instead of 0)
+	#
+	csys 50 -20 maskArmCS -scale { -1 1 } -in mask {
+	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
 	}
 
 
-
-
 	#stack   filter  4 0  90 -1 1 19.5
-	stack   filter  7 0  -20 -1 1 19.5
+	stack   filter  7 0   92  1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
 	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
@@ -179,17 +178,14 @@ namespace eval bino {
 	    text 0  20 Penray -fill :penray@TextColor,
 	}
 
-	# -170 was -150	
 	canv -50 -170 200 125 shutter1 { shutter 1 0 0 1 1 }
 	canv  50 -170 200 125 shutter2 { shutter 2 0 0 1 1 }
 
 
-
-if { 1 } {
 	csys 0 0 focalplane {
 	    rect 0 0 200 210   -fill {} -outline black
 
-	    poly 0 0 $ledStalk -scale 1 -fill green
+	    poly 0 0 $ledStalk -scale { -1 1 } -fill green
 
 	    rect PMACBINO:wfsXPos,0 PMACBINO:wfsYPos,-50 25 25 -fill {} -outline black {
 		text 0 0 WFS     -fill black
@@ -198,7 +194,6 @@ if { 1 } {
 #	    text 0 50 SOG      -fill black
 #	    rect 0 50 25 25    -fill {} -outline black
         }
-}
 
 	# Guider 1
 	#

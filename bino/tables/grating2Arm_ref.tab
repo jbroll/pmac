@@ -1,8 +1,10 @@
 select	497.5
 hold	499.1
+#select	506.0
+#hold	505.0
 
 NAME	Axis
 ----	-----
 load	0.00
-select	506.0
-hold	505.0
+select	500.0
+hold	501.0

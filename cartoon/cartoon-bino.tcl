@@ -35,30 +35,34 @@ msg_client PMACBINO
 
 proc grarm-scale { x } { return [expr { $x*.21 - 50 }] }
 proc ftarm-scale { x } { return [expr { $x*.45 - 0 }] }
-proc mkarm-scale { x } { return [expr { $x*.45 - 0 }] }
+proc mkarm-scale { x } { return [expr { $x*.38 - 0 }] }
 
 set incand 0
 set penray 0
 set henear 0
 
-proc lamps { args } {
+# updateLamps proc is called when any UUCA lamp conrol variable changes.
+#
+proc updateLamps { args } {
     set ::lamps  {} 
 
     catch { if { $::incand } { set ::lamps yellow } }
     catch { if { $::penray } { set ::lamps pink   } }
     catch { if { $::henear } { set ::lamps orange } }
 
-    set ::BeamColor [list {} $::lamps ]
+    set ::BeamColor [list {} $::lamps]
 
-    if { $::stageAxisActual < 149.0 } {
+    # Make the screen dissapear when lamps are off and it is "out of the way".
+    #
+    if { $::screenAxisActual < 174.0 } {
 	array set  ::MirrColors { grey85 red {} red yellow red   pink red   orange red   default {} }
     } else {
-	array set  ::MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
+	array set  ::MirrColors { grey85 {}  {} {} yellow red   pink red   orange red   default {} }
     }
 }
 
 set TextColor { {} black }
-set BeamColor { {} Red }
+set BeamColor { {} Black }
 array set  BallColors { grey85 {} {} {} yellow black pink black orange black default {} }
 array set  MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
 
@@ -137,17 +141,25 @@ namespace eval bino {
 	}
     }
 
-    $bino csys 0 0 page {
+
+    $bino csys 0 70 page {
 
 	# -200 was -150
 	grating 1 -100 -200 -1 -1
 	grating 2  100 -200  1 -1
 
-	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
+	# This triangle is the beam from the ball to the 
+	# UUCA screen.	
+	# 
+	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:ShutOpen@BeamColor,
 
-	csys UUCABINO:stageAxisActual,0 0 calstage-x {
-	    csys 0 UUCABINO:stageAxisActual,0 calstage-y {
-		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:shutter@BeamColor,
+	csys UUCABINO:screenAxisActual,0 0 calstage-x {
+	    csys 0 UUCABINO:screenAxisActual,0 calstage-y {
+
+		# This triangle is the beam frm the UUCA screen to
+		# the focal surface
+		#
+		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:ShutOpen@BeamColor,
 	    }
 	    rect  225 326 450 450 -fill grey85      -rot 45
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
@@ -157,39 +169,39 @@ namespace eval bino {
 	# and lower by about one slot space to accommodate displaying empty position:
 	# (previous: stack   mask   11 0 110  1 -1 19.5)
 	#
-	stack   mask   11 0 92  1 -1 19.5
-	csys 50  0 maskArmCS -scale { -1 1 } -in mask {
-	    # Also lower the oval representing the arm by 1 slot space (-20 instead of 0):
-	    #
-	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 -20   10 10 -fill pink -scale { -1 1 }]
+	stack   mask   11 0 95 -1 -1 19.5
+
+	# lower the oval representing the arm by 1 slot space (-20 instead of 0)
+	#
+	csys 50 -20 maskArmCS -scale { -1 1 } -in mask {
+	    set maskArm    [oval PMACBINO:maskArmActual!mkarm-scale,0 0   10 10 -fill pink -scale { -1 1 }]
 	}
 
 
-
-
-	#stack   filter  4 0  90 -1 1 19.5
-	stack   filter  7 0  -20 -1 1 19.5
+	#stack  filter  4 0  90 -1 1 19.5
+	stack   filter  7 0   92  1 1 19.5
 	csys 50  0 filterArmCS -scale { -1 1 } -in filter {
 	    set filterArm [oval PMACBINO:filterArmActual!ftarm-scale,0 0 10 10 -fill pink -scale { -1 1 }]
 	}
 
+	# This oval is the integrating sphere "ball"
+	#
 	oval -175 225 75 75 -fill :lamps, -outline :lamps%BallColors, {
+	    # Lamp names are invisible until lamp comes on (fill color == {})
+	    #
 	    text 0 -20 Incand -fill :incand@TextColor,
 	    text 0   0 HeNeAr -fill :henear@TextColor,
 	    text 0  20 Penray -fill :penray@TextColor,
 	}
 
-	# -170 was -150	
 	canv -50 -170 200 125 shutter1 { shutter 1 0 0 1 1 }
 	canv  50 -170 200 125 shutter2 { shutter 2 0 0 1 1 }
 
 
-
-if { 1 } {
 	csys 0 0 focalplane {
 	    rect 0 0 200 210   -fill {} -outline black
 
-	    poly 0 0 $ledStalk -scale 1 -fill green
+	    poly 0 0 $ledStalk -scale { -1 1 } -fill green
 
 	    rect PMACBINO:wfsXPos,0 PMACBINO:wfsYPos,-50 25 25 -fill {} -outline black {
 		text 0 0 WFS     -fill black
@@ -198,7 +210,6 @@ if { 1 } {
 #	    text 0 50 SOG      -fill black
 #	    rect 0 50 25 25    -fill {} -outline black
         }
-}
 
 	# Guider 1
 	#
@@ -284,11 +295,14 @@ if { 1 } {
 	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1  50 95 "
 	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2  50 95 "
 
-	msg_subscribe UUCABINO henear          henear lamps
-	msg_subscribe UUCABINO penray          penray lamps
-	msg_subscribe UUCABINO incand          incand lamps
+	msg_subscribe UUCABINO henear          henear updateLamps
+	msg_subscribe UUCABINO penray          penray updateLamps
+	msg_subscribe UUCABINO LVPower         incand updateLamps
 
     }
 }
-trace add variable stageAxisActual write lamps
+
+#set henear on
+
+trace add variable screenAxisActual write updateLamps
 

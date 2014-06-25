@@ -32,7 +32,12 @@
     #
     method echo { value data } { return $value }
     method xxec { value data } { return [{*}${data} $value] }
-    method indx { value data } { return [lindex [set ::${data}] $value] }
+    method indx { value data } { 
+	if { $value eq {} } { set value 0 }
+	if { ![string is integer $value] } { set value [expr { $value ? 1 : 0 }] }
+
+	return [lindex [set ::${data}] $value]
+    }
     method hash { value data } { 
 	try { set reply [set ::${data}($value)] 
 	} on error message {

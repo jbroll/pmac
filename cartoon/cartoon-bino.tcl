@@ -41,26 +41,28 @@ set incand 0
 set penray 0
 set henear 0
 
-# lamps proc is called when any UUCA lamp conrol variable changes.
+# updateLamps proc is called when any UUCA lamp conrol variable changes.
 #
-proc lamps { args } {
+proc updateLamps { args } {
     set ::lamps  {} 
 
     catch { if { $::incand } { set ::lamps yellow } }
     catch { if { $::penray } { set ::lamps pink   } }
     catch { if { $::henear } { set ::lamps orange } }
 
-    set ::BeamColor [list {} $::lamps ]
+    set ::BeamColor [list {} $::lamps]
 
-    if { $::stageAxisActual < 149.0 } {
+    # Make the screen dissapear when lamps are off and it is "out of the way".
+    #
+    if { $::screenAxisActual < 174.0 } {
 	array set  ::MirrColors { grey85 red {} red yellow red   pink red   orange red   default {} }
     } else {
-	array set  ::MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
+	array set  ::MirrColors { grey85 {}  {} {} yellow red   pink red   orange red   default {} }
     }
 }
 
 set TextColor { {} black }
-set BeamColor { {} Red }
+set BeamColor { {} Black }
 array set  BallColors { grey85 {} {} {} yellow black pink black orange black default {} }
 array set  MirrColors { grey85 {} {} {} yellow red   pink red   orange red   default {} }
 
@@ -147,17 +149,17 @@ namespace eval bino {
 	grating 2  100 -200  1 -1
 
 	# This triangle is the beam from the ball to the 
-	# UUCA stage screen.	
+	# UUCA screen.	
 	# 
-	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:shutter@BeamColor,
+	ngon   50 225 75 400 -fill green -sides 3 -rot  90 -fill UUCABINO:ShutOpen@BeamColor,
 
-	csys UUCABINO:stageAxisActual,0 0 calstage-x {
-	    csys 0 UUCABINO:stageAxisActual,0 calstage-y {
+	csys UUCABINO:screenAxisActual,0 0 calstage-x {
+	    csys 0 UUCABINO:screenAxisActual,0 calstage-y {
 
-		# This triangle is the beam frm the UUCA stage screen to
+		# This triangle is the beam frm the UUCA screen to
 		# the focal surface
 		#
-		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:shutter@BeamColor,
+		ngon    0 50 150 800 -fill green -sides 3 -rot 180 -fill UUCABINO:ShutOpen@BeamColor,
 	    }
 	    rect  225 326 450 450 -fill grey85      -rot 45
 	    rect   10 215 150  10 -fill :lamps%MirrColors,red -rot 45
@@ -293,14 +295,14 @@ namespace eval bino {
 	msg_subscribe PMACBINO grating1Selected grating1Selected "[namespace current]::itemSelected grating1  50 95 "
 	msg_subscribe PMACBINO grating2Selected grating2Selected "[namespace current]::itemSelected grating2  50 95 "
 
-	msg_subscribe UUCABINO henear          henear lamps
-	msg_subscribe UUCABINO penray          penray lamps
-	msg_subscribe UUCABINO incand          incand lamps
+	msg_subscribe UUCABINO henear          henear updateLamps
+	msg_subscribe UUCABINO penray          penray updateLamps
+	msg_subscribe UUCABINO LVPower         incand updateLamps
 
     }
 }
 
 #set henear on
 
-trace add variable stageAxisActual write lamps
+trace add variable screenAxisActual write updateLamps
 

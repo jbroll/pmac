@@ -126,22 +126,23 @@ proc check-frame-and-deployed { setup changer arm select args } {
 
     # DEBUG puts "bino-sim CFAD 1:  changer = $changer, slot = $slot, ${select}Name = $itemName, ${changer}Selected = $selName, ${arm}Load = $aLoad"
 
-    # Remove "$itemName ne open" as criteria for setting FrameSense; empty frames used for imaging
-    # will have names beginning with "open".
+    # FB 1062: "open" is the changer position formerly known as "empty"; that is, the position where
+    # an item cannot be loaded but the arm can enter.  A special frame will not be needed for
+    # imaging.
     #
     # ${item}Name != ${changer}Selected means the elevator position is not at the slot from which
     # the current item is deployed. If they are the same, that means FrameSense would be 0 because
     # that item has been withdrawn from the slot. 
     # 
-    # For mask and filter, having the elevator at the empty position automatically means FrameSense = 0.
+    # For mask and filter, having the elevator at the open position automatically means FrameSense = 0.
     # But for the gratings, each slot has its own FrameSense--so the grating tilt can be pointing to
-    # empty, and none to all 4 of the other FrameSense's could be true.
+    # open, and none to all 4 of the other FrameSense's could be true.
     #
-    if { $slot ne "empty" } {
+    if { $slot ne "open" } {
        set ::${setup}::${changer}${slot}FrameSense                        \
            [expr { $itemName ne $selName	\
 	   && $itemName ne {}                              	\
-           && ($isGrating || (!$isGrating && $itemName ne "empty"))                            \
+           && ($isGrating || (!$isGrating && $itemName ne "open"))                            \
            && [string range $itemName 0 3] ne "slot" }]
     }
 
@@ -171,7 +172,7 @@ proc ::bino::sim-post {} {
 
 	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
 
-	# See if slot # is in list of TiltNames--means it is initially an empty slot, so 
+	# See if slot # is in list of TiltNames--means it is initially an unoccupied slot, so 
 	# set that up here.
 
 	foreach slot { 1 2 3 4 } {

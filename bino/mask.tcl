@@ -30,7 +30,7 @@
                     if { ![set ::bino::maskElevHomed] } {
                         error "maskArm-check: Clear flag is set but Tilt is not homed; cannot home arm"
                     } else {
-                        maskElev empty
+                        maskElev open 
                     }
                 }
 	    }

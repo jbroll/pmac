@@ -14,7 +14,7 @@
 
 # BOZO: for simulation, save existing grating1Tilt_tag.tab in /data/mmti/etc/bino, ?
 # and copy grating1Tilt_tag.tab_1EMPTYSLOT to /data/mmti/etc/bino
-# This _tag.tab has 1 empty slot
+# This _tag.tab has 1 unoccupied slot
 # Same for grating2
 
 # BOZO: FB 1041 (fiducial error from grating2) needs to be fixed before this test 
@@ -53,7 +53,7 @@ if [ ! -f $tagFile ] ; then
     exit 1
 fi
 
-# Identify one empty and two loaded slots:
+# Identify one unoccupied and two loaded slots:
 # Empty slots are not included in grating${N}Tilt_tag.tab
 #
 emptySlot=""
@@ -66,7 +66,7 @@ for slot in 1 2 3 4 ; do
 
     if [ "$slotInTable" = "" ] ; then
 	if [ "$emptySlot" = "" ] ; then
-	    #We are at the first empty slot
+	    #We are at the first unoccupied slot
 	    emptySlot="slot${slot}"
 	fi
 	if [ "$fullSlot1" = "" -o "$fullslot2" = "" ] ; then
@@ -84,7 +84,7 @@ for slot in 1 2 3 4 ; do
 	    fullSlot2="slot${slot}"
 	fi
 	if [ "$emptySlot" = "" -o "$fullslot2" = "" ] ; then
-	    # Keep going until we find an empty slot or hit the end
+	    # Keep going until we find an unoccupied slot or hit the end
 	    continue	
 	else
 	    break
@@ -93,7 +93,7 @@ for slot in 1 2 3 4 ; do
 done
 
 if [ "$emptySlot" = "" ] ; then
-    echo "gratingtest error: requires at least one empty slot"
+    echo "gratingtest error: requires at least one unoccupied slot"
     exit 1
 fi
 
@@ -102,7 +102,7 @@ if [ "$fullSlot1" = "" -o $fullSlot2 = "" ] ; then
     exit 1
 fi
 
-echo "gratingtest found empty slot $emptySlot"
+echo "gratingtest found unoccupied slot $emptySlot"
 echo "gratingtest found loaded slots $fullSlot1 and $fullSlot2"
 
 # Set Safe2Move to 1 for EStop testing:
@@ -161,13 +161,13 @@ if [ $simulating -eq 1 ] ; then
     echo "bino grating${N}Tilt slot1--for simulation"
     bino grating${N}Tilt slot1
 
-    # set current to empty at startup on simulator only
+    # set current to open at startup on simulator only
     #
-    echo "bino grating${N}-changer current empty--for simulation"
-    bino grating${N}-changer current empty
+    echo "bino grating${N}-changer current open--for simulation"
+    bino grating${N}-changer current open 
 fi
 
-# Do a couple of random selects, may or may not be empty:
+# Do a couple of random selects, may or may not be unoccupied:
 #
 echo "bino grating${N}-changer select slot4"
 bino grating${N}-changer select slot4
@@ -180,12 +180,12 @@ bino grating${N}-changer select slot1
 echo "bino grating${N}-changer select slot11--expect nonexistent slot error"
 bino grating${N}-changer select slot11
 
-# Now select a grating${N} from a non-empty slot:
+# Now select a grating${N} from an occupied slot:
 #
 echo "bino grating${N}-changer select full slot $fullSlot1"
 bino grating${N}-changer select $fullSlot1 
  
-# Move Tilt to another non-empty slot 
+# Move Tilt to another occupied slot 
 #
 echo "bino grating${N}Tilt full slot $fullSlot2"
 bino grating${N}Tilt $fullSlot2 
@@ -201,15 +201,15 @@ bino grating${N}-changer pins unlock $fullSlot2
 echo "bino grating${N}-changer pins unlock $fullSlot2 2--expect error"
 bino grating${N}-changer pins unlock $fullSlot2
 
-# pins are still locked; move Tilt to empty pos
+# pins are still locked; move Tilt to open pos
 #
-echo "bino grating${N}Tilt empty"
-bino grating${N}Tilt empty
+echo "bino grating${N}Tilt open"
+bino grating${N}Tilt open 
 
-# Try to move arm w/o unlocking pins (empty position has no pins):
-# Should give Cannot move arm when at empty with frame on turntable
+# Try to move arm w/o unlocking pins (open position has no pins):
+# Should give Cannot move arm when at open with frame on turntable
 #
-echo "bino grating${N}Arm select--expect Cannot move arm when at empty error"
+echo "bino grating${N}Arm select--expect Cannot move arm when at open error"
 bino grating${N}Arm select
 
 # Unlock the pins for "current":
@@ -217,11 +217,11 @@ bino grating${N}Arm select
 echo "bino grating${N}-changer pins unlock"
 bino grating${N}-changer pins unlock
 
-# Try to move toward empty slot (arm is still holding a grating)
-# Should still give Cannot move arm when at empty error because empty pos has no pins
+# Try to move toward open position (arm is still holding a grating)
+# Should still give Cannot move arm when at open error because open pos has no pins
 
 echo ""
-echo "bino grating${N}Arm select--expect Cannot move arm when at empty error"
+echo "bino grating${N}Arm select--expect Cannot move arm when at open error"
 bino grating${N}Arm select
 
 # Lock the pins for "current":
@@ -232,19 +232,19 @@ bino grating${N}-changer pins lock
 
 # OK, now try to stow the deployed grating in a different slot from where it was taken from:
 
-# Move elevator to empty position:
+# Move elevator to open position:
 #
-echo "bino grating${N}Tilt empty"
-bino grating${N}Tilt empty
+echo "bino grating${N}Tilt open"
+bino grating${N}Tilt open 
 
-# Move elevator to slot which is empty 
+# Move elevator to slot which is unoccupied 
 #
 echo "bino grating${N}Tilt $emptySlot"
 bino grating${N}Tilt $emptySlot 
 
 # Unlock the pins:
 #
-echo "bino grating${N}-changer pins unlock for empty slot $emptySlot"
+echo "bino grating${N}-changer pins unlock for unoccupied slot $emptySlot"
 bino grating${N}-changer pins unlock $emptySlot
 
 # Move arm to select:
@@ -294,12 +294,12 @@ bino grating${N}-changer select slot4
 echo "bino grating${N}-changer pins lock on slot4"
 bino grating${N}-changer pins lock slot4 
 
-# And do a select for every slot including the empty position:
-# Do empty pos last so we can finish with no grating${N} on the surface
+# And do a select for every slot including the open position:
+# Do open pos last so we can finish with no grating${N} on the surface
 
-for slot in 2 1 3 4 empty ; do 
+for slot in 2 1 3 4 open; do 
 
-    if [ $slot == "empty" ] ; then
+    if [ $slot == "open" ] ; then
         slotnum=$slot
     else
         slotnum=slot${slot}

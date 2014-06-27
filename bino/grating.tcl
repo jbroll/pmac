@@ -23,10 +23,10 @@
     shim   grating1Tilt-check { args } { gratingTilt-check 1 {*}$args }
     shim   grating2Tilt-check { args } { gratingTilt-check 2 {*}$args }
 
-    # Create FrameSense variables for empty position; set to 0 to mean nothing in the sensor (FB 998)
+    # Create FrameSense variables for open position; set to 0 to mean nothing in the sensor (FB 998)
 
-    set ::bino::grating1emptyFrameSense 0
-    set ::bino::grating2emptyFrameSense 0
+    set ::bino::grating1openFrameSense 0
+    set ::bino::grating2openFrameSense 0
 
     proc gratingArm-check { which where args } {
 
@@ -38,14 +38,14 @@
 	    home {
 		# BOZO: this check and action for homing the arm is only done if the Clear flag is set.  
 		# Couldn't we also do it if the Load flag is set?  And shouldn't we not allow the arm to be
-		# homed until the Tilt is homed and at the empty slot, period, regardless of Clear or Load?  
+		# homed until the Tilt is homed and at the open position, period, regardless of Clear or Load?  
 		# Any further changes here need to be made in maskArm-check and filterArm-check.
 
 		if { $enga } {
 		    if { ![set ::bino::grating${which}TiltHomed] } {
 			error "grating$which: Clear flag is set but Tilt is not homed; cannot home arm"
 		    } else {
-			grating${which}Tilt empty
+			grating${which}Tilt open 
 		    }
 		}
 	    }
@@ -57,7 +57,7 @@
 		# FB 1009: need to use actual TiltSlot here, not current, since 
 		# current will not yet have been set if the Tilt is moved manually 
 		# with Go button in bbx (see proc go in ../engui/axisbox.tcl).  
-		# This fix allows the arm to approach the empty slot without complaining
+		# This fix allows the arm to approach the open position without complaining
 		# that pins need to be unlocked.
 		#
 		#set slot [::bino::grating${which}-changer current]
@@ -68,14 +68,14 @@
 		switch $slot {
 		    {} { 	error "grating$which: Cannot move arm when not at a slot" }
 
-		    empty   {
+		    open {
 
 			if { [set ::bino::grating${which}FrameDeployed] } {
-			    error "grating$which: Cannot move arm when at empty with frame on turntable"
+			    error "grating$which: Cannot move arm when at open with frame on turntable"
 			}
 
 			# No frame on turntable: set pins to 1 to allow arm to move toward/away 
-			# from empty, because no FrameSense or pins to unlock.  For grating, FrameSense
+			# from open, because no FrameSense or pins to unlock.  For grating, FrameSense
 			# and pin locking/unlocking are slot-specific, unlike mask and filter
 			# which have one FrameSense and one pins locking mechanism, separate
 			# from the slots.
@@ -169,7 +169,7 @@
 		set frame [set ::bino::grating${which}FrameDeployed]
 
 		if { !$frame } { 
-		    ::bino::grating${which}-changer current empty
+		    ::bino::grating${which}-changer current open 
 		}
 	    }
 	}

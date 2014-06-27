@@ -3,7 +3,7 @@ Starting maskfiltertest for mask ...
 
 maskfiltertest running for simulation.
 
-maskfiltertest found empty slot slot6
+maskfiltertest found unoccupied slot slot6
 maskfiltertest found loaded slots slot0 and slot1
 msgset PMACBINO Safe2Move 1
 
@@ -33,8 +33,8 @@ PMACBINO Safe2Move now: 1
 
 bino maskElev slot0--for simulation
 
-bino mask-changer current empty--for simulation
-empty
+bino mask-changer current open--for simulation
+open
 bino mask-changer select slot4
 
 bino mask-changer select slot2
@@ -49,7 +49,7 @@ bino mask-changer pins unlock 1--expect error
 list element in quotes followed by ":" instead of space
 bino mask-changer pins unlock 2--expect error
 list element in quotes followed by ":" instead of space
-bino maskElev empty
+bino maskElev open
 
 bino maskArm select--expect error
 Cannot move mask arm when pins are locked : 3 : unlocked 0
@@ -57,7 +57,7 @@ bino mask-changer pins unlock
 
 bino maskArm select--expect move to real slot error
 Cannot move arm with item towards changer when not at a real slot
-bino maskElev empty
+bino maskElev open
 
 bino maskElev slot6
 
@@ -66,7 +66,7 @@ bino mask-changer pins unlock
 bino maskArm select
 
 bino mask-changer select slot4--expect pins lock error
-changer select slot4 failed: error moving maskElev slot0 : cannot move mask elevator when pins are unlocked
+changer select slot4 failed: error moving maskElev slot0 : maskElev-check: Cannot move mask elevator when pins are unlocked
 bino mask-changer pins lock
 
 bino mask-changer select slot4
@@ -91,9 +91,9 @@ bino mask-changer select slot4
 
 bino mask-changer select slot8
 
-bino mask-changer select empty
+bino mask-changer select open
 
 cat /data/mmti/etc/bino/mask.current:
 
-current empty
+current open
 Done maskfiltertest.

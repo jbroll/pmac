@@ -31,7 +31,7 @@
                     if { ![set ::bino::filterElevHomed] } {
                         error "filterArm-check: Clear flag is set but Tilt is not homed; cannot home arm"
                     } else {
-                        filterElev empty
+                        filterElev open 
                     }
                 }
             }

@@ -419,21 +419,21 @@ if {0} {
 	    return
 	}
 
-	# Now move the mask elevator to the empty position, to make sure no
+	# Now move the mask elevator to the open position, to make sure no
 	# mask can fall out when the pins are unlocked before homing the 
 	# mask arm:
 	#
 	prText inner "  Mask Elev, SOG X, wfs X homed."
 	prText inner "  Move mask elev to Empty position..."
 
-        if { [catch { msg_cmd PMACBINO "maskElev empty" 50000 } reply] } {
+        if { [catch { msg_cmd PMACBINO "maskElev open" 50000 } reply] } {
 	    hbErr inner $reply
 	    return
 	}
 
 	# Must first unlock elevator pins to move maskArm
 	#
-	prText inner "  Mask Elev at empty position."
+	prText inner "  Mask Elev at open position."
 	prText inner "  Unlock mask elev pins..."
 
 	if { [catch { setpins mask unlock {} } reply] } {
@@ -534,29 +534,29 @@ if {0} {
 
 	prText lower "  filter Elev, grating 1&2 Tilt, shutter 1&2 Large Blade homed."
 
-	# Now move the filter and grating changers to their empty positions, to make sure no
+	# Now move the filter and grating changers to their open positions, to make sure no
 	# filter or grating can fall out when the pins are unlocked before homing the 
 	# filter and grating arms:
 
 	prText lower "  Moving filter elevator to Empty position..."
-        if { [catch { msg_cmd PMACBINO "filterElev empty" 50000 } reply] } {
+        if { [catch { msg_cmd PMACBINO "filterElev open" 50000 } reply] } {
 	    hbErr lower $reply 
 	    fgpins lock
 	    return
 	}
 
-	prText lower "  Filter Elev at empty position."
+	prText lower "  Filter Elev at open position."
 
     	foreach g { 1 2 } {
-	    prText lower "  Moving grating changer${g} to Empty position..."
-            if { [catch { msg_cmd PMACBINO "grating${g}Tilt empty" 50000 } reply] } {
+	    prText lower "  Moving grating changer${g} to open position..."
+            if { [catch { msg_cmd PMACBINO "grating${g}Tilt open" 50000 } reply] } {
 	        hbErr lower $reply 
 	        fgpins lock
 	        return
 	    }
 	}	
 
-	prText lower "  Grating changers in empty position."
+	prText lower "  Grating changers in open position."
 
 	# Second group: Arms and shutter<n>Small Blades
 
@@ -666,9 +666,9 @@ proc chkbino {} {
 
 layout.register msg_stat -positional 3
 
-set fslots "[: s [iota 0 9] { slot$s }] empty"
-set mslots "[: s [iota 0 9] { slot$s }] empty"
-set gslots "[: s [iota 1 4] { slot$s }] empty"
+set fslots "[: s [iota 0 9] { slot$s }] open"
+set mslots "[: s [iota 0 9] { slot$s }] open"
+set gslots "[: s [iota 1 4] { slot$s }] open"
 
 # setpins uses the changer command to lock/unlock pins instead of  
 # msg_set PMACBINO ${type}PinsUnLock  1 (or 0) as in proc pins below.
@@ -752,7 +752,7 @@ proc mfhome  { which args } { msg_cmd PMACBINO "${which}-changer home"          
 
 proc slot  { changer slot } {
     switch $slot {
-     empty   { msg_cmd PMACBINO "$changer-changer select     $slot"  90000 }
+     open { msg_cmd PMACBINO "$changer-changer select     $slot"  90000 }
      default { msg_cmd PMACBINO "$changer-changer select slot$slot"  90000 }
     }
 }
@@ -790,8 +790,8 @@ row {
     & x x @ "Grating Changer $g" -font title -anchor w - - - - -
     & @ { }
     & row {
-    & ! empty -command "slot grating$g empty" -hint "Move changer to empty position" x 
-      @ Current optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (empty is the empty position)" - 
+    & ! open -command "slot grating$g open" -hint "Move changer to open position" x 
+      @ Current optmenu -textvariable grating$g -listvariable gslots -command "slot-g $g" -hint "Slot of grating currently deployed (open is the open position)" - 
     & ! ::g${g}s1s "1" -command "slot grating$g 1" -hint "Deploy grating in this slot" x @ {  Pins A } -hint "Pin A state" ! ::g${g}a1p + -command "setpins grating$g lock 1" -hint "Lock slot 1 pins" 
 								! ::g${g}a1m - -command "setpins grating$g unlock 1" -hint "Release slot 1 pins" 
 						  	  @ B -hint "Pin B state" @ ::g${g}b1p + -width 3 @ ::g${g}b1m - -width 3 @ { } @ ::g${g}s1sens Sense -hint "Red if grating in current tilt slot; grating${g}slot1FrameSense"
@@ -859,7 +859,7 @@ layout.define frchanger { type prefix } {
     row {
 	. -command.prefix "slot $type" -hint "Deploy mask or filter in this slot"
 
-	  ! 0 -hint "Deploy item in this slot" ! empty -hint "Move changer to empty position" - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (empty for none)"  - - - -
+	  ! 0 -hint "Deploy item in this slot" ! open -hint "Move changer to open position" - @ Current       optmenu -textvariable $type -listvariable ${prefix}slots -command "slot-$prefix" -hint "Slot of mask or filter currently deployed (open for none)"  - - - -
 	& ! 1 -hint "Deploy item in this slot" ! 2 -hint "Deploy item in this slot" ! 3 -hint "Deploy item in this slot"   [? { $type eq "mask" } { @ { Pins A } -hint { Pin A state } } : { @ {    Pin } -hint { Pin state } }]    ! ::${prefix}ain  + -command "setpins $type lock {}" -hint "Lock $type pins"
 				        ! ::${prefix}aout - -command "setpins $type unlock {}" -hint "Release $type pins"
 	& ! 4 -hint "Deploy item in this slot" ! 5 -hint "Deploy item in this slot" [? { $type eq "mask" } { ! 6 -hint "Deply item in this slot" @ {       B } -hint { Pin B state } ! ::${prefix}bin  + -command "setpins $type lock {}" -hint "Lock $type pins"

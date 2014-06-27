@@ -213,6 +213,9 @@ if {0} {
 	prText powerup "Phasing amplifiers..."
 	msg_cmd PMACBINO "phase-amps"
 
+	# Note: don't lock all changer pins here, in order not to mask any dangerous default
+	# power up state or electrical issue
+
 	prText powerup "DONE power up"
 	$::wPowerStat configure -background green 
 
@@ -231,6 +234,16 @@ if {0} {
             switch -- $answer {
                 yes {
 		    $::wPowerStat configure -background yellow
+
+		    # FB 1039: lock all changer pins on power down, to leave in safe state
+		    #
+		    prText powerdown "Locking mask elevator pins ...."
+		    setpins mask lock {} 
+
+		    prText powerdown "Locking filter elevator and grating changer pins ...."
+		    fgpins lock
+
+		    after 2000
 
 		    prText powerdown "Turn off 24V power..."
 		    msg_cmd POWSBINO "system24V   off"
@@ -733,6 +746,10 @@ proc slot-f { args }   { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "   filte
 
 proc grhome  { g args } { msg_cmd PMACBINO "grating$g-changer home"             180000 }
 
+# FB 1042: proc to home mask or filter changer
+#
+proc mfhome  { which args } { msg_cmd PMACBINO "${which}-changer home"             180000 }
+
 proc slot  { changer slot } {
     switch $slot {
      empty   { msg_cmd PMACBINO "$changer-changer select     $slot"  90000 }
@@ -792,7 +809,7 @@ row {
     & row { 
 		    . -label.width 8
     		    ! ::g${g}Home "Home  " -command "grhome $g" -hint "Home grating changer $g" @ { } -width 3
-		    @ ::g${g}load Loaded -hint "Red if grating arm in load position grating${g}ArmLoad" @ ::g${g}clear Clear -hint "Red if grating arm in select position; grating${g}ArmClear" @ ::g${g}fram Frame -hint "Red if grating in current tilt slot; grating${g}FrameDeployed" 
+		    @ ::g${g}load Loaded -hint "Red if grating arm in load position grating${g}ArmLoad" @ ::g${g}clear Clear -hint "Red if grating arm in select position; grating${g}ArmClear" @ ::g${g}fram Frame -hint "Red if grating deployed; grating${g}FrameDeployed" 
           } - - - - - - - - - -
 
     & @ { }
@@ -929,8 +946,8 @@ layout -in . -subst {
                   [frchanger filter f] - - - - - - - 
 
 	    & @ {}
-	    & x x row { @ ::maskload Loaded -hint "Red if mask arm in load position (LOAD switch; maskArmLoad)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch; maskArmClear)" @ ::masksens Sense -hint "Red if mask in current elevator slot; maskFrameSense" @ ::maskfram Frame -hint "Red if mask deployed on focal surface; maskFrameDeployed" } - - - - - 
-	      x x row { @ ::filtload Loaded -hint "filterArmLoad" @ ::filtclear Clear -hint "filterArmClear" @ ::filtsens Sense -hint "filterFrameSense"  @ ::filtfram Frame -hint "filterFrameDeployed" } - - - - - 
+	    & x x row { ! Home -command "mfhome mask" -hint "Home all axes of mask changer" @ { } -width 3 @ ::maskload Loaded -hint "Red if mask arm in load position (LOAD switch; maskArmLoad)" @ ::maskclear Clear -hint "Red if mask arm in select position (CLEAR switch; maskArmClear)" @ ::masksens Sense -hint "Red if mask in current elevator slot; maskFrameSense" @ ::maskfram Frame -hint "Red if mask deployed on focal surface; maskFrameDeployed" } - - - - - 
+	      x x row { ! Home -command "mfhome filter" -hint "Home all axes of filter changer" @ { } -width 3 @ ::filtload Loaded -hint "filterArmLoad" @ ::filtclear Clear -hint "filterArmClear" @ ::filtsens Sense -hint "filterFrameSense"  @ ::filtfram Frame -hint "filterFrameDeployed" } - - - - - 
 	    & @ {}
 	    [axisbox PMACBINO frchanger mask   { maskArm    Arm  }	\
 				        mask   { maskElev   Elev }	\

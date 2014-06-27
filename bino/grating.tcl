@@ -34,11 +34,16 @@
 
 	set enga [set ::bino::grating${which}ArmClear]
 
-	switch { $where } {
+	switch $where {
 	    home {
+		# BOZO: this check and action for homing the arm is only done if the Clear flag is set.  
+		# Couldn't we also do it if the Load flag is set?  And shouldn't we not allow the arm to be
+		# homed until the Tilt is homed and at the empty slot, period, regardless of Clear or Load?  
+		# Any further changes here need to be made in maskArm-check and filterArm-check.
+
 		if { $enga } {
 		    if { ![set ::bino::grating${which}TiltHomed] } {
-			error "grating$which: Clear flag is set; cannot home arm"
+			error "grating$which: Clear flag is set but Tilt is not homed; cannot home arm"
 		    } else {
 			grating${which}Tilt empty
 		    }
@@ -57,6 +62,8 @@
 		#
 		#set slot [::bino::grating${which}-changer current]
 		set slot [set ::bino::grating${which}TiltSlot]
+
+		set pins 0
 
 		switch $slot {
 		    {} { 	error "grating$which: Cannot move arm when not at a slot" }
@@ -109,6 +116,8 @@
 	# Do not move the Tilt if arm is in hold position, because in that 
 	# case the arm is actually touching the grating
 	#
+	# BOZO: need to check here if arm is homed too, to be sure of the position?
+
 	switch [set ::bino::grating${which}ArmName] {
 	    load - select  { }
 	    default {

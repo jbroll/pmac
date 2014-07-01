@@ -10,7 +10,7 @@
 
 # BOZO: for simulation, save existing {changer}Elev_tag.tab in /data/mmti/etc/bino, ?
 # and copy {changer}Elev_tag.tab_1EMPTYSLOT to /data/mmti/etc/bino
-# This _tag.tab has 1 empty slot
+# This _tag.tab has 1 unoccupied slot
 
 if [ $# != 1 -o "$1" != "mask" -a "$1" != "filter" ] ; then
     echo "Usage: maskfiltertest mask OR maskfiltertest filter"
@@ -29,10 +29,10 @@ changer=$1
 
 if [ "$changer" = "mask" ] ; then
     changerslots="0 1 2 3 4 5 6 7 8 9"
-    randomslots="6 2 9 1 3 7 0 5 4 8 empty"
+    randomslots="6 2 9 1 3 7 0 5 4 8 open"
 else
     changerslots="0 1 2 3 4 5"
-    randomslots="2 1 3 0 5 4 empty"
+    randomslots="2 1 3 0 5 4 open"
 fi
 
 echo ""
@@ -58,7 +58,7 @@ if [ ! -f $tagFile ] ; then
     exit 1
 fi
 
-# Identify one empty and two loaded slots:
+# Identify one unoccupied and two loaded slots:
 # Empty slots are not included in ${changer}Elev_tag.tab
 #
 emptySlot=""
@@ -71,7 +71,7 @@ for slot in ${changerslots} ; do
 
     if [ "$slotInTable" = "" ] ; then
 	if [ "$emptySlot" = "" ] ; then
-	    #We are at the first empty slot
+	    #We are at the first unoccupied slot
 	    emptySlot="slot${slot}"
 	fi
 	if [ "$fullSlot1" = "" -o "$fullslot2" = "" ] ; then
@@ -89,7 +89,7 @@ for slot in ${changerslots} ; do
 	    fullSlot2="slot${slot}"
 	fi
 	if [ "$emptySlot" = "" -o "$fullslot2" = "" ] ; then
-	    # Keep going until we find an empty slot or hit the end
+	    # Keep going until we find an unoccupied slot or hit the end
 	    continue	
 	else
 	    break
@@ -98,7 +98,7 @@ for slot in ${changerslots} ; do
 done
 
 if [ "$emptySlot" = "" ] ; then
-    echo "maskfiltertest error: requires at least one empty slot"
+    echo "maskfiltertest error: requires at least one unoccupied slot"
     exit 1
 fi
 
@@ -107,7 +107,7 @@ if [ "$fullSlot1" = "" -o $fullSlot2 = "" ] ; then
     exit 1
 fi
 
-echo "maskfiltertest found empty slot $emptySlot"
+echo "maskfiltertest found unoccupied slot $emptySlot"
 echo "maskfiltertest found loaded slots $fullSlot1 and $fullSlot2"
 
 # Set Safe2Move to 1 for EStop testing:
@@ -166,13 +166,13 @@ if [ $simulating -eq 1 ] ; then
     echo "bino ${changer}Elev slot0--for simulation"
     bino ${changer}Elev slot0
 
-    # set current to empty at startup on simulator only
+    # set current to open at startup on simulator only
     #
-    echo "bino ${changer}-changer current empty--for simulation"
-    bino ${changer}-changer current empty
+    echo "bino ${changer}-changer current open--for simulation"
+    bino ${changer}-changer current open 
 fi
 
-# Do a couple of random selects, may or may not be empty:
+# Do a couple of random selects, may or may not be unoccupied:
 #
 echo "bino ${changer}-changer select slot4"
 bino ${changer}-changer select slot4
@@ -185,12 +185,12 @@ bino ${changer}-changer select slot1
 echo "bino ${changer}-changer select slot11--expect error"
 bino ${changer}-changer select slot11
 
-# Now select a changer from a non-empty slot:
+# Now select a changer from an occupied slot:
 #
 echo "bino ${changer}-changer select $fullSlot1"
 bino ${changer}-changer select $fullSlot1 
  
-# Go to another non-empty slot 
+# Go to another occupied slot 
 #
 echo "bino ${changer}Elev $fullSlot2"
 bino ${changer}Elev $fullSlot2 
@@ -206,10 +206,10 @@ bino ${changer}-changer pins unlock
 echo "bino ${changer}-changer pins unlock 2--expect error"
 bino ${changer}-changer pins unlock
 
-# pins are still locked; move elevator to empty pos
+# pins are still locked; move elevator to open pos
 #
-echo "bino ${changer}Elev empty"
-bino ${changer}Elev empty
+echo "bino ${changer}Elev open"
+bino ${changer}Elev open 
 
 # Try to move arm w/o unlocking pins:
 # Should give cannot move changer arm when pins are locked : 3 : unlocked 0
@@ -222,7 +222,7 @@ bino ${changer}Arm select
 echo "bino ${changer}-changer pins unlock"
 bino ${changer}-changer pins unlock
 
-# Try to move toward empty slot (arm is still holding an item )
+# Try to move toward open pos (arm is still holding an item )
 # Should give Cannot move towards elevator when not at a real slot
 #
 echo "bino ${changer}Arm select--expect move to real slot error"
@@ -231,12 +231,12 @@ bino ${changer}Arm select
 
 # OK, now try to stow the deployed item in a different slot from where it was taken from:
 
-# Move elevator to empty position:
+# Move elevator to open position:
 #
-echo "bino ${changer}Elev empty"
-bino ${changer}Elev empty
+echo "bino ${changer}Elev open"
+bino ${changer}Elev open 
 
-# Move elevator to slot which is empty 
+# Move elevator to slot which is unoccupied 
 #
 echo "bino ${changer}Elev $emptySlot"
 bino ${changer}Elev $emptySlot 
@@ -266,12 +266,12 @@ bino ${changer}-changer pins lock
 echo "bino ${changer}-changer select slot4"
 bino ${changer}-changer select slot4 
 
-# And do a select for every slot including the empty position:
-# Do empty pos last so we can finish with no item on the focal surface
+# And do a select for every slot including the open position:
+# Do open pos last so we can finish with no item on the focal surface
 
 for slot in ${randomslots} ; do 
 
-    if [ $slot == "empty" ] ; then
+    if [ $slot == "open" ] ; then
         slotnum=$slot
     else
         slotnum=slot${slot}

@@ -124,7 +124,8 @@ puts "FIXME : i124=[pmac:command $::PMAC i124]"
 #set ::bino::wfsXAmpEnbl 1
 #pmac:command $::PMAC "&[preprocess::wfsXCNumber]#[preprocess::wfsXMotor]o0"
 
-msg_allow  PMACBINO *
+# BOZO: remove this; too permissive?  Commented out for now 24 June 2014.
+#msg_allow  PMACBINO *
 msg_up     PMACBINO
 
 #traceproc + ::pmac::* - ::pmac::cs-handle-done - ::pmac::setvalue - ::pmac::sim-* - ::pmac::update

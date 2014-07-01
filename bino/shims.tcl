@@ -41,8 +41,8 @@ proc changerArmPreMove { which where start target args } {
 
 	# DEBUG puts "changerArmPreMove: target = $target, ArmActual = $ArmActual, FrameDeployed = $FrameDeployed, ElevName = $ElevName, ArmClear = $ArmClear, FrameSense = $FrameSense"
 
-        if { $target > $ArmActual && $FrameDeployed && $ElevName eq "empty" } {
-            # Moving towards changer with a filter, and changer is in empty position: FAIL     FB 1011
+        if { $target > $ArmActual && $FrameDeployed && $ElevName eq "open" } {
+            # Moving towards changer with a filter, and changer is in open position: FAIL     FB 1011
             #
             ::bino::${which}-changer pins lock        ;# FB 1030
             error "Cannot move arm with item towards changer when not at a real slot"

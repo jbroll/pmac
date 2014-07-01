@@ -6,6 +6,10 @@
 # See mask.tcl, filter.tcl, grating.tcl and
 # http://hopper.si.edu/wiki/mmti/MMTI/Binospec/pmacbino+changers
 
+# FB 1062: "open" is what used to be called "empty"; that is, the 
+# position on the changer where an item cannot be loaded but the
+# arm can enter.
+
 package require TclOO
 
 source /data/mmti/src/mmtitcl/unix.tcl
@@ -28,7 +32,7 @@ oo::class create changer {
 	    set cslist    {}
 	    set prefix	  {}
 	    set null      {}
-	    set current   empty
+	    set current   open 
 
 	set setup     $setupName
 	set changer   $changerName
@@ -38,6 +42,10 @@ oo::class create changer {
 	set pins    [lindex $options(-subpins) 1]
 	set subpins [lindex $options(-subpins) 0]
 	set axes    $options(-axes)
+
+	# The value of hold indicates whether this changer is a grating or not;
+	# 1 for grating, 0 for mask/filter
+
 	set hold    $options(-hold)
 
 	puts "changer created: setup = $setup, changer = $changer, prefix = $prefix, command = $command,"
@@ -72,13 +80,11 @@ oo::class create changer {
 	# most-recent first. If one trace returns an error, then no further traces are 
 	# invoked for the variable. 
 
-	# slotname will be empty for mask and filter, so this code will work for all changer types.
+	# slotname will be blank for mask and filter, so this code will work for all changer types.
 	# Use [list $slotname] to ensure that "{}" is passed if needed
  
 	foreach { slotname numpins } $pins {
 	    set ::${setup}::${changer}${slotname}PinsUnLockCache -1
-	    #trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] checkpinunlock [list $slotname]"  
-	    #trace add variable ::${setup}::${changer}${slotname}PinsUnLock write "[self] [list checkpinunlock $slotname]"  
 	    trace add variable ::${setup}::${changer}${slotname}PinsUnLock write [list [self] checkpinunlock $slotname]  
 	}
 
@@ -132,8 +138,10 @@ oo::class create changer {
 	    my pins	unlock
 
 	    if { $hold } {
-		# gratings need to be put in the hold position, then the pins locked and the
+		# This is a grating changer.  A grating changer arm needs to be put 
+		# in the hold position, then the pins locked and the
 		# arm moved to select, so the grating is always under positive control.
+		#
 		my arm	hold
 		my pins	lock
 		my arm	select
@@ -198,16 +206,16 @@ oo::class create changer {
 		} else {
 		    # stateFile does not contain a current value; write warning to log 
 		    puts "changer read-state Warning: $stateFile contains no value for current"
-	            set current empty
+	            set current open 
 		}
 	    } else {
 		puts "changer read-state Warning: No $stateFile found or 0-length"
-		set current empty
+		set current open 
 	    }
 	    set ::${setup}::$command $current
 	} on error message {
 	    puts "changer read-state Error: $message"
-	    set ::${setup}::$command empty
+	    set ::${setup}::$command open 
 	}
     } 
 
@@ -249,8 +257,8 @@ oo::class create changer {
 	  # "which" is the current slot
 	  if { $index < 0 } {
 	    switch $which {
-		empty { 
-		    puts "null pins unlock request on empty slot"
+		open { 
+		    puts "null pins unlock request on open slot"
 		    return
 		}
 	        default {
@@ -340,29 +348,62 @@ oo::class create changer {
     # $what-check is the axis check
 
     method move { what where } {
-	puts  "changer method move $what to $where"
+	puts  "changer method move: $what to $where"
 	try { 
 	    if { ![$what-check $where] } { return }
 
+	    puts  "changer method invoking $what $where"
 	    $what       $where
+	    puts  "changer method past $what $where"
 
 	} on error message {
 	    pmac::cs-offline $setup {*}$cslist
 	    error "error moving $what $where : $message"
 	}
     }
-    method home {} {
-	set clear [set [lindex $axes 0]Clear]
 
-	if { $clear } {
+    method home {} {
+	puts "changer method home"
+	if { ![$setup-check] } { return }		
+
+	set axis [lindex $axes 0]
+	set clear [set ::${setup}::${axis}Clear]	
+	set load [set ::${setup}::${axis}Load]	
+
+	# FB 1042, 996: always want to home the slot axis first, so we can then move it 
+	# to open before moving the arm to home the arm. This will ensure pins 
+	# won't be unlocked with the possible risk of a changer item falling out.
+
+	# Clear not being set, alone, doesn't mean the arm could be safely out of the way.
+	# Check Load as well as Clear to ensure the arm is out of the way?
+
+	# BOZO: is this sufficient to check for where the arm is?  If the arm isn't homed,
+	# can we tell it is in a safe place for the elevator/tilt to home?  It is not safe
+	# to move the arm if the arm is in Select and the elevator/tilt is not homed, because
+	# the elevator/tilt could possibly be between slots.
+
+	if { $clear || $load } {	;# sensors indicate arm is in the "select" or deployed position
 	    my slot home
-	    my slot empty
+	    my slot open 
+
+	    # Don't unlock pins if changer is grating; that would unlock them for one of the slots.
+	    # BOZO: may be able to eliminate requirement of unlocking pins when mask/filter changer 
+	    # is at open position 
+
+	    if { !$hold } {		
+		my pins unlock
+	    }
+
 	    my arm  home
+
+	    if { !$hold } {
+		my pins lock
+	    }
 	} else {
-	    my arm  home
-	    my slot home
+	    error "changer home: ${axis} not in Select or Load position; cannot home elevator/tilt"
 	}
     }
+
     method write-tags {} {
 	set axis [lindex $axes 1]
 
@@ -379,7 +420,7 @@ oo::class create changer {
 	for { set i 1 } { $i <= $n } { incr i } {
 	    if { [string range [set ::${setup}::${axis}Name$i] 0 3] ne $x } {
 
-		# Only write out names of items to tag file, not empty slots
+		# Only write out names of items to tag file, not unoccupied slots
 		#
 		set name [set ::${setup}::${axis}Name$i]
 		set slot [::lookup $setup $axis $name F 1 0]
@@ -395,9 +436,9 @@ oo::class create changer {
 		    error "changer write-tags found duplicate $name $slot"
 		}
 
-		# No need to write out empty to the tag file, since it is not a real slot
+		# No need to write out open to the tag file, since it is not a real slot
 		#
-		if { $name ne "empty" } {
+		if { $name ne "open" } {
 		    puts $fp "$name	$slot"
 		    lappend namesWritten $name
 		    lappend slotsWritten $name
@@ -442,34 +483,45 @@ oo::class create changer {
 	    return
 	}
  
-	# To safely unlock the pins, the changer must be in the empty position, or the current
-	# slot must be empty, OR (the arm must be homed and in the select position)
+	set ckError {}
+
+	# To safely unlock the pins, the changer must be in the open position, or the current
+	# slot must be unoccupied, OR (the arm must be homed and in the select position)
 	#
+        if { $hold } {				;# hold=1 means this is a grating
+            upvar ::${setup}::${changer}TiltHomed ElevHomed
+	} else {
+            upvar ::${setup}::${changer}ElevHomed ElevHomed
+	}
+
+	if { !$ElevHomed } {
+	    # FB 1042/996: for improved safety, don't allow pins to be unlocked if the
+	    # elevator/tilt isn't homed and can't know what slot it is at.
+
+	    set ckError "Can't unlock pins if elevator/tilt not homed."		
+	} else {
+
 	set fsense [set ::${setup}::${changer}${slotname}FrameSense]
 
 	set ahomed [set ::${setup}::${changer}ArmHomed]
 	set aname [set ::${setup}::${changer}ArmName]
 
-	# FrameSense = 0 tells us that the changer is in "empty" position (filter and mask), 
-	# or that the slot is empty.  For the grating, FrameSense doesn't apply to the empty
+	# FrameSense = 0 tells us that the changer is in "open" position (filter and mask), 
+	# or that the slot is unoccupied.  For the grating, FrameSense doesn't apply to the open 
 	# slot because each slot of the Tilt has its own FrameSense...but you can't unlock
-	# pins for the empty slot.
+	# pins for the open position.
 
 	# MEGABOZO (FB 996):  ideally we should check if the arm is homed at all here--but we 
 	# need to unlock the changer pins in order to home the arm.
-
-	set ckError {}
 
 	# DEBUG puts "checkpinunlock: fsense = $fsense, ahomed = $ahomed, aname = $aname"
 
 	# FB 1053: need to know the actual location of the tilt for gratings for the check
 	# below.
 	# 
-        if { ![string compare -nocase -length 7 ${changer} "grating"] } {
-            set isGrating 1
+        if { $hold } {
             upvar ::${setup}::${changer}TiltSlot ElevSlot
         } else {
-            set isGrating 0
             upvar ::${setup}::${changer}ElevSlot ElevSlot
         }
 
@@ -477,14 +529,15 @@ oo::class create changer {
 	    # there's a frame in the slot; check if arm is pressed up against it to hold it in
 	    # This is "select" for all 3 changers, and also "hold" for grating (FB 1040)
 	    #
-	    # FB 1053: for the grating make sure we aren't trying to unlock the pins on a 
+	    # FB 1053: for the grating, make sure we aren't trying to unlock the pins on a 
 	    # different slot from the one the arm is pressed up at; it could have a grating in it
 	    #
-	    if { $isGrating && $ElevSlot != $slotname } {
+	    if { $hold && $ElevSlot != $slotname } {
 	        set ckError "Can't unlock pins with frame in ${slotname} and arm not at ${slotname}."
 	    } elseif { $ahomed && $aname != "select" && $aname != "hold" } {
-	        set ckError "Can't unlock pins with frame in ${slotname}: $changer arm position ($aname) must be select or hold (for grating)."
+	        set ckError "Can't unlock pins with frame in slot ${slotname}: $changer arm position is $aname. Arm position must be select (or hold for grating) to unlock pins."
 	    } 
+	}
 	}
 
 	if { $ckError ne {} } {

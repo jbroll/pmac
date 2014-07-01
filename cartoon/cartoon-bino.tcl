@@ -100,8 +100,8 @@ namespace eval bino {
 	 foreach rot {  0 15 30 45 60 } i { 1 2 3 4 5 } {
 	    csys 0 0 grating${n}slot$i -rot $rot {
 	      if { $i eq 5 } {
-		# depict the empty position without outline and without associating it with a "slotN" string:
-		set id "empty"
+		# depict the open position without outline and without associating it with a "slotN" string:
+		set id "open"
   		rect  95 0  80 15   -fill grey -scale [list $sx $sy] {
 		    text -40 0 $id -anchor $anchor1 -fill blue -rmode $total }
 
@@ -166,7 +166,7 @@ namespace eval bino {
 	}
 
 	# Use -1 for y scale to indicate slot 0 is on the bottom of the mask elevator,
-	# and lower by about one slot space to accommodate displaying empty position:
+	# and lower by about one slot space to accommodate displaying open position:
 	# (previous: stack   mask   11 0 110  1 -1 19.5)
 	#
 	stack   mask   11 0 95 -1 -1 19.5

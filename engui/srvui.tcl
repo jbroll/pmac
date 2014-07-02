@@ -23,9 +23,13 @@ proc server { w srv hint } {
 # BOZO: what is mainlocinit and where does it come from ?
 
 proc gui { w gui hint } {
+	set guiname $gui
+	if { $gui == "paddle++" } {
+	    set guiname "paddle"
+	}
         return  [list \
-            [button $w-gui -text $gui -command "srvinit ${gui}${::inst} \$srvop" -anchor w -justify l]         \
-            [button $w-log -text Log  -command "showlog .log${gui}${::inst} $::srvlog/$::inst/${gui}${::inst}.log" ]]
+            [button $w-gui -text $gui -command "srvinit ${guiname}${::inst} \$srvop" -anchor w -justify l]         \
+            [button $w-log -text Log  -command "showlog .log${guiname}${::inst} $::srvlog/$::inst/${guiname}${::inst}.log" ]]
 }
 
 layout.define srvinit-ui {} {
@@ -68,13 +72,13 @@ layout.define srvinit-ui {} {
 		& gui ds9gdr    	{ Guide camera image display }
 		& gui ds9wfs    	{ WFS camera image display }
 		& gui cartoon 	{ Binospec engineering cartoon display }
-		& gui uucagui	{ Binospec Upper Unit Calibration Assembly display }
 	   }
         & @ { }
-        & x @ .hint "$::Hint" -width 40
+        & x @ .hint Hint -width 40
 
 }
-#        & x @ .hint Hint -width 40
+
+# NOTE: uucagui is not here because it's a tab in bbx
 
 proc showlog { w filename } {
     if { [winfo exists $w] } {

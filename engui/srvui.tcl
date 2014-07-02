@@ -53,6 +53,7 @@ layout.define srvinit-ui {} {
 		& server gdrcam1bino 	{ Binospec guide camera 1 image server }
 		& server gdrcam2bino 	{ Binospec guide camera 2 image server }
 		& server gdrcamSbino 	{ Binospec single object guider camera image server }
+		& server wfscambino 	{ Binospec wavefront sensor camera image server }
 		& server uucaservbino 	{ Binospec Upper Unit Calibration Assembly server }
 	& @ {}
 #		& server telserver 	{ Telescope server }
@@ -68,10 +69,10 @@ layout.define srvinit-ui {} {
 		& gui bobserve	{ Binospec main interface }
 		& gui paddle++	{ Telescope control and status interface }
 		& gui ds9   	{ Science image display }
-		& gui ds9flx    	{ Flexure control image display }
-		& gui ds9gdr    	{ Guide camera image display }
-		& gui ds9wfs    	{ WFS camera image display }
+		& gui ds9gdr    { Guide, Flexure Control and WFS camera image display }
 		& gui cartoon 	{ Binospec engineering cartoon display }
+		& @ {}
+		& gui bbx	{ Binospec engineering interface }
 	   }
         & @ { }
         & x @ .hint Hint -width 40

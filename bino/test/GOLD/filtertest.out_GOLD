@@ -35,6 +35,10 @@ bino filterElev slot0--for simulation
 
 bino filter-changer current open--for simulation
 open
+bino filterElev open
+
+bino filterArm select to open slot: expect no error
+
 bino filter-changer select slot4
 
 bino filter-changer select slot2
@@ -51,8 +55,8 @@ bino filter-changer pins unlock 2--expect error
 list element in quotes followed by ":" instead of space
 bino filterElev open
 
-bino filterArm select--expect error
-filterArm-check: Cannot move filter arm when pins are locked
+bino filterArm select--expect move to real slot error
+Cannot move arm with item towards changer when not at a real slot
 bino filter-changer pins unlock
 
 bino filterArm select--expect move to real slot error

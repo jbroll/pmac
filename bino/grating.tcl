@@ -32,19 +32,19 @@
 
 	puts "in proc gratingArm-check $which $where $args"
 
-	set enga [set ::bino::grating${which}ArmClear]
+	# These switch values are independent of whether the arm is homed or not
+
+	set armClear [set ::bino::grating${which}ArmClear]
+	set armLoad [set ::bino::grating${which}ArmLoad ]
 
 	switch $where {
 	    home {
-		# BOZO: this check and action for homing the arm is only done if the Clear flag is set.  
-		# Couldn't we also do it if the Load flag is set?  And shouldn't we not allow the arm to be
-		# homed until the Tilt is homed and at the open position, period, regardless of Clear or Load?  
-		# Any further changes here need to be made in maskArm-check and filterArm-check.
 
-		if { $enga } {
-		    if { ![set ::bino::grating${which}TiltHomed] } {
-			error "grating$which: Clear flag is set but Tilt is not homed; cannot home arm"
-		    } else {
+		if { ![set ::bino::grating${which}TiltHomed] } {
+		    error "grating$which: Tilt is not homed; cannot home arm"
+		} else {
+		    if { $armClear || $armLoad } {
+			# Tilt is homed and Arm is safely in Clear or Load pos; move Tilt to open slot
 			grating${which}Tilt open 
 		    }
 		}
@@ -84,7 +84,7 @@
 
 		    }
 		    default {
-			if { $enga && ( $where eq "hold" || $where eq "select" ) } {
+			if { $armClear && ( $where eq "hold" || $where eq "select" ) } {
 			    # ArmClear switch is tripped and arm is moving to select or hold position: this move is currently allowed whether pins are locked or unlocked
 			    set pins 1 
 			} else {
@@ -110,7 +110,7 @@
 	set load [set ::bino::grating${which}ArmLoad]
 
 	if { !$enga && !$load } {
-	    error "grating$which: arm load or Clear fiducial must be set"
+	    error "grating$which: arm load or Clear fiducial must be set to move Tilt"
 	}
 
 	# Do not move the Tilt if arm is in hold position, because in that 

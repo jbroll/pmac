@@ -35,6 +35,10 @@ bino maskElev slot0--for simulation
 
 bino mask-changer current open--for simulation
 open
+bino maskElev open
+
+bino maskArm select to open slot: expect no error
+
 bino mask-changer select slot4
 
 bino mask-changer select slot2
@@ -51,8 +55,8 @@ bino mask-changer pins unlock 2--expect error
 list element in quotes followed by ":" instead of space
 bino maskElev open
 
-bino maskArm select--expect error
-Cannot move mask arm when pins are locked : 3 : unlocked 0
+bino maskArm select--expect move to real slot error
+Cannot move arm with item towards changer when not at a real slot
 bino mask-changer pins unlock
 
 bino maskArm select--expect move to real slot error

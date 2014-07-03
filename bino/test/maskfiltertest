@@ -172,6 +172,15 @@ if [ $simulating -eq 1 ] ; then
     bino ${changer}-changer current open 
 fi
 
+# Try to move arm w/o unlocking pins: this is allowed to open slot,
+# so no error expected
+#
+echo "bino ${changer}Elev open"
+bino ${changer}Elev open 
+
+echo "bino ${changer}Arm select to open slot: expect no error"
+bino ${changer}Arm select
+
 # Do a couple of random selects, may or may not be unoccupied:
 #
 echo "bino ${changer}-changer select slot4"
@@ -185,7 +194,7 @@ bino ${changer}-changer select slot1
 echo "bino ${changer}-changer select slot11--expect error"
 bino ${changer}-changer select slot11
 
-# Now select a changer from an occupied slot:
+# Now select an item from an occupied slot:
 #
 echo "bino ${changer}-changer select $fullSlot1"
 bino ${changer}-changer select $fullSlot1 
@@ -211,10 +220,10 @@ bino ${changer}-changer pins unlock
 echo "bino ${changer}Elev open"
 bino ${changer}Elev open 
 
-# Try to move arm w/o unlocking pins:
-# Should give cannot move changer arm when pins are locked : 3 : unlocked 0
+# Try to move arm w/o unlocking pins: this is allowed to open slot,
+# but it should complain about not a real slot because we are holding an item
 #
-echo "bino ${changer}Arm select--expect error"
+echo "bino ${changer}Arm select--expect move to real slot error"
 bino ${changer}Arm select
 
 # Unlock the pins:

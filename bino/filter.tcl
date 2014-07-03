@@ -14,24 +14,19 @@
 
         puts "in proc filterArm-check: $where $args"
 
-        # BOZO: remove this if it's not needed as a check for homing; here for safety until BOZO in 
-        # home section are resolved
+        set armClear [set ::bino::filterArmClear]
+        set armLoad [set ::bino::filterArmLoad]
 
-	if { $::bino::filterPinsAreLocked || !$::bino::filterPinsAreUnLocked } {
-	    error "filterArm-check: Cannot move filter arm when pins are locked"
-	}
-
-        set enga [set ::bino::filterArmClear]
-
-        # BOZO: make sure get any changes made to the home section below from grating.tcl
+	set slot [set ::bino::filterElevSlot]
 
         switch $where {
             home {
-                if { $enga } {
-                    if { ![set ::bino::filterElevHomed] } {
-                        error "filterArm-check: Clear flag is set but Tilt is not homed; cannot home arm"
-                    } else {
-                        filterElev open 
+                if { ![set ::bino::maskElevHomed] } {
+                    error "filterArm-check: filter Elev is not homed; cannot home arm"
+                } else {
+                    if { $armClear || $armLoad } {
+                        # Elev is homed and Arm is safely in Clear or Load pos; move Elev to open slot
+                        filterElev open
                     }
                 }
             }
@@ -40,8 +35,12 @@
                     error "filterArm-check: Cannot move arm if elevator not homed"
                 }
 
-		if { $::bino::filterPinsAreLocked || !$::bino::filterPinsAreUnLocked } {
+                # Arm may approach the open position w/o unlocking pins
+
+                if { $slot != "open" } {
+		  if { $::bino::filterPinsAreLocked || !$::bino::filterPinsAreUnLocked } {
 	    	    error "filterArm-check: Cannot move filter arm when pins are locked"
+		  }
 		}
 
             	set start $::bino::filterArmActual
@@ -91,6 +90,8 @@
 
         set enga [set ::bino::filterArmClear]
         set load [set ::bino::filterArmLoad]
+
+        # BOZO: FB 996: can't truly safely move elevator unless arm is homed?
 
         if { !$enga && !$load } {
             error "filterElev-check: filter arm Load or Clear fiducial must be set"

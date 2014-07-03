@@ -167,6 +167,15 @@ if [ $simulating -eq 1 ] ; then
     bino grating${N}-changer current open 
 fi
 
+# Try to move arm w/o unlocking pins: this is allowed to open slot,
+# so no error expected
+#
+echo "bino grating${N}Tilt open"
+bino grating${N}Tilt open
+
+echo "bino grating${N}Arm select to open slot: expect no error"
+bino grating${N}Arm select
+
 # Do a couple of random selects, may or may not be unoccupied:
 #
 echo "bino grating${N}-changer select slot4"
@@ -258,11 +267,16 @@ bino grating${N}Arm select
 echo "bino grating${N}-changer pins unlock for full slot $fullSlot2: should fail"
 bino grating${N}-changer pins unlock $fullSlot2
 
-# And do another exchange from here without locking pins: should still fail because $emptySlot pins are unlocked. 
+# And try another exchange from here without locking pins: should still fail because $emptySlot pins are unlocked. 
 #
 echo "bino grating${N}-changer select slot4 with pins unlocked: should fail because $emptySlot pins are unlocked."
 bino grating${N}-changer select slot4 
- 
+
+# Now move the arm to the hold position:
+#
+echo "bino grating${N}Arm hold"
+bino grating${N}Arm hold 
+
 # Lock the pins for all slots (1 - 4):
 #
 echo "bino grating${N}-changer pins lock slot1"
@@ -273,6 +287,16 @@ echo "bino grating${N}-changer pins lock slot3"
 bino grating${N}-changer pins lock slot3
 echo "bino grating${N}-changer pins lock slot4"
 bino grating${N}-changer pins lock slot4
+
+# And try another exchange from here; should fail because arm is not in select or load position:
+#
+echo "bino grating${N}-changer select slot4 from hold position: should fail because arm not in select or load position."
+bino grating${N}-changer select slot4 
+ 
+# Move arm back to select:
+#
+echo "bino grating${N}Arm select"
+bino grating${N}Arm select
 
 # Move Tilt to slot4:
 #

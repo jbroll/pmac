@@ -123,6 +123,14 @@ oo::class create changer {
 	    return
 	}
 
+	# For all changers, we don't need to lock/unlock pins when arm is approaching the open position
+
+	set atopen false
+
+	if { $current == "open" } { 
+	    set atopen true
+	}
+
 	# general instrument check:
 	if { ![$setup-check] } { return }
 
@@ -135,7 +143,7 @@ oo::class create changer {
 
 	    my slot    $current
 
-	    my pins	unlock
+	    if { !$atopen } { my pins	unlock }
 
 	    if { $hold } {
 		# This is a grating changer.  A grating changer arm needs to be put 
@@ -143,11 +151,11 @@ oo::class create changer {
 		# arm moved to select, so the grating is always under positive control.
 		#
 		my arm	hold
-		my pins	lock
+		if { !$atopen } { my pins lock }
 		my arm	select
 	    } else {
 		my arm	select
-		my pins	lock
+		if { !$atopen } { my pins lock }
 	    }
 
 	    my slot    $slot
@@ -155,16 +163,24 @@ oo::class create changer {
 	    set ::${setup}::$command $current
 	    my save-state
 
+	    # current has changed:
+
+	    if { $current == "open" } { 
+	        set atopen true
+	    } else {
+		set atopen false
+	    }
+
 	    if { $hold } { 
 		my arm	hold 
 	    }
 
-	    my pins	unlock
+	    if { !$atopen } { my pins unlock }
 	    my arm	load
-	    my pins	lock
+	    if { !$atopen } { my pins lock }
 	    my offline
 	  } } reply] } {
-	    my pins	lock
+	    if { !$atopen } { my pins lock }
 	    error "changer select $slot failed: $reply"
 	}
     }
@@ -386,19 +402,11 @@ oo::class create changer {
 	    my slot home
 	    my slot open 
 
-	    # Don't unlock pins if changer is grating; that would unlock them for one of the slots.
-	    # BOZO: may be able to eliminate requirement of unlocking pins when mask/filter changer 
-	    # is at open position 
-
-	    if { !$hold } {		
-		my pins unlock
-	    }
+	    # Don't need to unlock pins for the open slot.  Definitely do not want to unlock pins 
+	    # for the grating, as that could unlock them for one of the slots containing an item.
 
 	    my arm  home
 
-	    if { !$hold } {
-		my pins lock
-	    }
 	} else {
 	    error "changer home: ${axis} not in Select or Load position; cannot home elevator/tilt"
 	}

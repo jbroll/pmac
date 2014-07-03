@@ -13,34 +13,35 @@
     shim maskArm-check { where args } {
 	puts "in shim maskArm-check: $where $args"
 
-	# BOZO: remove this if it's not needed as a check for homing; here for safety until BOZO in 
-	# home section are resolved
+	set armClear [set ::bino::maskArmClear]
+	set armLoad [set ::bino::maskArmLoad]
 
-	if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
-	    error "Cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
-	}
-
-	set enga [set ::bino::maskArmClear]
-
-	# BOZO: make sure get any changes made to the home section below from grating.tcl
+	set slot [set ::bino::maskElevSlot]
 
 	switch $where {
 	    home {
-                if { $enga } {
-                    if { ![set ::bino::maskElevHomed] } {
-                        error "maskArm-check: Clear flag is set but Tilt is not homed; cannot home arm"
-                    } else {
+
+                if { ![set ::bino::maskElevHomed] } {
+                    error "maskArm-check: mask Elev is not homed; cannot home arm"
+                } else {
+                    if { $armClear || $armLoad } {
+                        # Elev is homed and Arm is safely in Clear or Load pos; move Elev to open slot
                         maskElev open 
                     }
                 }
+
 	    }
 	    default {
 		if { ![set ::bino::maskElevHomed] } {
 	    	    error "maskArm-check: Cannot move arm if elevator not homed"
        		}
 
-		if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
-	    	    error "Cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
+		# Arm may approach the open position w/o unlocking pins
+
+		if { $slot != "open" } {
+		  if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
+	    	    error "maskArm-check: Cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
+		  }
 		}
 
 		if { !$::bino::guideSXHomed || $::bino::guideSXActual > 50 } {
@@ -94,6 +95,8 @@
 
     shim maskElev-check { where args } {
 	puts "in shim maskElev-check: $where $args"
+
+	# BOZO: FB 996: can't truly safely move elevator unless arm is homed?
 
         set enga [set ::bino::maskArmClear]
         set load [set ::bino::maskArmLoad]

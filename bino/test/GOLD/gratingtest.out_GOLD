@@ -1,0 +1,224 @@
+
+Starting gratingtest...
+
+gratingtest running for simulation.
+
+gratingtest found unoccupied slot slot3
+gratingtest found loaded slots slot1 and slot2
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino grating1Tilt slot1--expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino grating1Tilt slot1--expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino grating1Tilt slot1--for simulation
+
+bino grating1-changer current open--for simulation
+open
+bino grating1Tilt open
+
+bino grating1Arm select to open slot: expect no error
+
+bino grating1-changer select slot4
+
+bino grating1-changer select slot2
+
+bino grating1-changer select slot11--expect nonexistent slot error
+grating1Tilt has no position named slot11
+bino grating1-changer select full slot slot1
+
+bino grating1Tilt full slot slot2
+
+bino grating1-changer pins unlock slot2 1--expect error
+list element in quotes followed by ":" instead of space
+bino grating1-changer pins unlock slot2 2--expect error
+list element in quotes followed by ":" instead of space
+bino grating1Tilt open
+
+bino grating1Arm select--expect Cannot move arm when at open error
+grating1: Cannot move arm when at open with frame on turntable
+bino grating1-changer pins unlock
+
+
+bino grating1Arm select--expect Cannot move arm when at open error
+grating1: Cannot move arm when at open with frame on turntable
+bino grating1-changer pins lock
+
+bino grating1Tilt open
+
+bino grating1Tilt slot3
+
+bino grating1-changer pins unlock for unoccupied slot slot3
+
+bino grating1Arm select
+
+bino grating1-changer pins unlock for full slot slot2: should fail
+list element in quotes followed by ":" instead of space
+bino grating1-changer select slot4 with pins unlocked: should fail because slot3 pins are unlocked.
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 207
+bino grating1Arm hold
+
+bino grating1-changer pins lock slot1
+
+bino grating1-changer pins lock slot2
+
+bino grating1-changer pins lock slot3
+
+bino grating1-changer pins lock slot4
+
+bino grating1-changer select slot4 from hold position: should fail because arm not in select or load position.
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1 Arm not in the load or select position
+bino grating1Arm select
+
+bino grating1Tilt slot4
+
+bino grating1-changer pins unlock on slot4
+
+bino grating1-changer select slot4: should fail.
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 63
+bino grating1-changer pins lock on slot4
+
+bino grating1-changer select slot2
+
+bino grating1-changer select slot1
+
+bino grating1-changer select slot3
+
+bino grating1-changer select slot4
+
+bino grating1-changer select open
+
+cat /data/mmti/etc/bino/grating1.current:
+
+current open
+Done grating1 test.
+gratingtest found unoccupied slot slot2
+gratingtest found loaded slots slot1 and slot3
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino grating2Tilt slot1--expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino grating2Tilt slot1--expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino grating2Tilt slot1--for simulation
+
+bino grating2-changer current open--for simulation
+open
+bino grating2Tilt open
+
+bino grating2Arm select to open slot: expect no error
+
+bino grating2-changer select slot4
+
+bino grating2-changer select slot2
+
+bino grating2-changer select slot11--expect nonexistent slot error
+grating2Tilt has no position named slot11
+bino grating2-changer select full slot slot1
+
+bino grating2Tilt full slot slot3
+
+bino grating2-changer pins unlock slot3 1--expect error
+list element in quotes followed by ":" instead of space
+bino grating2-changer pins unlock slot3 2--expect error
+list element in quotes followed by ":" instead of space
+bino grating2Tilt open
+
+bino grating2Arm select--expect Cannot move arm when at open error
+grating2: Cannot move arm when at open with frame on turntable
+bino grating2-changer pins unlock
+
+
+bino grating2Arm select--expect Cannot move arm when at open error
+grating2: Cannot move arm when at open with frame on turntable
+bino grating2-changer pins lock
+
+bino grating2Tilt open
+
+bino grating2Tilt slot2
+
+bino grating2-changer pins unlock for unoccupied slot slot2
+
+bino grating2Arm select
+
+bino grating2-changer pins unlock for full slot slot3: should fail
+list element in quotes followed by ":" instead of space
+bino grating2-changer select slot4 with pins unlocked: should fail because slot2 pins are unlocked.
+changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 243
+bino grating2Arm hold
+
+bino grating2-changer pins lock slot1
+
+bino grating2-changer pins lock slot2
+
+bino grating2-changer pins lock slot3
+
+bino grating2-changer pins lock slot4
+
+bino grating2-changer select slot4 from hold position: should fail because arm not in select or load position.
+changer select slot4 failed: error moving grating2Tilt slot1 : grating2 Arm not in the load or select position
+bino grating2Arm select
+
+bino grating2Tilt slot4
+
+bino grating2-changer pins unlock on slot4
+
+bino grating2-changer select slot4: should fail.
+changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 63
+bino grating2-changer pins lock on slot4
+
+bino grating2-changer select slot2
+
+bino grating2-changer select slot1
+
+bino grating2-changer select slot3
+
+bino grating2-changer select slot4
+
+bino grating2-changer select open
+
+cat /data/mmti/etc/bino/grating2.current:
+
+current open
+Done grating2 test.
+Done gratingtest.

@@ -59,7 +59,7 @@ if [ ! -f $tagFile ] ; then
 fi
 
 # Identify one unoccupied and two loaded slots:
-# Empty slots are not included in ${changer}Elev_tag.tab
+# Unoccupied, (i.e. "empty") slots are not included in ${changer}Elev_tag.tab
 #
 emptySlot=""
 fullSlot1=""
@@ -172,14 +172,49 @@ if [ $simulating -eq 1 ] ; then
     bino ${changer}-changer current open 
 fi
 
-# Try to move arm w/o unlocking pins: this is allowed to open slot,
-# so no error expected
+armHomed=`msgget PMACBINO ${changer}ArmHomed`
+echo PMACBINO ${changer}ArmHomed now: $armHomed
+echo ""
+
+elevHomed=`msgget PMACBINO ${changer}ElevHomed`
+echo PMACBINO ${changer}elevHomed now: $elevHomed
+echo ""
+
+armLoad=`msgget PMACBINO ${changer}ArmLoad`
+echo PMACBINO ${changer}ArmLoad now: $armLoad
+echo ""
+
+what=""
+if [ $armLoad -eq 1 ] ; then
+  what="no"
+fi
+
+if [ $armHomed -eq 0 -a $armLoad -eq 0 ] ; then
+    echo "maskfiltertest: ${changer} arm not homed and arm is not at Load; exiting."
+    exit 1
+fi
+
+# Try changer homing: should only succeed if arm is at Load
+echo "bino ${changer}-changer home; expect $what error because ${changer}ArmLoad = $armLoad"
+bino ${changer}-changer home 
+
+# Move arm back to load in case home didn't put it there
+#
+echo "bino ${changer}Arm load 1; expect success"
+bino ${changer}Arm load 
+
+# Try to move arm w/o unlocking pins: this is allowed toward open slot,
+# unless arm is holding an item, so no error expected
 #
 echo "bino ${changer}Elev open"
 bino ${changer}Elev open 
 
-echo "bino ${changer}Arm select to open slot: expect no error"
+echo "bino ${changer}Arm select at open slot: expect no error"
 bino ${changer}Arm select
+
+# Try changer homing with arm at select pos: should fail:
+echo "bino ${changer}-changer home: expect failure because arm not at load pos"
+bino ${changer}-changer home 
 
 # Do a couple of random selects, may or may not be unoccupied:
 #
@@ -198,7 +233,16 @@ bino ${changer}-changer select slot11
 #
 echo "bino ${changer}-changer select $fullSlot1"
 bino ${changer}-changer select $fullSlot1 
- 
+
+# Try changer homing with arm at load pos with item: should work:
+echo "bino ${changer}-changer home with item: expect success"
+bino ${changer}-changer home 
+
+# Move arm back to load in case home didn't put it there
+#
+echo "bino ${changer}Arm load 2; expect success"
+bino ${changer}Arm load 
+
 # Go to another occupied slot 
 #
 echo "bino ${changer}Elev $fullSlot2"
@@ -289,6 +333,18 @@ for slot in ${randomslots} ; do
     echo "bino ${changer}-changer select $slotnum"
     bino ${changer}-changer select $slotnum 
 done
+
+# Arm should be in load position after the select.
+# Try changer homing with arm at load pos with no item: should work:
+#
+echo "bino ${changer}-changer home: expect no error"
+bino ${changer}-changer home 
+
+# Move arm back to load in case home didn't put it there
+#
+echo "bino ${changer}Arm load 3; expect success"
+bino ${changer}Arm load 
+
 
 # Tests FB 1050 fix:
 #

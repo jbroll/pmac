@@ -76,8 +76,8 @@ bino grating1-changer pins unlock for full slot slot2: should fail
 list element in quotes followed by ":" instead of space
 bino grating1-changer select slot4 with pins unlocked: should fail because slot3 pins are unlocked.
 changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 207
-bino grating1Arm hold
-
+bino grating1Arm hold: expect fail because pins unlocked (FB 1048)
+grating1: Cannot move arm between hold and select unless pins for slot slot3 are locked
 bino grating1-changer pins lock slot1
 
 bino grating1-changer pins lock slot2
@@ -86,8 +86,20 @@ bino grating1-changer pins lock slot3
 
 bino grating1-changer pins lock slot4
 
+bino grating1Arm hold: expect success because pins are locked (FB 1048)
+
 bino grating1-changer select slot4 from hold position: should fail because arm not in select or load position.
 changer select slot4 failed: error moving grating1Tilt slot1 : grating1 Arm not in the load or select position
+bino grating1Arm select
+
+bino grating1Arm hold
+
+bino grating1Arm unlocking pins for slot3
+
+bino grating1Arm select: expect fail due to pins unlocked (FB 1048)
+grating1: Cannot move arm between hold and select unless pins for slot slot3 are locked
+bino grating1Arm locking pins for slot3
+
 bino grating1Arm select
 
 bino grating1Tilt slot4
@@ -185,8 +197,8 @@ bino grating2-changer pins unlock for full slot slot3: should fail
 list element in quotes followed by ":" instead of space
 bino grating2-changer select slot4 with pins unlocked: should fail because slot2 pins are unlocked.
 changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 243
-bino grating2Arm hold
-
+bino grating2Arm hold: expect fail because pins unlocked (FB 1048)
+grating2: Cannot move arm between hold and select unless pins for slot slot2 are locked
 bino grating2-changer pins lock slot1
 
 bino grating2-changer pins lock slot2
@@ -195,8 +207,20 @@ bino grating2-changer pins lock slot3
 
 bino grating2-changer pins lock slot4
 
+bino grating2Arm hold: expect success because pins are locked (FB 1048)
+
 bino grating2-changer select slot4 from hold position: should fail because arm not in select or load position.
 changer select slot4 failed: error moving grating2Tilt slot1 : grating2 Arm not in the load or select position
+bino grating2Arm select
+
+bino grating2Arm hold
+
+bino grating2Arm unlocking pins for slot2
+
+bino grating2Arm select: expect fail due to pins unlocked (FB 1048)
+grating2: Cannot move arm between hold and select unless pins for slot slot2 are locked
+bino grating2Arm locking pins for slot2
+
 bino grating2Arm select
 
 bino grating2Tilt slot4

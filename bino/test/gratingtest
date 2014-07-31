@@ -54,7 +54,7 @@ if [ ! -f $tagFile ] ; then
 fi
 
 # Identify one unoccupied and two loaded slots:
-# Empty slots are not included in grating${N}Tilt_tag.tab
+# Unoccupied (i.e., "empty") slots are not included in grating${N}Tilt_tag.tab
 #
 emptySlot=""
 fullSlot1=""
@@ -167,8 +167,8 @@ if [ $simulating -eq 1 ] ; then
     bino grating${N}-changer current open 
 fi
 
-# Try to move arm w/o unlocking pins: this is allowed to open slot,
-# so no error expected
+# Try to move arm w/o unlocking pins: this is allowed toward open slot,
+# unless arm is holding an item, so no error expected
 #
 echo "bino grating${N}Tilt open"
 bino grating${N}Tilt open
@@ -272,9 +272,9 @@ bino grating${N}-changer pins unlock $fullSlot2
 echo "bino grating${N}-changer select slot4 with pins unlocked: should fail because $emptySlot pins are unlocked."
 bino grating${N}-changer select slot4 
 
-# Now move the arm to the hold position:
+# Now try to move the arm to the hold position: should fail because pins are unlocked:
 #
-echo "bino grating${N}Arm hold"
+echo "bino grating${N}Arm hold: expect fail because pins unlocked (FB 1048)"
 bino grating${N}Arm hold 
 
 # Lock the pins for all slots (1 - 4):
@@ -288,12 +288,40 @@ bino grating${N}-changer pins lock slot3
 echo "bino grating${N}-changer pins lock slot4"
 bino grating${N}-changer pins lock slot4
 
+# Now move the arm to the hold position: should succeed because pins are locked:
+#
+echo "bino grating${N}Arm hold: expect success because pins are locked (FB 1048)"
+bino grating${N}Arm hold 
+
 # And try another exchange from here; should fail because arm is not in select or load position:
 #
 echo "bino grating${N}-changer select slot4 from hold position: should fail because arm not in select or load position."
 bino grating${N}-changer select slot4 
  
 # Move arm back to select:
+#
+echo "bino grating${N}Arm select"
+bino grating${N}Arm select
+
+# Move arm to hold; should succeed because pins are locked:
+#
+echo "bino grating${N}Arm hold"
+bino grating${N}Arm hold 
+
+# Unlock pins in order to try to move back to select with pins unlocked:
+echo "bino grating${N}Arm unlocking pins for $emptySlot"
+bino grating${N}-changer pins unlock $emptySlot
+
+# Move arm to select; should fail because pins are unlocked:
+#
+echo "bino grating${N}Arm select: expect fail due to pins unlocked (FB 1048)"
+bino grating${N}Arm select
+
+# And lock the pins again:
+echo "bino grating${N}Arm locking pins for $emptySlot"
+bino grating${N}-changer pins lock $emptySlot
+
+# Move arm back to select; should succeed because pins are now locked:
 #
 echo "bino grating${N}Arm select"
 bino grating${N}Arm select

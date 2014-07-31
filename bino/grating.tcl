@@ -32,22 +32,28 @@
 
 	puts "in proc gratingArm-check $which $where $args"
 
-	# These switch values are independent of whether the arm is homed or not
+	# These fiducial switch values are independent of whether the arm is homed or not
 
 	set armClear [set ::bino::grating${which}ArmClear]
 	set armLoad [set ::bino::grating${which}ArmLoad ]
+	set armName [set ::bino::grating${which}ArmName ]
+	set armActual [set ::bino::grating${which}ArmActual ]
 
 	switch $where {
 	    home {
 
-		if { ![set ::bino::grating${which}TiltHomed] } {
-		    error "grating$which: Tilt is not homed; cannot home arm"
-		} else {
-		    if { $armClear || $armLoad } {
-			# Tilt is homed and Arm is safely in Clear or Load pos; move Tilt to open slot
-			grating${which}Tilt open 
-		    }
-		}
+                # The arm may only be homed from the Load position.
+                # If arm is in Load position (fiducial switch set), it is safely out 
+                # of the way of the Tilt and can be homed, even if it is holding an item.
+                # Unlocking pins is not required to move the arm for homing.
+                #
+                if { !$armLoad } {
+                    # If the arm is in anything but the Load position, the elevator could still be
+                    # between slots and therefore the arm could collide with it while homing.
+                    # 
+                    error "gratingArm-check home: Arm not in Load position and Clear = $armClear: possible risk of collision with Tilt?  Please investigate and correct manually before proceeding."
+                }
+
 	    }
 	    default {
 		if { ![set ::bino::grating${which}TiltHomed] } {
@@ -84,12 +90,24 @@
 
 		    }
 		    default {
-			if { $armClear && ( $where eq "hold" || $where eq "select" ) } {
-			    # ArmClear switch is tripped and arm is moving to select or hold position: this move is currently allowed whether pins are locked or unlocked
-			    set pins 1 
-			} else {
-			    set pins [set ::bino::grating${which}${slot}PinsAreUnLocked]
-			}
+
+			puts "gratingArm-check slot switch default: slot = $slot, armClear = $armClear, where = $where, armName = $armName, armActual = $armActual"
+
+			set pins [set ::bino::grating${which}${slot}PinsAreUnLocked]
+
+			# FB 1048: only allow the arm to move between hold and select if the pins are LOCKED 
+			#
+			# BOZO DELETE: this was if { $armClear && ( $where eq "hold" || $where eq "select" ) } {}
+			if { ($armName eq "select" &&  $where eq "hold" ) || ($armName eq "hold" && $where eq "select" ) } {
+			    # ArmClear switch is tripped and arm is moving to select or hold position
+			    #
+			    #	set pins 1    ;# pins are locked, so allow the move
+			    if { $pins } {
+			        error "grating$which: Cannot move arm between hold and select unless pins for slot ${slot} are locked"
+			    } else {
+				set pins 1    ;# pins are locked, so allow the move
+			    }
+			} 
 
 			if { [set ::bino::grating${which}FrameDeployed] && [set ::bino::grating${which}${slot}FrameSense] } {
 			    error "grating$which: Cannot move arm if frame on turntable and frame in current slot"
@@ -106,29 +124,50 @@
     }
 
     proc gratingTilt-check { which where args } {
-	set enga [set ::bino::grating${which}ArmClear]
-	set load [set ::bino::grating${which}ArmLoad]
+        puts "in grating${which}Tilt-check: $where $args"
 
-	if { !$enga && !$load } {
-	    error "grating$which: arm load or Clear fiducial must be set to move Tilt"
-	}
-
-	# Do not move the Tilt if arm is in hold position, because in that 
-	# case the arm is actually touching the grating
-	#
-	# BOZO: need to check here if arm is homed too, to be sure of the position?
-
-	switch [set ::bino::grating${which}ArmName] {
-	    load - select  { }
-	    default {
-		error "grating${which} Arm not in the load or select position"
-	    }
-	}
-	
 	if { [set ::bino::grating${which}AllPinsAreLocked] != 0xFF } {
 	    error "grating$which: all pins must be locked to move tilt : [set ::bino::grating${which}AllPinsAreLocked]"
 	}
 
+	set armClear [set ::bino::grating${which}ArmClear]
+	set armLoad [set ::bino::grating${which}ArmLoad]
+
+        switch $where {
+            home {
+                if { !$armLoad } {
+                    # If the arm is in anything but the Load position, the elevator could still be
+                    # between slots and therefore the arm could collide with it while homing.
+                    #
+                    error "gratingTilt-check home: Arm not in Load position and Clear = $armClear . Possible risk of collision with Tilt.  Please investigate and correct manually before proceeding."
+                }
+            }
+            default {
+                if { !$armClear && !$armLoad } {
+	    	    error "grating$which: arm Load or Clear fiducial must be set to move Tilt"
+                }
+
+                if { ![set ::bino::grating${which}ArmHomed] } {
+		    # OK to move Tilt if arm not homed as long as arm is in the Load position
+		    #
+		    if { !$armLoad } {
+                        error "grating${which}Tilt-check $where: Cannot move elevator: arm not homed and not in Load position"
+                    }
+                } else {
+
+		    # Arm is Homed, but do not move the Tilt if arm is in hold position, because in that 
+		    # case the arm is actually touching the grating
+		    #
+		    switch [set ::bino::grating${which}ArmName] {
+	    	    	load - select  { }
+	    	    	default {
+			    error "grating${which} Arm not in the load or select position"
+	    		}
+		    }
+		}
+            }
+        }
+	
 	shim:next grating${which}Tilt-check  $where {*}$args
     }
 
@@ -174,3 +213,4 @@
 	    }
 	}
     }
+

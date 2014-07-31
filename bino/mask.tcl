@@ -15,35 +15,48 @@
 
 	set armClear [set ::bino::maskArmClear]
 	set armLoad [set ::bino::maskArmLoad]
+	set frameDeployed [set ::bino::maskFrameDeployed]
+	set frameSense [set ::bino::maskFrameSense]
+	set elevHomed [set ::bino::maskElevHomed]
 
 	set slot [set ::bino::maskElevSlot]
 
 	switch $where {
 	    home {
 
-                if { ![set ::bino::maskElevHomed] } {
-                    error "maskArm-check: mask Elev is not homed; cannot home arm"
-                } else {
-                    if { $armClear || $armLoad } {
-                        # Elev is homed and Arm is safely in Clear or Load pos; move Elev to open slot
-                        maskElev open 
-                    }
-                }
+		# The arm may only be homed from the Load position.
+		# If arm is in Load position (fiducial switch set), it is safely out 
+		# of the way of the elevator and can be homed, even if it is holding an item.
+		# If the arm in the Load position, it is also out of the way of the SOG, so there
+		# is no need to check that for homing.
+		# Unlocking pins is not required to move the arm for homing.
+		#
+		if { !$armLoad } {
+		    # If the arm is in anything but the Load position, the elevator could still be
+		    # between slots and therefore the arm could collide with it while homing.
+		    # 
+		    error "maskArm-check home: Arm not in Load position and Clear = $armClear: possible risk of collision with elevator?  Please investigate and correct manually before proceeding."
+		}
 
 	    }
 	    default {
+		puts ""
+		puts "maskArm-check default: where = $where"
+		puts ""
 		if { ![set ::bino::maskElevHomed] } {
 	    	    error "maskArm-check: Cannot move arm if elevator not homed"
        		}
 
 		# Arm may approach the open position w/o unlocking pins
-
+		#
 		if { $slot != "open" } {
 		  if { $::bino::maskPinsAreLocked > 0 || $::bino::maskPinsAreUnLocked < 3 } {
 	    	    error "maskArm-check: Cannot move mask arm when pins are locked : $::bino::maskPinsAreLocked : unlocked $::bino::maskPinsAreUnLocked"
 		  }
 		}
 
+		# guideSXActual > 50 will also guarantee the SOG focus stage is out of the way
+		#	
 		if { !$::bino::guideSXHomed || $::bino::guideSXActual > 50 } {
 	    	    ::bino::mask-changer pins lock        ;# FB 1030
 	    	    error "maskArm-check: Cannot move mask arm with SOG in the way!"
@@ -96,17 +109,31 @@
     shim maskElev-check { where args } {
 	puts "in shim maskElev-check: $where $args"
 
-	# BOZO: FB 996: can't truly safely move elevator unless arm is homed?
-
-        set enga [set ::bino::maskArmClear]
-        set load [set ::bino::maskArmLoad]
-
-        if { !$enga && !$load } {
-            error "maskElev-check: mask arm Load or Clear fiducial must be set"
-        }
-
 	if { $::bino::maskPinsAreLocked < 3 || $::bino::maskPinsAreUnLocked > 0 } {
 	    error "maskElev-check: Cannot move mask elevator when pins are unlocked"
+	}
+
+        set armClear [set ::bino::maskArmClear]
+        set armLoad [set ::bino::maskArmLoad]
+
+	switch $where {
+	    home {
+		if { !$armLoad } {
+		    # If the arm is in anything but the Load position, the elevator could still be
+		    # between slots and therefore the arm could collide with it while homing.
+		    # 
+		    error "maskElev-check home: Arm not in Load position and Clear = $armClear . Possible risk of collision with elevator.  Please investigate and correct manually before proceeding."
+		} 
+	    }
+	    default {
+        	if { !$armClear && !$armLoad } {
+            	    error "maskElev-check: mask arm Load or Clear fiducial must be set"
+        	}
+
+		if { ![set ::bino::maskArmHomed] && !$armLoad } {
+	    	    error "maskElev-check $where: Cannot move elevator: arm not homed and not in Load position"
+       		}
+	    }
 	}
 
 	shim:next maskElev-check $where {*}$args

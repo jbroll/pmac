@@ -1,0 +1,24 @@
+# binopowerup.tab: Table of criteria for Binospec being powered up
+# Read by bbx (FB 1013)
+
+# BOZO: should this check if phase-amps complete (msgcmd PMACBINO phase-amps) --
+# is there a var set to indicate successful completion, or some other indicator?
+
+# BOZO are these states of interest to power up status?
+#msgcmd PMACBINO "mcu ECY" = "ECY 1"
+#msgcmd PMACBINO "mcu ECN" = "ECN 0"
+
+# servers that need to be up at power up:
+servers	AMPSBINO PMACBINO POWSBINO 
+
+server	var	upvalue
+------	---	-------
+POWSBINO	system24V	on
+POWSBINO	mcea_power1	on
+POWSBINO	mcea_power2	on
+POWSBINO	pwbrs232	on
+POWSBINO	pwrpmac	on
+POWSBINO	pwrcontrol	on
+POWSBINO	pwrpwb	on
+POWSBINO	pwbreset	off
+POWSBINO	pwrdrive	on

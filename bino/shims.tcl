@@ -10,6 +10,19 @@ shim bino-check {} {
 #    puts "IN SHIM bino-check"
     if { !$::bino::Safe2Move } { error "Safe2Move not set?" }
     if { !$::bino::EncoderOK } { error "EncoderOK not set?" }
+
+    # Check for unlikely but weird and crippling hardware states.
+    # PMAC will check for both + and - limit switches tripped and unhome the axis.
+    #
+    foreach changer { mask filter grating1 grating2 } {
+        if { [set ::bino::${changer}ArmClear] && [set ::bino::${changer}ArmLoad] } {
+	    error "$changer Arm appears to be in both the Load and Clear positions.  Please investigate."
+	}
+
+	# FrameDeployed and FrameSense can easily both be set, as the arm with an 
+	# item deployed can easily be facing an occupied slot, so don't complain about that.
+    }
+
     return [shim:next bino-check]
 }
 
@@ -120,14 +133,29 @@ shim guideSX-check { where args } {
     switch $where {
      home {
 
-	 if { !$::bino::maskArmHomed || $::bino::maskArmHomed && !$::bino::maskArmClear } {
-		    set ::bino::guideSXHomeToPLimit 0
-	 } else   { set ::bino::guideSXHomeToPLimit 1 }
+	# If the arm isn't safely out of the way in the Load or Clear position, do not home to plus limit
+	# Note the arm doesn't have to be homed for us to know that it is safely in the Load or Clear pos
 
-	 return 1
+	if { $::bino::maskArmClear || $::bino::maskArmLoad } {
+		set ::bino::guideSXHomeToPLimit 1
+	} else { 
+		set ::bino::guideSXHomeToPLimit 0
+	}
+
      }
-     default { if { !$::bino::maskArmHomed } { error "cannot move SOG X : maskArm not homed" } }
+
+     default { 
+
+	if { !$::bino::maskArmHomed } { 
+	    error "cannot move SOG X : maskArm not homed" 
+	} else {
+	    if { !$::bino::maskArmClear && !$::bino::maskArmLoad } {
+	        error "cannot move SOG X : maskArm not at Load or Clear" 
+	    }
+	}
+     }
     }
+
     # FB 1049: -check shims must return a value if they don't error
     shim:next guideSX-check  $where {*}$args
 }

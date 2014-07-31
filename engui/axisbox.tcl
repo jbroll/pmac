@@ -230,7 +230,7 @@ proc axisbox { server assembly args } {
 	& @ Actual 		  -
 	& @ Limits -hint "red if axis in switch, green if not"		  -
 	& @ Temp		  -
-	& ! ::${assembly}brk Brake -width 5 -command "abrak $assembly { $brakes }" -hint "Toggle Brake Override" -
+	& ! ::${assembly}brk Brake -width 5 -command "abrak $assembly { $brakes }" -hint "Toggle Brake Override (Red means Override on)" -
 	& x 			  x
 	& @ {}			  -
 	& @ {}			  -
@@ -243,7 +243,6 @@ proc axisbox { server assembly args } {
     foreach { cs axes } $args {
 	set reply [paste $reply [axiscol $server $cs {*}$axes]]
     }
-
 
     foreach { cs axes } $args {
 	trace variable ::${cs}BrakeOverride w "sbrak { $brakes }"

@@ -35,10 +35,22 @@ bino maskElev slot0--for simulation
 
 bino mask-changer current open--for simulation
 open
+PMACBINO maskArmHomed now: 1
+
+PMACBINO maskelevHomed now: 1
+
+PMACBINO maskArmLoad now: 1
+
+bino mask-changer home; expect no error because maskArmLoad = 1
+
+bino maskArm load 1; expect success
+
 bino maskElev open
 
-bino maskArm select to open slot: expect no error
+bino maskArm select at open slot: expect no error
 
+bino mask-changer home: expect failure because arm not at load pos
+changer home failed: maskArm not in Load position--cannot home elevator/tilt.
 bino mask-changer select slot4
 
 bino mask-changer select slot2
@@ -46,6 +58,10 @@ bino mask-changer select slot2
 bino mask-changer select slot11--expect error
 maskElev has no position named slot11
 bino mask-changer select slot0
+
+bino mask-changer home with item: expect success
+
+bino maskArm load 2; expect success
 
 bino maskElev slot1
 
@@ -96,6 +112,10 @@ bino mask-changer select slot4
 bino mask-changer select slot8
 
 bino mask-changer select open
+
+bino mask-changer home: expect no error
+
+bino maskArm load 3; expect success
 
 cat /data/mmti/etc/bino/mask.current:
 

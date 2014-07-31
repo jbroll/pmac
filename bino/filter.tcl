@@ -20,15 +20,21 @@
 	set slot [set ::bino::filterElevSlot]
 
         switch $where {
+
             home {
-                if { ![set ::bino::maskElevHomed] } {
-                    error "filterArm-check: filter Elev is not homed; cannot home arm"
-                } else {
-                    if { $armClear || $armLoad } {
-                        # Elev is homed and Arm is safely in Clear or Load pos; move Elev to open slot
-                        filterElev open
-                    }
+
+                # The arm may only be homed from the Load position.
+                # If arm is in Load position (fiducial switch set), it is safely out 
+                # of the way of the elevator and can be homed, even if it is holding an item.
+                # Unlocking pins is not required to move the arm for homing.
+                #
+                if { !$armLoad } {
+                    # If the arm is in anything but the Load position, the elevator could still be
+                    # between slots and therefore the arm could collide with it while homing.
+                    # 
+                    error "filterArm-check home: Arm not in Load position and Clear = $armClear: possible risk of collision with elevator?  Please investigate and correct manually before proceeding."
                 }
+
             }
             default {
                 if { ![set ::bino::filterElevHomed] } {
@@ -87,20 +93,34 @@
     }
 
     shim filterElev-check { where args } {
-
-        set enga [set ::bino::filterArmClear]
-        set load [set ::bino::filterArmLoad]
-
-        # BOZO: FB 996: can't truly safely move elevator unless arm is homed?
-
-        if { !$enga && !$load } {
-            error "filterElev-check: filter arm Load or Clear fiducial must be set"
-        }
+        puts "in shim filterElev-check: $where $args"
 
 	if { !$::bino::filterPinsAreLocked || $::bino::filterPinsAreUnLocked } {
 	    error "filterElev-check: Cannot move filter elevator when pins are unlocked"
 	}
 
+	set armClear [set ::bino::filterArmClear]
+	set armLoad [set ::bino::filterArmLoad]
+
+        switch $where {
+            home {
+                if { !$armLoad } {
+                    # If the arm is in anything but the Load position, the elevator could still be
+                    # between slots and therefore the arm could collide with it while homing.
+                    # 
+                    error "filterElev-check home: Arm not in Load position and Clear = $armClear . Possible risk of collision with elevator.  Please investigate and correct manually before proceeding."
+                }
+            }
+            default {
+                if { !$armClear && !$armLoad } {
+                    error "filterElev-check: filter arm Load or Clear fiducial must be set"
+                }
+
+                if { ![set ::bino::filterArmHomed] && !$armLoad } {
+                    error "filterElev-check $where: Cannot move elevator: arm not homed and not in Load position"
+                }
+            }
+        }
 	shim:next filterElev-check  $where {*}$args
     }
 

@@ -101,7 +101,7 @@ oo::class create changer {
 
     # The methods below operate on the changer
 
-    # current: set the current item to be the one currently deployed.  Used manually only for debugging.
+    # current: set the current item to be the one currently deployed.  
     
     method current { args } {
 	set current {*}$args
@@ -150,8 +150,12 @@ oo::class create changer {
 		# in the hold position, then the pins locked and the
 		# arm moved to select, so the grating is always under positive control.
 		#
-		my arm	hold
+		# FB 1048: arm often gets into select position from load, with pins unlocked.
+		# Make sure arm in select position, then lock pins before moving to hold.
+		#
+		my arm	select
 		if { !$atopen } { my pins lock }
+		my arm	hold
 		my arm	select
 	    } else {
 		my arm	select
@@ -267,11 +271,10 @@ oo::class create changer {
 
 	set index [lsearch $pins [set which [set $subpins]]] 
 
-	puts "changer method pins: subpins = $subpins, which = $which, pins = $pins, index = $index"
+	puts "changer method pins: where = $where, slot = $slot, subpins = $subpins, which = $which, pins = $pins, index = $index"
 
-	if { $slot eq {} } {
-	  # "which" is the current slot
-	  if { $index < 0 } {
+	# "which" is the current slot; check it here in case it is open
+	if { $index < 0 } {
 	    switch $which {
 		open { 
 		    puts "null pins unlock request on open slot"
@@ -281,14 +284,14 @@ oo::class create changer {
 		    error "unknown pins $which for $changer"
 		}
 	    }
-	  } 
-	} else {
-	    # set which to the specified slot
+	} 
+
+	if { $slot ne {} } {
+	    # set which to the specified slot, and reset index for use in finding valueLocked below
 	    set which $slot
+	    set index [lsearch $pins $which]
 	}
 
-	# BOZO: this only works because all the grating pins have the same locked value--
-	# how to get the index for the specified slot?
 	set   valueLocked [lindex $pins $index+1]
 
 	switch -exact -- $where {
@@ -379,36 +382,46 @@ oo::class create changer {
     }
 
     method home {} {
+
+	# Home both axes of the changer, doing the elevator/tilt first.  
+	# Arm must be in Load position (fiducial tripped) to proceed at all.,
+
 	puts "changer method home"
 	if { ![$setup-check] } { return }		
 
 	set axis [lindex $axes 0]
 	set clear [set ::${setup}::${axis}Clear]	
 	set load [set ::${setup}::${axis}Load]	
+	set frameDeployed [set ${prefix}FrameDeployed]	
 
-	# FB 1042, 996: always want to home the slot axis first, so we can then move it 
+	# FB 1042, 996: always want to home the slotted axis first, so we can then move it 
 	# to open before moving the arm to home the arm. This will ensure pins 
 	# won't be unlocked with the possible risk of a changer item falling out.
 
-	# Clear not being set, alone, doesn't mean the arm could be safely out of the way.
-	# Check Load as well as Clear to ensure the arm is out of the way?
+	# Only Load being set means the arm is truly safely out of the way.  It is not safe
+	# to move the arm if the arm is in Select (Clear) and the elevator/tilt is not homed, 
+	# because the elevator/tilt could possibly be between slots.
 
-	# BOZO: is this sufficient to check for where the arm is?  If the arm isn't homed,
-	# can we tell it is in a safe place for the elevator/tilt to home?  It is not safe
-	# to move the arm if the arm is in Select and the elevator/tilt is not homed, because
-	# the elevator/tilt could possibly be between slots.
+	if { $load } {		
+	  # Load sensor indicates arm is safely in the deployed position; whether or not it
+	  # is holding an item, it is now safe to home the elevator/tilt:
 
-	if { $clear || $load } {	;# sensors indicate arm is in the "select" or deployed position
-	    my slot home
-	    my slot open 
+	  if { [catch {
 
-	    # Don't need to unlock pins for the open slot.  Definitely do not want to unlock pins 
-	    # for the grating, as that could unlock them for one of the slots containing an item.
+	    pmac::cs-try $setup $cslist {
 
-	    my arm  home
+	      my slot home
+	      my slot open 
 
+	      # Don't need to unlock pins for the open slot.  Definitely do not want to unlock pins 
+	      # for the grating, as that could unlock them for one of the slots containing an item.
+	
+	      my arm  home
+	    } } reply] } {
+	       error "changer home failed: $reply"
+	  }
 	} else {
-	    error "changer home: ${axis} not in Select or Load position; cannot home elevator/tilt"
+	    error "changer home failed: ${axis} not in Load position--cannot home elevator/tilt."
 	}
     }
 

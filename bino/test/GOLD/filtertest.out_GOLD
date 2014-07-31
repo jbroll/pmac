@@ -35,10 +35,22 @@ bino filterElev slot0--for simulation
 
 bino filter-changer current open--for simulation
 open
+PMACBINO filterArmHomed now: 1
+
+PMACBINO filterelevHomed now: 1
+
+PMACBINO filterArmLoad now: 1
+
+bino filter-changer home; expect no error because filterArmLoad = 1
+
+bino filterArm load 1; expect success
+
 bino filterElev open
 
-bino filterArm select to open slot: expect no error
+bino filterArm select at open slot: expect no error
 
+bino filter-changer home: expect failure because arm not at load pos
+changer home failed: filterArm not in Load position--cannot home elevator/tilt.
 bino filter-changer select slot4
 
 bino filter-changer select slot2
@@ -46,6 +58,10 @@ bino filter-changer select slot2
 bino filter-changer select slot11--expect error
 filterElev has no position named slot11
 bino filter-changer select slot0
+
+bino filter-changer home with item: expect success
+
+bino filterArm load 2; expect success
 
 bino filterElev slot1
 
@@ -88,6 +104,10 @@ bino filter-changer select slot5
 bino filter-changer select slot4
 
 bino filter-changer select open
+
+bino filter-changer home: expect no error
+
+bino filterArm load 3; expect success
 
 cat /data/mmti/etc/bino/filter.current:
 

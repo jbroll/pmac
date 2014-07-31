@@ -4,7 +4,7 @@ pmac::axdef filterArm {
 
     var filterArmHLimitFlip   -1
     var filterArmMLimitMove   10
-    var filterArmHomeToLimits "M H"
+    var filterArmHomeToLimits "M"
 }
 
 pmac::axset filterArm {

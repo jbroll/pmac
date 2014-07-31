@@ -24,6 +24,7 @@ install:
 	cp -p wfs.transform /data/mmti/etc/bino/.
 	cp -p phase.tab /data/mmti/etc/bino/.
 	cp -p ./tables/*_ref.tab /data/mmti/etc/bino/.
+	cp -p ./tables/binopowerup.tab /data/mmti/etc/bino/.
 	cp -p pmacbino.rc $(MSGINITDIR)
 
 offsets:

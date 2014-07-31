@@ -8,6 +8,8 @@ option add *takeFocus 0
 
 source /data/mmti/src/msg/msg.tcl
 
+source /data/mmti/src/mmtitcl/starbase.tcl
+
 source /data/mmti/src/mmtitcl/unix.tcl
 source /data/mmti/src/mmtitcl/hint.tcl
 source /data/mmti/src/mmtitcl/handy.tcl
@@ -240,8 +242,8 @@ if {0} {
 		    prText powerdown "Locking mask elevator pins ...."
 		    setpins mask lock {} 
 
-		    prText powerdown "Locking filter elevator and grating changer pins ...."
-		    fgpins lock
+		    prText powerdown "BOZO Locking filter elevator and grating changer pins ...."
+		    #fgpins powerdown lock
 
 		    after 2000
 
@@ -290,6 +292,7 @@ if {0} {
 	  lower {
 	    upvar #0 ::wLBHomed statusField
 	  }
+	  chkpowerup -
 	  powerup -
 	  powerdown {
 	    upvar #0 ::wPowerStat statusField
@@ -305,6 +308,45 @@ if {0} {
 	# This is so benchHomed will know about it in case the status field is overwritten
 	# with PMACBINO status
 	set ::bHomingProgress $progressText
+    }
+
+    proc chkpowerup {} {
+
+	# Read binopowerup.tab (if it exists) and check the criteria to see if the system 
+	# is powered up (FB 1013).
+
+	set Table ${::env(MMTIETC)}/${::env(inst)}/binopowerup.tab
+	if {![file exist $Table]} {
+	    prText chkpowerup "$Table not found"
+	    puts "chkpowerup: Power status unknown: no file $Table"
+	    return
+	} else {
+
+	    starbase_read T $Table
+
+	    set upservers [starbase_hdrget T servers]
+
+	    # This does assume that we have msg_subscribed to everything in binopowerup.tab:
+	    #
+	    starbase_foreachrow T -colvars {
+		if { [set ::$var] != $upvalue } {
+	    	    prText chkpowerup "System not powered up: $var != $upvalue"
+		    return
+		}		
+	    }
+
+	    # Check servers after the above check, to avoid possible confusing message about 
+	    # server down before statuses on bbx are set 
+	    #
+	    foreach upserver $upservers {
+		if { ![msg_isup $upserver] } {
+		    prText chkpowerup "System not powered up: Server $upserver DOWN"
+		    return
+		}
+	    }
+
+	}
+	prText chkpowerup "System powered up."
     }
 
     proc hbErr { which msg { errinfo "" } } {
@@ -337,7 +379,7 @@ if {0} {
     # home-inner-bench:
     # Home all inner bench axes (mask, guide1, guide2, SOG (guideS), wfs); called by Home Inner Bench button
     # See pmac::axes in ../bino/bino.conf
-
+    # 
     proc home-inner-bench {} {
 
 	msg_initgroup PMACBINO IHG1 			;# FB 1003: clear out any old error messages that might not have been waited for:
@@ -424,7 +466,7 @@ if {0} {
 	# mask arm:
 	#
 	prText inner "  Mask Elev, SOG X, wfs X homed."
-	prText inner "  Move mask elev to Empty position..."
+	prText inner "  Move mask elev to Open position..."
 
         if { [catch { msg_cmd PMACBINO "maskElev open" 50000 } reply] } {
 	    hbErr inner $reply
@@ -516,7 +558,7 @@ if {0} {
 	#
 	prText lower "  Locking filter elevator and grating changer pins...."
 
-	fgpins lock
+	fgpins lower lock
 
 	prText lower "  Filter elevator and grating changer pins locked."
     	        	        
@@ -528,7 +570,7 @@ if {0} {
 
 	if { [catch { msg_waitgroup PMACBINO LHG1 } reply] } {
 	    hbErr lower $reply LHG1
-	    fgpins lock
+	    fgpins lower lock
 	    return
 	}
 
@@ -538,10 +580,10 @@ if {0} {
 	# filter or grating can fall out when the pins are unlocked before homing the 
 	# filter and grating arms:
 
-	prText lower "  Moving filter elevator to Empty position..."
+	prText lower "  Moving filter elevator to open position..."
         if { [catch { msg_cmd PMACBINO "filterElev open" 50000 } reply] } {
 	    hbErr lower $reply 
-	    fgpins lock
+	    fgpins lower lock
 	    return
 	}
 
@@ -551,7 +593,7 @@ if {0} {
 	    prText lower "  Moving grating changer${g} to open position..."
             if { [catch { msg_cmd PMACBINO "grating${g}Tilt open" 50000 } reply] } {
 	        hbErr lower $reply 
-	        fgpins lock
+	        fgpins lower lock
 	        return
 	    }
 	}	
@@ -562,7 +604,7 @@ if {0} {
 
 	prText lower "  Unlocking filter elevator and grating pins...."
 
-	fgpins unlock
+	fgpins lower unlock
 
 	prText lower "  Filter elevator and grating changer pins unlocked."
 
@@ -572,7 +614,7 @@ if {0} {
 
 	if { [catch { msg_waitgroup PMACBINO LHG2 } reply] } {
 	    hbErr lower $reply LHG2
-	    fgpins lock
+	    fgpins lower lock
 	    return
 	}
        
@@ -581,7 +623,7 @@ if {0} {
 	# And lock the filter and grating changer pins since we are done homing everything:
 	prText lower "  Final lock filter elevator and grating changer pins ...."
 
-	fgpins lock
+	fgpins lower lock
 
 	prText lower "  Filter elevator and grating changer pins locked."
 
@@ -590,28 +632,31 @@ if {0} {
 	benchHomed lower
     }
 
-    proc fgpins { where } {
+    proc fgpins { which where } {
 
         # Lock or unlock all filter and grating pins (FB 985)
-        # For use by home-lower-bench, so uses hbErr
 	# 
+	set eText {}
+
 	if { [catch { setpins filter $where {} } reply] } {
-	    hbErr lower $reply fgpins
-	    return
+	    set eText "fgpins setpins filter error: $reply"
+	    prText $which "$eText"
+	    error "$eText"
 	}
 
-	#prText lower "  Filter elevator pins ${where}ed."
+	#prText $which "  Filter elevator pins ${where}ed."
 
     	foreach g { 1 2 } {
 	    foreach slot { 1 2 3 4 } {
-		if { [catch { pins $g $where $slot } reply] } {
-	    	    hbErr lower $reply "fgpins: pins $g lock $slot"
-	            return
+		if { [catch { setpins grating$g $where $slot } reply] } {
+	    	    set eText "fgpins: setpins grating$g $where $slot error: $reply"
+	    	    prText $which "$eText"
+	    	    error "$eText"
 	        }
 	    }
 	}
 
-	#prText lower "  Grating changer pins ${where}ed."
+	#prText $which "  Grating changer pins ${where}ed."
 
     }
 
@@ -684,6 +729,8 @@ set gslots "[: s [iota 1 4] { slot$s }] open"
 
 proc setpins { type where which args } {
 
+    chkbino
+
     #msg_set PMACBINO ${type}PinsUnLock  1
 
     if { $which eq {} } {
@@ -697,9 +744,11 @@ proc setpins { type where which args } {
 	lock {
 	    # Possible BOZO: this needs a timeout of at least 8000 if it gets called
 	    # while other PMAC commands are happening...
-	    # It also seems to timeout for the gratings in the simulator...
+	    # It also occasionally seems to timeout for the gratings in the simulator...
     	    #msg_cmd PMACBINO "${type}-changer pins $where" 7000
-    	    msg_cmd PMACBINO "${type}-changer pins $where [list $slotarg]" 
+	    if { [catch { msg_cmd PMACBINO "${type}-changer pins $where [list $slotarg]" 60000 } reply] } {
+		error "bbx setpins: $reply"
+	    }
 	}
 	default {
 	    error "bbx setpins: unknown argument where $where"
@@ -713,6 +762,8 @@ proc setpins { type where which args } {
 proc pins { g where which args } {
 
     # Note we manipulate locking and unlocking only with the PinsUnLock variable
+
+    puts "BOZO: calling proc pins in bbx; should use setpins?  See FB 1009"
    
     # FB 1008: call chkbino to warn user about EStop and Safe2Move
     chkbino
@@ -744,11 +795,91 @@ proc slot-g { g args } { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "grating$
 proc slot-m { args }   { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "     mask-changer current [set ::mask]"      } }
 proc slot-f { args }   { if { $::MsgSetting eq {} } { msg_cmd PMACBINO "   filter-changer current [set ::filter]"    } }
 
-proc grhome  { g args } { msg_cmd PMACBINO "grating$g-changer home"             180000 }
+proc grhome  { g args } { chkbino; msg_cmd PMACBINO "grating$g-changer home"             180000 }
 
-# FB 1042: proc to home mask or filter changer
+# FB 1042: procs to home all axes of equipment, called by Home buttons for each
+
+# home mask or filter changer
 #
-proc mfhome  { which args } { msg_cmd PMACBINO "${which}-changer home"             180000 }
+proc mfhome  { which args } { chkbino; msg_cmd PMACBINO "${which}-changer home"             180000 }
+
+# home Large and Small Blades of shutter 1 or 2; do Large before Small, following sequence in
+# home-lower-bench
+#
+proc shutterhome { which args } {
+
+    chkbino
+
+    if { [catch { msg_cmd PMACBINO "shutter${which}LargeBlade home" 120000 } reply] } {
+	error "shutterhome Large Blade failed: $reply"
+    }
+
+    if { [catch { msg_cmd PMACBINO "shutter${which}SmallBlade home" 120000 } reply] } {
+	error "shutterhome Small Blade failed: $reply"
+    }
+
+}
+
+# home SOG : X and Focus
+#
+proc soghome { args } { 
+    chkbino
+
+    # BOZO: could X and Focus be done together in a group?  They are done separately in home-inner-bench.
+
+    if { [catch { msg_cmd PMACBINO "guideSX home" 120000 } reply] } {
+	error "soghome X failed: $reply"
+    }
+
+    if { [catch { msg_cmd PMACBINO "guideSFocus home" 120000 } reply] } {
+	error "soghome Focus failed: $reply"
+    }
+
+}
+
+# home X, Y, and Focus axes of WFS; must do Y before X
+#
+proc wfshome { args } {
+
+    chkbino
+
+    # Do Focus in its own group while home Y, then X, as Focus is so slow.
+
+    set grptag IWFSF
+
+    msg_initgroup PMACBINO $grptag
+
+    homegrp PMACBINO $grptag wfs Focus 
+
+    if { [catch { msg_cmd PMACBINO "wfsY home" 120000 } reply] } {
+	error "wfshome Y failed: $reply"
+    }
+
+    if { [catch { msg_cmd PMACBINO "wfsX home" 120000 } reply] } {
+	error "wfshome X failed: $reply"
+    }
+
+    if { [catch { msg_waitgroup PMACBINO $grptag } reply] } {
+	error "wfshome Focus failed: $reply"
+    }
+
+}
+
+# home guider 1 or 2: do X and Focus axes at same time
+#
+proc gdrhome { which args } { 
+    chkbino
+
+    set grptag IGDH${which}
+
+    msg_initgroup PMACBINO $grptag
+
+    homegrp PMACBINO $grptag guide${which} X guide${which} Focus 
+
+    if { [catch { msg_waitgroup PMACBINO $grptag } reply] } {
+	error "gdrhome $which failed: $reply"
+    }
+}
 
 proc slot  { changer slot } {
     switch $slot {
@@ -786,6 +917,7 @@ layout.define sidebox { g } {
 row {
     . -sticky news
     . -entry.width 8
+    & @ { }
 
     & x x @ "Grating Changer $g" -font title -anchor w - - - - -
     & @ { }
@@ -816,7 +948,8 @@ row {
 
 } - - - - - - - - - 
 row { 
-	x x @ "Shutter $g" -font title -anchor w - - - 
+        & @ { }
+	& x x @ "Shutter $g" -font title -anchor w - - - 
 
 	. -command.prefix "shutter-op $g"
 	  -entry.width 5
@@ -826,6 +959,7 @@ row {
 	& x ! Close -hint "Close shutter when timer finishes"  x		x	. -radiobutton.variable shutwhich$g	* "$g     " -hint "Apply to just this shutter"   * both -hint "Apply to both shutters 1 and 2"
 	& x ! Pause -hint "Pause timer and close shutter; do not read detector out"  x		x	. -radiobutton.variable shuttype$g	* short * long
 	& x ! Resume -hint "Open shutter and resume timer" ! Reset -hint "Reset shutter blades to ready position"  - ! Cover -hint "Cover guide chips" -
+	& x ! Home -command "shutterhome $g" -hint "Home shutter${g} Large and Small Blades" x x
 
     . -sticky news
     . -entry.width 8
@@ -962,6 +1096,8 @@ layout -in . -subst {
 	    & @ { }
 	    & x x @ "Wave Front Sensor" -font title -anchor w - - - - - - -
 	    & @ { }
+	    & x x ! Home -command "wfshome" -hint "Home all axes of WFS" -width 6 - - x x x x x 
+	    & @ { }
 	    & x x @ "Move WFS:" - @ X = wfsX >> -width 10 - - @ Y = wfsY >> -width 10 - - ! Go -command wfs-go -hint "Move WFS to specified X and Y" - - -
 	    & x x @ "LED Stalk:" - x ! "Enter LED" - - x ! "Leave LED" - - @ "LED Brightness:" = WFSLED -width 8 -hint "Enter value for LED brightness between 0 and 32768" >>
 	    & x x @ "WFS Aperture:" - - ! Small -command wfs-small -hint "Select small WFS aperture" ! Large -command wfs-large -hint "Select large WFS aperture"
@@ -978,6 +1114,8 @@ layout -in . -subst {
 	    & @ { }
 	    & x x @ "Guider 1" -font title -anchor w - - - x x x x @ "Guider 2" -font title -anchor w - - - 
 	    & @ { }
+	    & x x ! Home -command "gdrhome 1" -hint "Home all axes of Guider 1" -width 6 - - x x x x x ! Home -command "gdrhome 2" -hint "Home all axes of Guider 2" -width 6 - - 
+	    & @ { }
 	    [axisbox PMACBINO guide1			 \
 			guide1 	[list guide1X     X    ] \
 			guide1F	[list guide1Focus Focus] \
@@ -989,8 +1127,8 @@ layout -in . -subst {
 	    . -sticky news
 
 	    & @ { }
-	    & x @ "Single Object Guider" -font title -anchor w x @ Lamps -font title -anchor w
-	    & @ { }
+	    & x @ "Single Object Guider" -font title -anchor w x  @ Lamps -font title -anchor w
+	    & x row {! "Home" -command soghome -hint "Home all axes of SOG" -width 6 }
 	    & x x x row {
 		& ! Shutter -background UUCABINO:shutter@OnOffColors,red ! HeNeAr -background UUCABINO:henear@OnOffColors,red 
 		& ! Penray  -background  UUCABINO:penray@OnOffColors,red ! Incand -background UUCABINO:incand@OnOffColors,red
@@ -1292,6 +1430,10 @@ msg_subscribe POWSBINO pwrpwb      pwrpwb      "limit pwrpwb      wpwrpwb      {
 msg_subscribe POWSBINO pwbreset    pwbreset    "limit pwbreset    wpwbreset    { $RedGreen4 } { Off On }"
 msg_subscribe POWSBINO pwbrs232    pwbrs232    "limit pwbrs232    wpwbrs232    { $RedGreen4 } { Off On }"
 
+msg_subscribe POWSBINO system24V   system24V   
+msg_subscribe POWSBINO mcea_power1 mcea_power1
+msg_subscribe POWSBINO mcea_power2 mcea_power2
+
 msg_subscribe POWSBINO pwrpmac?    pwrpmac?    "limit pwrpmac?    wpwrpmac?    { $RedGreen4 } { Off On }"
 msg_subscribe POWSBINO pwrdrive?   pwrdrive?   "limit pwrdrive?   wpwrdrive?   { $GreenRed4 } { On Off }"
 msg_subscribe POWSBINO pwrcontrol? pwrcontrol? "limit pwrcontrol? wpwrcontrol? { $GreenRed4 } { On Off }"
@@ -1392,4 +1534,9 @@ trace variable PMACBINO(connection) w "benchHomed inner; benchHomed lower"
 
 catch { benchHomed inner } reply
 catch { benchHomed lower } reply
+
+# Check and show the state of powered up, in case we restart bbx after power up
+#
+chkpowerup			;# FB 1013
+
 

@@ -1,0 +1,419 @@
+#!/bin/sh 
+
+# changerhometest: homing tests for the mask, filter, and grating changers, using
+# the "bino" command.
+# NOTE: You can watch the action if you have bbx and cartoon up (start bino.go)
+
+# Use select commands with slot number so don't need to know grating names
+# for this test
+
+# Grating slots are numbered 1 - 4, not 0 - 3
+
+# BOZO: if want regression log files, run ckmn (see bino-sim) between commands?
+
+# BOZO: use tcltest
+
+# BOZO: for simulation, save existing grating1Tilt_tag.tab in /data/mmti/etc/bino, ?
+# and copy grating1Tilt_tag.tab_1EMPTYSLOT to /data/mmti/etc/bino
+# This _tag.tab has 1 unoccupied slot
+# Same for grating2
+
+# Exit if PMACBINO not up:
+
+msglst PMACBINO > /dev/null 
+if [ $? = 1 ] ; then
+    echo "changerhometest error: PMACBINO server not running"
+    exit 1
+fi
+
+echo ""
+echo "Starting changerhometest..."
+echo ""
+
+simulating=0
+if [ $Location = "cf" ] ; then
+    echo "changerhometest running for simulation."
+    simulating=1
+else
+    echo "changerhometest running on hardware"
+fi
+
+echo ""
+
+maskslots="0 1 2 3 4 5 6 7 8 9"
+filterslots="0 1 2 3 4 5"
+grating1slots="1 2 3 4"
+grating2slots="1 2 3 4"
+
+for changer in mask filter grating1 grating2 ; do
+
+echo ""
+echo "============== ${changer} tests ==============="
+echo ""
+
+if [ "$changer" = "grating1" -o "$changer" = "grating2" ] ; then
+    isGrating=1
+    Elev="Tilt"
+    pos="hold"
+    All="All"
+else
+    isGrating=0
+    Elev="Elev"
+    pos="mid"
+    All=""
+fi
+
+tagFile=/data/mmti/etc/bino/${changer}${Elev}_tag.tab
+
+
+if [ ! -f $tagFile ] ; then
+    # Exit if no /data/mmti/etc/bino/*_tag.tab
+    #
+    echo "changerhometest error: $tagFile does not exist"
+    exit 1
+fi
+
+# Identify one unoccupied and two loaded slots:
+# Unoccupied (i.e., "empty") slots are not included in grating${N}Tilt_tag.tab
+#
+emptySlot=""
+fullSlot1=""
+
+cslots=$(eval echo \$${changer}slots)
+
+for slot in $cslots
+do 
+    #echo "slot loop for changer $changer: slot = $slot"
+
+    slotInTable=`column -b Axis < $tagFile | grep slot${slot}`
+
+    if [ "$slotInTable" = "" ] ; then
+	if [ "$emptySlot" = "" ] ; then
+	    #We are at the first unoccupied slot
+	    emptySlot="slot${slot}"
+	fi
+	if [ "$fullSlot1" = "" ] ; then
+	    # Keep going until we find one full slot or hit the end
+	    continue	
+	else
+	    break
+	fi
+    else
+	if [ "$fullSlot1" = "" ] ; then
+	    #We are at a loaded slot
+	    fullSlot1="slot${slot}"
+	fi
+	if [ "$emptySlot" = "" ] ; then
+	    # Keep going until we find an unoccupied slot or hit the end
+	    continue	
+	else
+	    break
+	fi
+    fi	
+done
+
+if [ "$emptySlot" = "" ] ; then
+    echo "changerhometest error: requires at least one unoccupied slot"
+    exit 1
+fi
+
+if [ "$fullSlot1" = "" ] ; then
+    echo "changerhometest error: requires at least one loaded slot"
+    exit 1
+fi
+
+echo "changerhometest found unoccupied slot $emptySlot for ${changer}"
+echo "changerhometest found loaded slot $fullSlot1 for ${changer}"
+
+# Set Safe2Move to 1 for EStop testing:
+ 
+echo "msgset PMACBINO Safe2Move 1"
+msgset PMACBINO Safe2Move 1 
+
+# Try moving with EStop set to 1:
+
+echo "msgset PMACBINO EStop 1"
+msgset PMACBINO EStop 1 
+
+echo ""
+echo PMACBINO EStop now: `msgget PMACBINO EStop`
+echo ""
+
+# Try changer homing with EStop set: should fail
+echo "bino ${changer}-changer home; expect EStop error"
+bino ${changer}-changer home
+
+
+# Now set EStop to 0 so we can operate:
+
+echo "msgset PMACBINO EStop 0"
+msgset PMACBINO EStop 0 
+
+echo ""
+echo PMACBINO EStop now: `msgget PMACBINO EStop`
+echo ""
+
+# Try unsetting Safe2Move:
+#
+echo "msgset PMACBINO Safe2Move 0"
+msgset PMACBINO Safe2Move 0 
+
+echo ""
+echo PMACBINO Safe2Move now: `msgget PMACBINO Safe2Move`
+echo ""
+
+# Try changer homing with Safe2Move not set: should fail
+echo "bino ${changer}-changer home; expect Safe2Move error"
+bino ${changer}-changer home
+
+# Now set Safe2Move to 1 so we can operate:
+#
+echo "msgset PMACBINO Safe2Move 1"
+msgset PMACBINO Safe2Move 1 
+
+echo ""
+echo PMACBINO Safe2Move now: `msgget PMACBINO Safe2Move`
+echo ""
+
+if [ $simulating -eq 1 ] ; then
+    # This initializes the changer elevator, which doesn't happen
+    # correctly on the simulator, because the position is not 0.0
+    # Note, however, that this does not set Current or Selected, 
+    # unlike the "Go" command in bbx.
+    #
+    echo "bino ${changer}${Elev} slot1--for simulation"
+    bino ${changer}${Elev} slot1
+
+    # current now set to open at simulator startup 
+    #
+    # echo "bino ${changer}-changer current open--for simulation"
+    # bino ${changer}-changer current open
+fi
+
+armHomed=`msgget PMACBINO ${changer}ArmHomed`
+echo PMACBINO ${changer}ArmHomed now: $armHomed
+echo ""
+
+elevHomed=`msgget PMACBINO ${changer}${Elev}Homed`
+echo PMACBINO ${changer}elevHomed now: $elevHomed
+echo ""
+
+armLoad=`msgget PMACBINO ${changer}ArmLoad`
+echo PMACBINO ${changer}ArmLoad now: $armLoad
+echo ""
+
+what=""
+if [ $armLoad -eq 1 ] ; then
+  what="no"
+fi
+
+# Try changer homing: should only succeed if arm is at Load
+echo "bino ${changer}-changer home; expect $what error because ${changer}ArmLoad = $armLoad"
+bino ${changer}-changer home
+
+# BOZO: if homing fails and the arm was previously successfully homed, does
+# it still think it is homed (this is true for simulator)
+# If it doesn't, how to get arm back to Load pos?  This script depends 
+# on that, or on some homing override capability not yet implemented (Aug 2014)
+
+# Move arm back to load in case home didn't put it there
+#
+echo "bino ${changer}Arm load 1; expect success"
+bino ${changer}Arm load
+
+# Try changer homing: should succeed since arm is at Load
+#
+echo "bino ${changer}-changer home; expect success"
+bino ${changer}-changer home
+
+echo "bino ${changer}Arm select: expect success"
+bino ${changer}Arm select
+
+# Try changer homing with arm at select pos: should fail
+#
+echo "bino ${changer}-changer home: expect failure because arm at select pos"
+bino ${changer}-changer home
+
+# Move arm to mid or hold pos as appropriate:
+#
+echo "bino ${changer}Arm $pos: expect success"
+bino ${changer}Arm ${pos} 
+
+# And try changer homing with arm at mid or hold pos: should fail
+#
+echo "bino ${changer}-changer home: expect failure because arm at ${pos}"
+bino ${changer}-changer home
+
+# Move arm back to load pos:
+#
+echo "bino ${changer}Arm load 2: expect success"
+bino ${changer}Arm load
+
+echo ""
+apl=`msgget PMACBINO ${changer}${All}PinsAreLocked`
+echo 1 PMACBINO ${changer}AllPinsAreLocked now: $apl
+apul=`msgget PMACBINO ${changer}${All}PinsAreUnLocked`
+echo 1 PMACBINO ${changer}AllPinsAreUnLocked now: $apul
+echo ""
+
+lockSlot=""
+if [ $isGrating -eq 1 ] ; then
+    lockSlot=$fullSlot1
+fi
+
+# Try to unlock the pins on an occupied slot:
+echo "bino ${changer}-changer pins unlock $lockSlot: expect failure for gratings, success otherwise"
+bino ${changer}-changer pins unlock $lockSlot
+
+# Unlock pins only for an unoccupied slot because we don't want that to fail.
+# Slot arg is not expected by mask/filter in changer pins method
+
+lockSlot=""
+if [ $isGrating -eq 1 ] ; then
+    lockSlot=$emptySlot
+fi
+
+echo "bino ${changer}-changer pins unlock $lockSlot: expect success for all changers"
+bino ${changer}-changer pins unlock $lockSlot
+
+# Move arm back to load pos:
+#
+echo "bino ${changer}Arm load 3: expect success"
+bino ${changer}Arm load
+
+
+echo ""
+apl=`msgget PMACBINO ${changer}${All}PinsAreLocked`
+echo 2 PMACBINO ${changer}${All}PinsAreLocked now: $apl
+apul=`msgget PMACBINO ${changer}${All}PinsAreUnLocked`
+echo 2 PMACBINO ${changer}${All}PinsAreUnLocked now: $apul
+echo ""
+
+# Try homing elevator while pins are unlocked: expect failure
+echo "bino ${changer}${Elev} home with pins unlocked: expect failure from $Elev"
+bino ${changer}${Elev} home 
+
+# Try homing arm while pins are unlocked: expect success 
+echo "bino ${changer}Arm home with pins unlocked: expect success from arm"
+bino ${changer}Arm home 
+
+# Move arm back to load pos:
+#
+echo "bino ${changer}Arm load 4: expect success"
+bino ${changer}Arm load
+
+
+# Try homing changer while pins are unlocked: expect failure from Elev/Tilt: 
+echo "bino ${changer}-changer home with pins unlocked: expect failure from $Elev"
+bino ${changer}-changer home
+
+echo ""
+apl=`msgget PMACBINO ${changer}${All}PinsAreLocked`
+echo 3 PMACBINO ${changer}${All}PinsAreLocked now: $apl
+apul=`msgget PMACBINO ${changer}${All}PinsAreUnLocked`
+echo 3 PMACBINO ${changer}${All}PinsAreUnLocked now: $apul
+echo ""
+
+# Now lock the pins
+echo "bino ${changer}-changer pins lock $lockSlot"
+bino ${changer}-changer pins lock $lockSlot
+
+echo ""
+apl=`msgget PMACBINO ${changer}${All}PinsAreLocked`
+echo 4 PMACBINO ${changer}${All}PinsAreLocked now: $apl
+apul=`msgget PMACBINO ${changer}${All}PinsAreUnLocked`
+echo 4 PMACBINO ${changer}${All}PinsAreUnLocked now: $apul
+echo ""
+
+# Try homing elevator while pins are locked: expect success 
+echo "bino ${changer}${Elev} home with pins locked: expect success from ${Elev}"
+bino ${changer}${Elev} home 
+
+# Move elevator/Tilt to open so can move arm back to Load pos:
+echo "bino ${changer}${Elev} open: expect success"
+bino ${changer}${Elev} open 
+
+# Try homing arm while pins are locked: expect success 
+echo "bino ${changer}Arm home with pins locked: expect success from arm"
+bino ${changer}Arm home 
+
+# Unlock pins and move arm back to load pos:
+#
+atSlot=""
+if [ $isGrating -eq 1 ] ; then
+    atSlot=`msgget PMACBINO ${changer}${Elev}Slot`
+fi
+
+#echo "bino ${changer}-changer pins unlock $atSlot"
+#bino ${changer}-changer pins unlock $atSlot
+
+echo "bino ${changer}Arm load 5: expect success"
+bino ${changer}Arm load
+
+# And lock the pins again:
+#echo "bino ${changer}-changer pins lock $atSlot"
+#bino ${changer}-changer pins lock $atSlot
+
+# Try homing changer while pins are locked: expect success
+echo "bino ${changer}-changer home with pins locked: expect success"
+bino ${changer}-changer home
+
+# Try homing changer while arm is holding an item: expect success
+
+# Unlock pins and move arm to Load (home not guaranteed to put it there) so select will work:
+#
+echo "bino ${changer}-changer pins unlock $lockSlot"
+bino ${changer}-changer pins unlock $lockSlot
+
+echo "bino ${changer}Arm load 6: expect success"
+bino ${changer}Arm load
+
+echo "bino ${changer}-changer pins lock $lockSlot"
+bino ${changer}-changer pins lock $lockSlot
+
+echo "bino ${changer}-changer select $fullSlot1"
+bino ${changer}-changer select $fullSlot1
+
+# Try homing elevator while arm holding item: expect success 
+echo "bino ${changer}${Elev} home with arm holding item: expect success from ${Elev}"
+bino ${changer}${Elev} home 
+
+# Try homing arm while arm holding item: expect success 
+echo "bino ${changer}Arm home with arm holding item: expect success from arm"
+bino ${changer}Arm home 
+
+# Unlock pins and move arm to Load (home not guaranteed to put it there):
+#
+atSlot=""
+if [ $isGrating -eq 1 ] ; then
+    # the arm is now at the slot selected above
+    atSlot=$fullSlot1
+fi
+
+echo "bino ${changer}-changer pins unlock $atSlot"
+bino ${changer}-changer pins unlock $atSlot
+
+echo "bino ${changer}Arm load 7: expect success"
+bino ${changer}Arm load
+
+echo "bino ${changer}-changer pins lock $atSlot"
+bino ${changer}-changer pins lock $atSlot
+
+# And try homing the whole changer while holding item:
+#
+echo "bino ${changer}-changer home while holding item: expect success"
+bino ${changer}-changer home
+
+# end of changer loop
+#
+echo ""
+echo "Done ${changer} tests."
+echo ""
+done   
+
+echo "Done changerhometest."
+
+exit 0
+
+
+

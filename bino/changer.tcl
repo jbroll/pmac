@@ -269,11 +269,19 @@ oo::class create changer {
 	# FB 1004: do general instrument check:
 	if { ![$setup-check] } { return }
 
-	set index [lsearch $pins [set which [set $subpins]]] 
+	if { $slot ne {} } {			;# FB 1070 fix: don't check for open until later 
+	    # set which to the specified slot
+	    set which $slot
+	} else {
+	    # "which" is the current slot
+	    set which [set $subpins] 
+	}
+
+	# set index for use in finding valueLocked below
+	set index [lsearch $pins $which]
 
 	puts "changer method pins: where = $where, slot = $slot, subpins = $subpins, which = $which, pins = $pins, index = $index"
 
-	# "which" is the current slot; check it here in case it is open
 	if { $index < 0 } {
 	    switch $which {
 		open { 
@@ -285,12 +293,6 @@ oo::class create changer {
 		}
 	    }
 	} 
-
-	if { $slot ne {} } {
-	    # set which to the specified slot, and reset index for use in finding valueLocked below
-	    set which $slot
-	    set index [lsearch $pins $which]
-	}
 
 	set   valueLocked [lindex $pins $index+1]
 

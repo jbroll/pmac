@@ -33,8 +33,6 @@ PMACBINO Safe2Move now: 1
 
 bino filterElev slot0--for simulation
 
-bino filter-changer current open--for simulation
-open
 PMACBINO filterArmHomed now: 1
 
 PMACBINO filterelevHomed now: 1
@@ -43,7 +41,11 @@ PMACBINO filterArmLoad now: 1
 
 bino filter-changer home; expect no error because filterArmLoad = 1
 
+bino filter-changer pins unlock--expect success
+
 bino filterArm load 1; expect success
+
+bino filter-changer pins lock--expect success
 
 bino filterElev open
 

@@ -33,8 +33,6 @@ PMACBINO Safe2Move now: 1
 
 bino maskElev slot0--for simulation
 
-bino mask-changer current open--for simulation
-open
 PMACBINO maskArmHomed now: 1
 
 PMACBINO maskelevHomed now: 1
@@ -43,7 +41,11 @@ PMACBINO maskArmLoad now: 1
 
 bino mask-changer home; expect no error because maskArmLoad = 1
 
+bino mask-changer pins unlock--expect success
+
 bino maskArm load 1; expect success
+
+bino mask-changer pins lock--expect success
 
 bino maskElev open
 

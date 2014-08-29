@@ -166,10 +166,10 @@ if [ $simulating -eq 1 ] ; then
     echo "bino ${changer}Elev slot0--for simulation"
     bino ${changer}Elev slot0
 
-    # set current to open at startup on simulator only
+    # current now set to open at simulator startup
     #
-    echo "bino ${changer}-changer current open--for simulation"
-    bino ${changer}-changer current open 
+    #echo "bino ${changer}-changer current open--for simulation"
+    #bino ${changer}-changer current open 
 fi
 
 armHomed=`msgget PMACBINO ${changer}ArmHomed`
@@ -198,10 +198,27 @@ fi
 echo "bino ${changer}-changer home; expect $what error because ${changer}ArmLoad = $armLoad"
 bino ${changer}-changer home 
 
+if [ $elevHomed -eq 0 ] ; then
+    echo "maskfiltertest: ${changer} elev home failed; exiting."
+    exit 1
+fi
+
+if [ $armHomed -eq 0 -a $armLoad -eq 0 ] ; then
+    echo "maskfiltertest: ${changer} arm home failed and arm is not at Load; exiting."
+    exit 1
+fi
+
 # Move arm back to load in case home didn't put it there
+# This also tests doing a pins unlock/lock before select with current slot=open (FB 1070)
 #
+echo "bino ${changer}-changer pins unlock--expect success"
+bino ${changer}-changer pins unlock
+
 echo "bino ${changer}Arm load 1; expect success"
 bino ${changer}Arm load 
+
+echo "bino ${changer}-changer pins lock--expect success"
+bino ${changer}-changer pins lock
 
 # Try to move arm w/o unlocking pins: this is allowed toward open slot,
 # unless arm is holding an item, so no error expected
@@ -209,6 +226,8 @@ bino ${changer}Arm load
 echo "bino ${changer}Elev open"
 bino ${changer}Elev open 
 
+# Move arm to select position
+#
 echo "bino ${changer}Arm select at open slot: expect no error"
 bino ${changer}Arm select
 

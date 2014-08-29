@@ -155,9 +155,15 @@ proc check-frame-and-deployed { setup changer arm select args } {
 proc ::bino::sim-post {} {
 
     foreach changer { mask filter } {
+	#set current [set ::bino::$changer]
+
 	trace add variable ::bino::${changer}ElevName  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
 	trace add variable ::bino::${changer}Selected  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
 	trace add variable ::bino::${changer}ArmLoad  write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev]
+
+	# BOZO: why don't we need the following:
+	#set ::bino::${changer}ElevSlot $current
+	#set ::bino::${changer}ElevActual [lookup bino ${changer}Elev $current]
 
 	check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Elev
     }
@@ -170,6 +176,8 @@ proc ::bino::sim-post {} {
 	trace add variable ::bino::${changer}ArmLoad write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
 	trace add variable ::bino::${changer} write [list check-frame-and-deployed bino ${changer} ${changer}Arm ${changer}Tilt]
 
+	# BOZO why don't we need to do this too:
+	# set ::bino::${changer}TiltSlot $current
 	set ::bino::${changer}TiltActual [lookup bino ${changer}Tilt $current]
 
 	# See if slot # is in list of TiltNames--means it is initially an unoccupied slot, so 
@@ -220,11 +228,13 @@ proc ::bino::sim-setup {} {
 	    }
 
 	    set ::bino::grating${g}slot${s}PinsAreLocked 0
+	    set ::bino::grating${g}slot${s}PinsAreUnLocked 0
 
 	    # BOZO: need to initialize ::bino::grating${g}slot${s}PinsAreUnLocked?
 
 	    trace variable ::bino::grating${g}slot${s}PinsUnLock    w "::bino::sim-setlock ::bino::grating${g}slot${s} { A B }"
 	    trace variable ::bino::grating${g}slot${s}PinsAreLocked w "::bino::sim-setall $g"
+	    trace variable ::bino::grating${g}slot${s}PinsAreUnLocked w "::bino::sim-setall $g"
 
 	    set ::bino::grating${g}slot${s}PinsLock   1
 	    set ::bino::grating${g}slot${s}PinsUnLock 0
@@ -266,6 +276,19 @@ proc ::bino::sim-setup {} {
 
     # Added for FB 1004 to make EStop work properly in simulator 
     set ::bino::EStopErrorState 	1
+
+    # Initialize variables that get used as "current" to open, for each changer, for simulation:
+    # Do this by removing any .current state files in /data/mmti/etc/bino.
+    # BOZO: remove this if change simulator to initialize everything based on .current file
+ 
+    set curpath "/data/mmti/etc/bino"
+ 
+    foreach changer { mask filter grating1 grating2 } { 
+        set cfile ${curpath}/${changer}.current
+        if {[file exists $cfile]} {
+            file delete -force $cfile
+        }
+    }
 }
 
 

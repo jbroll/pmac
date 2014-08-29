@@ -126,8 +126,9 @@
     proc gratingTilt-check { which where args } {
         puts "in grating${which}Tilt-check: $where $args"
 
-	if { [set ::bino::grating${which}AllPinsAreLocked] != 0xFF } {
-	    error "grating$which: all pins must be locked to move tilt : [set ::bino::grating${which}AllPinsAreLocked]"
+	if { [set ::bino::grating${which}AllPinsAreLocked] != 0xFF || \
+	     [set ::bino::grating${which}AllPinsAreUnLocked] != 0 } {
+	    error "grating$which: all pins must be locked to move tilt : [set ::bino::grating${which}AllPinsAreLocked] [set ::bino::grating${which}AllPinsAreUnLocked]"
 	}
 
 	set armClear [set ::bino::grating${which}ArmClear]

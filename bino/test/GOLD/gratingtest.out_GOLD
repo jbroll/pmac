@@ -33,8 +33,22 @@ PMACBINO Safe2Move now: 1
 
 bino grating1Tilt slot1--for simulation
 
-bino grating1-changer current open--for simulation
-open
+PMACBINO grating1ArmHomed now: 1
+
+PMACBINO grating1TiltHomed now: 1
+
+PMACBINO grating1ArmLoad now: 1
+
+bino grating1-changer home; expect no error because grating1ArmLoad = 1
+
+bino grating1Tilt slot3--expect success
+
+bino grating1-changer pins unlock--expect success
+
+bino grating1Arm load 1; expect success
+
+bino grating1-changer pins lock--expect success
+
 bino grating1Tilt open
 
 bino grating1Arm select to open slot: expect no error
@@ -75,7 +89,7 @@ bino grating1Arm select
 bino grating1-changer pins unlock for full slot slot2: should fail
 list element in quotes followed by ":" instead of space
 bino grating1-changer select slot4 with pins unlocked: should fail because slot3 pins are unlocked.
-changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 207
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 207 48
 bino grating1Arm hold: expect fail because pins unlocked (FB 1048)
 grating1: Cannot move arm between hold and select unless pins for slot slot3 are locked
 bino grating1-changer pins lock slot1
@@ -107,7 +121,7 @@ bino grating1Tilt slot4
 bino grating1-changer pins unlock on slot4
 
 bino grating1-changer select slot4: should fail.
-changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 63
+changer select slot4 failed: error moving grating1Tilt slot1 : grating1: all pins must be locked to move tilt : 63 192
 bino grating1-changer pins lock on slot4
 
 bino grating1-changer select slot2
@@ -154,8 +168,22 @@ PMACBINO Safe2Move now: 1
 
 bino grating2Tilt slot1--for simulation
 
-bino grating2-changer current open--for simulation
-open
+PMACBINO grating2ArmHomed now: 1
+
+PMACBINO grating2TiltHomed now: 1
+
+PMACBINO grating2ArmLoad now: 1
+
+bino grating2-changer home; expect no error because grating2ArmLoad = 1
+
+bino grating2Tilt slot2--expect success
+
+bino grating2-changer pins unlock--expect success
+
+bino grating2Arm load 1; expect success
+
+bino grating2-changer pins lock--expect success
+
 bino grating2Tilt open
 
 bino grating2Arm select to open slot: expect no error
@@ -196,7 +224,7 @@ bino grating2Arm select
 bino grating2-changer pins unlock for full slot slot3: should fail
 list element in quotes followed by ":" instead of space
 bino grating2-changer select slot4 with pins unlocked: should fail because slot2 pins are unlocked.
-changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 243
+changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 243 12
 bino grating2Arm hold: expect fail because pins unlocked (FB 1048)
 grating2: Cannot move arm between hold and select unless pins for slot slot2 are locked
 bino grating2-changer pins lock slot1
@@ -228,7 +256,7 @@ bino grating2Tilt slot4
 bino grating2-changer pins unlock on slot4
 
 bino grating2-changer select slot4: should fail.
-changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 63
+changer select slot4 failed: error moving grating2Tilt slot1 : grating2: all pins must be locked to move tilt : 63 192
 bino grating2-changer pins lock on slot4
 
 bino grating2-changer select slot2

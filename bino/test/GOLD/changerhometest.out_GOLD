@@ -1,0 +1,486 @@
+
+Starting changerhometest...
+
+changerhometest running for simulation.
+
+
+============== mask tests ===============
+
+changerhometest found unoccupied slot slot6 for mask
+changerhometest found loaded slot slot0 for mask
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino mask-changer home; expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino mask-changer home; expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino maskElev slot1--for simulation
+
+PMACBINO maskArmHomed now: 1
+
+PMACBINO maskelevHomed now: 1
+
+PMACBINO maskArmLoad now: 1
+
+bino mask-changer home; expect no error because maskArmLoad = 1
+
+bino maskArm load 1; expect success
+
+bino mask-changer home; expect success
+
+bino maskArm select: expect success
+
+bino mask-changer home: expect failure because arm at select pos
+changer home failed: maskArm not in Load position--cannot home elevator/tilt.
+bino maskArm mid: expect success
+
+bino mask-changer home: expect failure because arm at mid
+changer home failed: maskArm not in Load position--cannot home elevator/tilt.
+bino maskArm load 2: expect success
+
+
+1 PMACBINO maskAllPinsAreLocked now: 3
+1 PMACBINO maskAllPinsAreUnLocked now: 0
+
+bino mask-changer pins unlock : expect failure for gratings, success otherwise
+
+bino mask-changer pins unlock : expect success for all changers
+
+bino maskArm load 3: expect success
+
+
+2 PMACBINO maskPinsAreLocked now: 0
+2 PMACBINO maskPinsAreUnLocked now: 3
+
+bino maskElev home with pins unlocked: expect failure from Elev
+maskElev-check: Cannot move mask elevator when pins are unlocked
+bino maskArm home with pins unlocked: expect success from arm
+
+bino maskArm load 4: expect success
+
+bino mask-changer home with pins unlocked: expect failure from Elev
+changer home failed: error moving maskElev home : maskElev-check: Cannot move mask elevator when pins are unlocked
+
+3 PMACBINO maskPinsAreLocked now: 0
+3 PMACBINO maskPinsAreUnLocked now: 3
+
+bino mask-changer pins lock 
+
+
+4 PMACBINO maskPinsAreLocked now: 3
+4 PMACBINO maskPinsAreUnLocked now: 0
+
+bino maskElev home with pins locked: expect success from Elev
+
+bino maskElev open: expect success
+
+bino maskArm home with pins locked: expect success from arm
+
+bino maskArm load 5: expect success
+
+bino mask-changer home with pins locked: expect success
+
+bino mask-changer pins unlock 
+
+bino maskArm load 6: expect success
+
+bino mask-changer pins lock 
+
+bino mask-changer select slot0
+
+bino maskElev home with arm holding item: expect success from Elev
+
+bino maskArm home with arm holding item: expect success from arm
+
+bino mask-changer pins unlock 
+
+bino maskArm load 7: expect success
+
+bino mask-changer pins lock 
+
+bino mask-changer home while holding item: expect success
+
+
+Done mask tests.
+
+
+============== filter tests ===============
+
+changerhometest found unoccupied slot slot3 for filter
+changerhometest found loaded slot slot0 for filter
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino filter-changer home; expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino filter-changer home; expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino filterElev slot1--for simulation
+
+PMACBINO filterArmHomed now: 1
+
+PMACBINO filterelevHomed now: 1
+
+PMACBINO filterArmLoad now: 1
+
+bino filter-changer home; expect no error because filterArmLoad = 1
+
+bino filterArm load 1; expect success
+
+bino filter-changer home; expect success
+
+bino filterArm select: expect success
+
+bino filter-changer home: expect failure because arm at select pos
+changer home failed: filterArm not in Load position--cannot home elevator/tilt.
+bino filterArm mid: expect success
+
+bino filter-changer home: expect failure because arm at mid
+changer home failed: filterArm not in Load position--cannot home elevator/tilt.
+bino filterArm load 2: expect success
+
+
+1 PMACBINO filterAllPinsAreLocked now: 1
+1 PMACBINO filterAllPinsAreUnLocked now: 0
+
+bino filter-changer pins unlock : expect failure for gratings, success otherwise
+
+bino filter-changer pins unlock : expect success for all changers
+
+bino filterArm load 3: expect success
+
+
+2 PMACBINO filterPinsAreLocked now: 0
+2 PMACBINO filterPinsAreUnLocked now: 1
+
+bino filterElev home with pins unlocked: expect failure from Elev
+filterElev-check: Cannot move filter elevator when pins are unlocked
+bino filterArm home with pins unlocked: expect success from arm
+
+bino filterArm load 4: expect success
+
+bino filter-changer home with pins unlocked: expect failure from Elev
+changer home failed: error moving filterElev home : filterElev-check: Cannot move filter elevator when pins are unlocked
+
+3 PMACBINO filterPinsAreLocked now: 0
+3 PMACBINO filterPinsAreUnLocked now: 1
+
+bino filter-changer pins lock 
+
+
+4 PMACBINO filterPinsAreLocked now: 1
+4 PMACBINO filterPinsAreUnLocked now: 0
+
+bino filterElev home with pins locked: expect success from Elev
+
+bino filterElev open: expect success
+
+bino filterArm home with pins locked: expect success from arm
+
+bino filterArm load 5: expect success
+
+bino filter-changer home with pins locked: expect success
+
+bino filter-changer pins unlock 
+
+bino filterArm load 6: expect success
+
+bino filter-changer pins lock 
+
+bino filter-changer select slot0
+
+bino filterElev home with arm holding item: expect success from Elev
+
+bino filterArm home with arm holding item: expect success from arm
+
+bino filter-changer pins unlock 
+
+bino filterArm load 7: expect success
+
+bino filter-changer pins lock 
+
+bino filter-changer home while holding item: expect success
+
+
+Done filter tests.
+
+
+============== grating1 tests ===============
+
+changerhometest found unoccupied slot slot3 for grating1
+changerhometest found loaded slot slot1 for grating1
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino grating1-changer home; expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino grating1-changer home; expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino grating1Tilt slot1--for simulation
+
+PMACBINO grating1ArmHomed now: 1
+
+PMACBINO grating1elevHomed now: 1
+
+PMACBINO grating1ArmLoad now: 1
+
+bino grating1-changer home; expect no error because grating1ArmLoad = 1
+
+bino grating1Arm load 1; expect success
+
+bino grating1-changer home; expect success
+
+bino grating1Arm select: expect success
+
+bino grating1-changer home: expect failure because arm at select pos
+changer home failed: grating1Arm not in Load position--cannot home elevator/tilt.
+bino grating1Arm hold: expect success
+
+bino grating1-changer home: expect failure because arm at hold
+changer home failed: grating1Arm not in Load position--cannot home elevator/tilt.
+bino grating1Arm load 2: expect success
+
+
+1 PMACBINO grating1AllPinsAreLocked now: 255
+1 PMACBINO grating1AllPinsAreUnLocked now: 0
+
+bino grating1-changer pins unlock slot1: expect failure for gratings, success otherwise
+list element in quotes followed by ":" instead of space
+bino grating1-changer pins unlock slot3: expect success for all changers
+
+bino grating1Arm load 3: expect success
+
+
+2 PMACBINO grating1AllPinsAreLocked now: 207
+2 PMACBINO grating1AllPinsAreUnLocked now: 48
+
+bino grating1Tilt home with pins unlocked: expect failure from Tilt
+grating1: all pins must be locked to move tilt : 207 48
+bino grating1Arm home with pins unlocked: expect success from arm
+
+bino grating1Arm load 4: expect success
+
+bino grating1-changer home with pins unlocked: expect failure from Tilt
+changer home failed: error moving grating1Tilt home : grating1: all pins must be locked to move tilt : 207 48
+
+3 PMACBINO grating1AllPinsAreLocked now: 207
+3 PMACBINO grating1AllPinsAreUnLocked now: 48
+
+bino grating1-changer pins lock slot3
+
+
+4 PMACBINO grating1AllPinsAreLocked now: 255
+4 PMACBINO grating1AllPinsAreUnLocked now: 0
+
+bino grating1Tilt home with pins locked: expect success from Tilt
+open
+bino grating1Tilt open: expect success
+
+bino grating1Arm home with pins locked: expect success from arm
+
+bino grating1Arm load 5: expect success
+
+bino grating1-changer home with pins locked: expect success
+
+bino grating1-changer pins unlock slot3
+
+bino grating1Arm load 6: expect success
+
+bino grating1-changer pins lock slot3
+
+bino grating1-changer select slot1
+
+bino grating1Tilt home with arm holding item: expect success from Tilt
+
+bino grating1Arm home with arm holding item: expect success from arm
+
+bino grating1-changer pins unlock slot1
+
+bino grating1Arm load 7: expect success
+
+bino grating1-changer pins lock slot1
+
+bino grating1-changer home while holding item: expect success
+
+
+Done grating1 tests.
+
+
+============== grating2 tests ===============
+
+changerhometest found unoccupied slot slot2 for grating2
+changerhometest found loaded slot slot1 for grating2
+msgset PMACBINO Safe2Move 1
+
+msgset PMACBINO EStop 1
+
+
+PMACBINO EStop now: 1
+
+bino grating2-changer home; expect EStop error
+EStop is pressed
+msgset PMACBINO EStop 0
+
+
+PMACBINO EStop now: 0
+
+msgset PMACBINO Safe2Move 0
+
+
+PMACBINO Safe2Move now: 0
+
+bino grating2-changer home; expect Safe2Move error
+Safe2Move not set?
+msgset PMACBINO Safe2Move 1
+
+
+PMACBINO Safe2Move now: 1
+
+bino grating2Tilt slot1--for simulation
+
+PMACBINO grating2ArmHomed now: 1
+
+PMACBINO grating2elevHomed now: 1
+
+PMACBINO grating2ArmLoad now: 1
+
+bino grating2-changer home; expect no error because grating2ArmLoad = 1
+
+bino grating2Arm load 1; expect success
+
+bino grating2-changer home; expect success
+
+bino grating2Arm select: expect success
+
+bino grating2-changer home: expect failure because arm at select pos
+changer home failed: grating2Arm not in Load position--cannot home elevator/tilt.
+bino grating2Arm hold: expect success
+
+bino grating2-changer home: expect failure because arm at hold
+changer home failed: grating2Arm not in Load position--cannot home elevator/tilt.
+bino grating2Arm load 2: expect success
+
+
+1 PMACBINO grating2AllPinsAreLocked now: 255
+1 PMACBINO grating2AllPinsAreUnLocked now: 0
+
+bino grating2-changer pins unlock slot1: expect failure for gratings, success otherwise
+list element in quotes followed by ":" instead of space
+bino grating2-changer pins unlock slot2: expect success for all changers
+
+bino grating2Arm load 3: expect success
+
+
+2 PMACBINO grating2AllPinsAreLocked now: 243
+2 PMACBINO grating2AllPinsAreUnLocked now: 12
+
+bino grating2Tilt home with pins unlocked: expect failure from Tilt
+grating2: all pins must be locked to move tilt : 243 12
+bino grating2Arm home with pins unlocked: expect success from arm
+
+bino grating2Arm load 4: expect success
+
+bino grating2-changer home with pins unlocked: expect failure from Tilt
+changer home failed: error moving grating2Tilt home : grating2: all pins must be locked to move tilt : 243 12
+
+3 PMACBINO grating2AllPinsAreLocked now: 243
+3 PMACBINO grating2AllPinsAreUnLocked now: 12
+
+bino grating2-changer pins lock slot2
+
+
+4 PMACBINO grating2AllPinsAreLocked now: 255
+4 PMACBINO grating2AllPinsAreUnLocked now: 0
+
+bino grating2Tilt home with pins locked: expect success from Tilt
+open
+bino grating2Tilt open: expect success
+
+bino grating2Arm home with pins locked: expect success from arm
+
+bino grating2Arm load 5: expect success
+
+bino grating2-changer home with pins locked: expect success
+
+bino grating2-changer pins unlock slot2
+
+bino grating2Arm load 6: expect success
+
+bino grating2-changer pins lock slot2
+
+bino grating2-changer select slot1
+
+bino grating2Tilt home with arm holding item: expect success from Tilt
+
+bino grating2Arm home with arm holding item: expect success from arm
+
+bino grating2-changer pins unlock slot1
+
+bino grating2Arm load 7: expect success
+
+bino grating2-changer pins lock slot1
+
+bino grating2-changer home while holding item: expect success
+
+
+Done grating2 tests.
+
+Done changerhometest.

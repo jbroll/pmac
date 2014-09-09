@@ -13,6 +13,10 @@ proc   K { x y } { set x } 	; # This is just for fun.
     }
  }
 
+# An object that controls a set of shapes drawn on a canvas.  The shapes each hav a coordinate system
+# within which other objects may be draw.  Each coodinate system has a stacked linear tranform to 
+# control its origin, rotation and scale.
+#
  oo::class create canvas-oo {
     variable c C
 
@@ -152,17 +156,17 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	foreach id $C($id,lst) { draw $id }
     }
 
-    method bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }
-    method rp { x y args } { ::polygon 0 0 [expr $x/2.0] [expr $y/2.0] {*}$args }
-    method xy { x y args } { list $x $y }
-    method xx { x y args } { return  $x }
-    method rt { rx ry } {
+    method bb { rx ry } { list [expr -($rx)/2.] [expr -($ry)/2.] [expr +($rx)/2.] [expr +($ry)/2.] }		; # Bounding Box
+    method rp { x y args } { ::polygon 0 0 [expr $x/2.0] [expr $y/2.0] {*}$args }				; # Regular polygon
+    method xy { x y args } { list $x $y }									; # return pair
+    method xx { x y args } { return  $x }									; # return x
+    method rt { rx ry } {											; # Rectangle
 	foreach { x0 y0 x1 y1 } [my bb $rx $ry] break
 
 	list $x0 $y0 $x1 $y0 $x1 $y1 $x0 $y1
     }
 
-    method tag  { tag } {
+    method tag  { tag } {							; # Look up a tag and return as canvas id
 	if { ![info exists C($tag,lst)] } {
 	    if { [set t [$c find withtag $tag]] eq {} } {
 		error "no tag $tag"
@@ -174,6 +178,8 @@ proc   K { x y } { set x } 	; # This is just for fun.
 	return $tag
     }
 
+    # Define the various shapes that can be drawn in the canvas.
+    #
     method line { x y coords args } { my item line   {}  xx {} $x $y $coords {} {*}$args }
     method poly { x y coords args } { my item poly   {}  xx {} $x $y $coords {} {*}$args }
     method rect { args }            { my item poly   {}  rt {} {*}$args }
@@ -184,6 +190,8 @@ proc   K { x y } { set x } 	; # This is just for fun.
     method csys { x y id   args }   { my item csys   {}  {} {} $x $y $id 0 {*}$args }
     method canv { x y w h id args } { my item window $id xy { -anchor } $x $y $w $h {*}$args }
 
+    # Core drawing method.  Only called from a shape method above
+    #
     method item { type wid expn opts x y rx ry args } {
 	foreach A  {} B {} r 0 in {} sc { { 1 1 } } body {} break
 

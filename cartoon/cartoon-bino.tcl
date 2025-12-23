@@ -2,10 +2,11 @@
 #
 package require Tk
 
-set src /data/mmti/src/pmac/bino
+set src $env(HOME)/src/pmac/bino
 
-source /data/mmti/src/mmtitcl/starbase.tcl
-source /data/mmti/src/msg/msg.tcl
+source /$env(HOME)/src/jbr.tcl/starbase.tcl
+source /$env(HOME)/src/jbr.tcl/msg/msg.tcl
+source /$env(HOME)/src/jbr.tcl/func.tcl
 
 source 2d.tcl
 source ngon.tcl

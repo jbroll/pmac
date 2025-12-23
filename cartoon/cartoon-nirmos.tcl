@@ -1,9 +1,10 @@
-#!/data/mmti/bin/tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 package require Tk
 
-source /data/mmti/src/mmtitcl/starbase.tcl
-source /data/mmti/src/msg/msg.tcl
+source /$env(HOME)/src/jbr.tcl/starbase.tcl
+source /$env(HOME)/src/jbr.tcl/msg/msg.tcl
+source /$env(HOME)/src/jbr.tcl/func.tcl
 
 source 2d.tcl
 source ngon.tcl
@@ -37,7 +38,7 @@ namespace eval nirmos {
 
 
     nirm csys 0 0 page {
-	stack masks 0 130 -0.8 1 19
+	stack masks 5 0 130 -0.8 1 19
 
 	csys 50 0 maskArmCS -scale { -1 1 } -in masks {
 	    set maskArm [oval PMACNIRMOS:maskArmActual,0 0 10 10 -fill pink -scale { -1 1 }]

@@ -1,7 +1,13 @@
 
-lappend auto_path /data/mmti/lib/tcllib1.13/modules
+try {
+    package require sha1
+} on error message {
+    namespace eval sha1 {
+	proc sha1 { x } { return 12345 }
+    }
+}
 
-package require sha1
+lappend auto_path /data/mmti/lib/tcllib1.13/modules
 
 source $top/serv/pmac.tcl
 source $top/serv/pmac-sim.tcl

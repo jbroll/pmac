@@ -17,6 +17,7 @@ source $top/mmirs/wheelpair.tcl
 set pmac pmacnirmos
 
     msg_server PMACNIRMOS
+    msg_allow  PMACNIRMOS localhost
     pmac::server  [lindex $argv 0] nirmos PMACNIRMOS $pmac
 
     wheelpair nirmos PMACNIRMOS filter { top bot }

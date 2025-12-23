@@ -1,7 +1,9 @@
-#!/data/mmti/bin/tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 
 lappend auto_path /data/mmti/tcl
+
+source /data/mmti/src/msg/msg.tcl
 
 msg_client PMACNIRMOS
 

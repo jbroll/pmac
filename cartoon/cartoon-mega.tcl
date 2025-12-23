@@ -1,9 +1,9 @@
-#!/data/mmti/bin/tclkit8.6
+#!/usr/bin/env tclkit8.6
 #
 package require Tk
 
-source /data/mmti/src/mmtitcl/starbase.tcl
-source /data/mmti/src/msg/msg.tcl
+source /$env(HOME)/src/jbr.tcl/starbase.tcl
+source /$env(HOME)/src/jbr.tcl/msg/msg.tcl
 
 source 2d.tcl
 source ngon.tcl

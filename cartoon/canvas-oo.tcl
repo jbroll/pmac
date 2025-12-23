@@ -13,9 +13,10 @@ proc   K { x y } { set x } 	; # This is just for fun.
     }
  }
 
-# An object that controls a set of shapes drawn on a canvas.  The shapes each hav a coordinate system
-# within which other objects may be draw.  Each coodinate system has a stacked linear tranform to 
-# control its origin, rotation and scale.
+# An object that controls a set of shapes drawn on a canvas.  The shapes each
+# have a coordinate system within which other objects may be draw.  Each
+# coodinate system has a stacked linear tranform to control its origin,
+# rotation and scale.
 #
  oo::class create canvas-oo {
     variable c C
